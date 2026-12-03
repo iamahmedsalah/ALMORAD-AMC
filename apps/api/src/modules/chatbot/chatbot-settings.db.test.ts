@@ -3,8 +3,9 @@ import {randomUUID} from 'node:crypto';
 import type {INestApplication} from '@nestjs/common';
 import {Test} from '@nestjs/testing';
 import {PrismaPg} from '@prisma/adapter-pg';
+import {proxyClient, signProxy} from '@amc/shared/server';
 import request from 'supertest';
-import {afterAll, beforeAll, expect, it} from 'vitest';
+import {afterAll, beforeAll, expect, it, vi} from 'vitest';
 import {AppModule} from '../../app.module.js';
 import {PrismaClient} from '../../generated/prisma/client.js';
 import {PrismaService} from '../../prisma/prisma.service.js';
@@ -22,17 +23,23 @@ const db = new PrismaClient({adapter: new PrismaPg({connectionString})});
 const fixtures = [{id: randomUUID(), role: 'ADMIN'}, {id: randomUUID(), role: 'RECEPTIONIST'}, {id: randomUUID(), role: 'MANAGER'}] as const;
 const password = 'Isolated chatbot fixture password 123';
 const fixtureEmail = (id: string) => `${id}@example.invalid`;
+const proxySecret = 'isolated-chatbot-proxy-test-secret'.repeat(3);
+const generate = vi.fn().mockResolvedValue({
+  text: JSON.stringify({text: 'Bob can help you book a meeting.', intent: 'booking', topic: null, resourceIds: [], workflowId: null}),
+});
 let app: INestApplication;
 
 beforeAll(async () => {
+  vi.stubEnv('STAFF_PROXY_SECRET', proxySecret);
+  vi.stubEnv('CHATBOT_DAILY_LIMIT', '100');
   await db.$connect();
   const passwordHash = await hashPassword(password);
   await db.staffUser.createMany({data: fixtures.map(fixture => ({...fixture, email: fixtureEmail(fixture.id), passwordHash}))});
   const testingModule = await Test.createTestingModule({imports: [AppModule]})
     .overrideProvider(PrismaService).useValue(db)
-    .overrideProvider(GeminiChatProvider).useValue({ready: true})
+    .overrideProvider(GeminiChatProvider).useValue({ready: true, generate})
     .compile();
-  app = testingModule.createNestApplication();
+  app = testingModule.createNestApplication({rawBody: true});
   await app.init();
 });
 
@@ -42,6 +49,7 @@ afterAll(async () => {
   await db.staffAuditEvent.deleteMany({where: {actorId: {in: ids}}});
   await db.staffUser.deleteMany({where: {id: {in: ids}}});
   await db.$disconnect();
+  vi.unstubAllEnvs();
 });
 
 it('publishes the persisted switch and audits only authorized changes', async () => {
@@ -76,4 +84,28 @@ it('publishes the persisted switch and audits only authorized changes', async ()
     await save({enabled: true}).expect(200, {enabled: true});
   }
   await request(server).get('/chatbot/status').expect(200, {enabled: true});
+});
+
+it('accepts a signed reply using real PostgreSQL buckets and enforces the per-client limit', async () => {
+  generate.mockClear();
+  const path = '/chatbot/reply';
+  const origin = 'http://localhost:3000';
+  const body = JSON.stringify({locale: 'ar', message: 'ممكن أحجز معاد؟'});
+  const firstClient = proxyClient(proxySecret, randomUUID());
+  const secondClient = proxyClient(proxySecret, randomUUID());
+  const send = (client: string) => {
+    const time = String(Date.now());
+    return request(app.getHttpServer()).post(path)
+      .set('Content-Type', 'application/json').set('Origin', origin)
+      .set('X-AMC-Client', client).set('X-AMC-Proxy-Time', time)
+      .set('X-AMC-Proxy-Signature', signProxy(proxySecret, {time, method: 'POST', path, origin, client, body, cookie: ''}))
+      .send(body);
+  };
+
+  const response = await send(firstClient).expect(200).expect('Cache-Control', 'no-store');
+  expect(response.body.links[0].href).toBe('/ar/booking');
+  for (let count = 1; count < 8; count += 1) await send(firstClient).expect(200);
+  await send(firstClient).expect(429).expect(({body}) => {expect(body.code).toBe('CHAT_RATE_LIMIT');});
+  await send(secondClient).expect(200);
+  expect(generate).toHaveBeenCalledTimes(9);
 });

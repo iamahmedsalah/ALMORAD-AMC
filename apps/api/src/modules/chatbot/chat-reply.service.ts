@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {ForbiddenException, HttpException, Inject, Injectable, ServiceUnavailableException} from '@nestjs/common';
 import {getStorageToken, type ThrottlerStorage} from '@nestjs/throttler';
 import {officeAddress, pillars, services, type Locale} from '@amc/shared';
@@ -12,6 +13,11 @@ const day = 24 * 60 * minute;
 const providerDeadlineMs = 9_000;
 const modelLink = /(?:\]\s*\(|\b[a-z0-9-]+\.[a-z]{2,}(?:\/|\b)|\b(?:javascript|data):|<[^>]+>)/i;
 const unverifiedBusinessClaim = /(?:[$€£]\s*\p{Nd}|\p{Nd}[\p{Nd},.]*\s*(?:EGP|USD|جنيه|دولار)(?!\p{L})|\b(?:i|we) (?:have )?(?:booked|scheduled|confirmed) (?:you|your appointment)|\byou(?:'re| are) booked\b|تم (?:تأكيد|حجز) موعدك|حجزتلك|أكدت حجزك)/iu;
+
+function throttleKey(bucket: string) {
+  // RequestThrottle stores opaque SHA-256 keys in a CHAR(64) column.
+  return createHash('sha256').update(bucket).digest('hex');
+}
 
 function businessText(intent: string, locale: Locale) {
   const ar = locale === 'ar';
@@ -87,12 +93,12 @@ export class ChatReplyService {
     if (!setting.enabled || !this.provider.ready) throw new ForbiddenException({code: 'CHAT_DISABLED'});
     if (!client) throw new ForbiddenException();
 
-    const personal = await this.throttle.increment('bob:client:' + client, minute, 8, minute, 'bob');
+    const personal = await this.throttle.increment(throttleKey('bob:client:' + client), minute, 8, minute, 'bob');
     if (personal.isBlocked || personal.totalHits > 8) this.rateLimited(started, 'client_limit', personal.timeToBlockExpire || personal.timeToExpire);
     const now = new Date();
     const utcDay = now.toISOString().slice(0, 10);
     const resetSeconds = Math.ceil((Date.parse(utcDay) + day - now.getTime()) / 1_000);
-    const daily = await this.throttle.increment('bob:daily:' + utcDay, day, this.dailyLimit, day, 'bob');
+    const daily = await this.throttle.increment(throttleKey('bob:daily:' + utcDay), day, this.dailyLimit, day, 'bob');
     if (daily.isBlocked || daily.totalHits > this.dailyLimit) this.rateLimited(started, 'daily_limit', resetSeconds);
 
     const context = buildChatContext(request);

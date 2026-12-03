@@ -1,3 +1,14 @@
+# Bob reply HTTP 500 repair — 03 December 2026
+
+- A public probe reproduced HTTP 500 for the reply route while the chat status and API readiness endpoints returned 200. Bob's per-client rate-limit bucket prefixed the signed 64-character client digest, producing a 75-character value for the PostgreSQL `RequestThrottle.key` column. Bob now hashes its client and daily bucket identifiers into separate 64-character keys that fit the existing schema.
+- The signed reply regression uses real PostgreSQL throttle storage and a mocked Gemini provider. After the existing 16 migrations were applied to a fresh loopback test database, the test confirmed eight successful replies for one client, HTTP 429 for that client's ninth request, and a successful reply for another client. All three focused database tests and 98 focused unit tests passed. API type checking, focused ESLint, and the whitespace check passed.
+- The repair was verified locally. The hosted probe covered the version deployed before this fix.
+
+# Frozen pnpm install repair — 03 December 2026
+
+- The merge left the `protobufjs@7.6.6` snapshot pointing to the removed `@types/node@24.19.2` entry. The snapshot now references `@types/node@26.6.11`, which was already present in the lockfile.
+- `pnpm install --frozen-lockfile` completed successfully in all four workspaces using pnpm 11.11.0. Supply-chain verification passed for all 1,049 lockfile entries.
+
 # Bob Gemini integration — 03 December 2026
 
 - Bob uses Gemini through the signed same-origin reply endpoint. The API supplies public bilingual content for the eleven services, validates the reply, and resolves approved resource and workflow IDs. The chat keeps recent context, varies its conversational tone, and shows retry and navigation options when a reply is unavailable.

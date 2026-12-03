@@ -37,8 +37,10 @@ describe('Bob moderated replies', () => {
     expect(answer.links?.[0]?.href).toBe('/ar/services/branding');
     expect(answer.diagram?.steps).toHaveLength(3);
     expect(generate).toHaveBeenCalledTimes(1);
-    expect(increment).toHaveBeenNthCalledWith(1, 'bob:client:client-1', 60_000, 8, 60_000, 'bob');
-    expect(increment).toHaveBeenNthCalledWith(2, expect.stringMatching(/^bob:daily:/), 86_400_000, 100, 86_400_000, 'bob');
+    const key = expect.stringMatching(/^[a-f0-9]{64}$/);
+    expect(increment).toHaveBeenNthCalledWith(1, key, 60_000, 8, 60_000, 'bob');
+    expect(increment).toHaveBeenNthCalledWith(2, key, 86_400_000, 100, 86_400_000, 'bob');
+    expect(increment.mock.calls[0]?.[0]).not.toBe(increment.mock.calls[1]?.[0]);
   });
 
   it('protects booking facts and handles booking failures as support', async () => {
