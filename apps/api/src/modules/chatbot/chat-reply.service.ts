@@ -94,12 +94,12 @@ export class ChatReplyService {
     if (!client) throw new ForbiddenException();
 
     const personal = await this.throttle.increment(throttleKey('bob:client:' + client), minute, 8, minute, 'bob');
-    if (personal.isBlocked || personal.totalHits > 8) this.rateLimited(started, 'client_limit', personal.timeToBlockExpire || personal.timeToExpire);
+    if (personal.isBlocked || personal.totalHits > 8) this.rateLimited(started, 'client', personal.timeToBlockExpire || personal.timeToExpire);
     const now = new Date();
     const utcDay = now.toISOString().slice(0, 10);
     const resetSeconds = Math.ceil((Date.parse(utcDay) + day - now.getTime()) / 1_000);
     const daily = await this.throttle.increment(throttleKey('bob:daily:' + utcDay), day, this.dailyLimit, day, 'bob');
-    if (daily.isBlocked || daily.totalHits > this.dailyLimit) this.rateLimited(started, 'daily_limit', resetSeconds);
+    if (daily.isBlocked || daily.totalHits > this.dailyLimit) this.rateLimited(started, 'daily', resetSeconds);
 
     const context = buildChatContext(request);
     let usage: {inputTokens?: number; answerTokens?: number; thinkingTokens?: number} = {};
@@ -110,8 +110,10 @@ export class ChatReplyService {
       this.record(started, 'ok', {thinking: context.thinking, ...usage});
       return reply;
     } catch (error) {
-      const outcome = error instanceof ChatProviderError ? error.outcome : 'invalid_reply';
-      this.record(started, outcome, {thinking: context.thinking, ...usage});
+      const providerError = error instanceof ChatProviderError ? error : undefined;
+      this.record(started, providerError?.outcome ?? 'invalid_reply', {
+        thinking: context.thinking, providerStatus: providerError?.providerStatus, ...usage,
+      });
       throw new ServiceUnavailableException({code: 'CHAT_UNAVAILABLE'});
     }
   }
@@ -120,8 +122,8 @@ export class ChatReplyService {
     console.info(JSON.stringify({event: 'bob_chat_reply', outcome, elapsedMs: Math.round(performance.now() - started), ...counts}));
   }
 
-  private rateLimited(started: number, outcome: string, retryAfterSeconds: number): never {
-    this.record(started, outcome);
-    throw new HttpException({code: 'CHAT_RATE_LIMIT', retryAfterSeconds}, 429);
+  private rateLimited(started: number, scope: 'client' | 'daily', retryAfterSeconds: number): never {
+    this.record(started, scope + '_limit');
+    throw new HttpException({code: 'CHAT_RATE_LIMIT', scope, retryAfterSeconds}, 429);
   }
 }

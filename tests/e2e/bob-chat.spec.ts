@@ -7,7 +7,9 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
   await page.emulateMedia({reducedMotion: 'reduce'});
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled: true}}));
-  await page.route('**/api/chatbot/reply', route => {
+  let completeWorkflow: () => void = () => {};
+  const pendingWorkflow = new Promise<void>(resolve => {completeWorkflow = resolve;});
+  await page.route('**/api/chatbot/reply', async route => {
     const input = route.request().postDataJSON();
     expect(input.locale).toBe('ar');
     if (input.message.includes('تحجزلي')) {
@@ -19,6 +21,7 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
     }
     expect(input.history).toHaveLength(2);
     expect(input.history[0].content).toContain('تحجزلي');
+    await pendingWorkflow;
     return route.fulfill({json: {
       text: 'دي خطوات عمل الهوية البصرية.',
       topic: 'branding',
@@ -45,7 +48,20 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
 
   await input.fill('عايز خطوات عمل الهوية البصرية وصور وفيديو ومصادر');
   await dialog.getByRole('button', {name: 'إرسال'}).click();
+  const loading = dialog.locator('.mc-reply-status');
+  try {
+    await expect(loading.locator('.mc-typing-label')).toHaveText('بوب بيحضّر الرد…');
+    await expect(loading.locator('.mc-reply-mascot svg')).toBeVisible();
+    await expect(loading.locator('.mc-reply-mascot')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(loading.locator('.mc-reply-loading')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(loading.locator('.mc-reply-mascot svg')).toHaveCSS('animation-name', 'none');
+    await expect(loading.locator('.mc-reply-dots > span').first()).toHaveCSS('animation-name', 'none');
+    expect(await loading.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  } finally {
+    completeWorkflow();
+  }
   await expect(dialog.getByRole('link', {name: /بنية العلامة/})).toHaveAttribute('href', /brand-architecture\.mp4$/);
+  await expect(loading).toBeEmpty();
   await expect(dialog.getByRole('link', {name: /صورة توضيحية/})).toHaveAttribute('href', '/studio/services/marketing.webp');
   await expect(dialog.getByRole('link', {name: /SBA/})).toHaveAttribute('href', /^https:\/\//);
   await dialog.getByText('خطوات العمل', {exact: true}).click();
@@ -108,15 +124,57 @@ test('Bob shows pending feedback and retries without duplicating the visitor mes
   const input = dialog.getByRole('textbox');
   await input.fill('Show me the steps');
   await input.press('Enter');
+  const loading = dialog.locator('.mc-reply-status');
   try {
-    await expect(dialog.locator('.mc-typing-label')).toHaveText('Bob is preparing a reply…');
+    await expect(loading.locator('.mc-typing-label')).toHaveText('Bob is preparing a reply…');
+    await expect(loading.locator('.mc-reply-mascot svg')).toHaveCSS('animation-name', 'mc-reply-hop');
+    await expect(loading.locator('.mc-reply-dots > span')).toHaveCount(3);
+    await expect(loading.locator('.mc-reply-dots > span').first()).toHaveCSS('animation-name', 'mc-dot');
+    await expect(loading.locator('.mc-typing-label')).toHaveText('Bob is still working on your reply…');
+    await expect(dialog.getByRole('button', {name: 'Send message'})).toHaveAttribute('aria-busy', 'true');
   } finally {
     completeFirstRequest();
   }
   await expect(dialog.getByRole('link', {name: /Open booking/})).toBeVisible();
-  await dialog.getByRole('button', {name: 'Try again'}).click();
+  await expect(loading).toBeEmpty();
+  const retry = dialog.getByRole('button', {name: 'Try again'});
+  await expect(retry.locator('svg')).toBeVisible();
+  await retry.click();
   await expect(dialog.getByText('Which service are you interested in?')).toBeVisible();
   await expect(dialog.getByText('Show me the steps', {exact: true})).toHaveCount(1);
+});
+
+test('Bob waits for the rate limit to clear before sending or retrying', async ({page}) => {
+  await page.clock.install();
+  await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled: true}}));
+  const original = 'Tell me about your services';
+  let calls = 0;
+  await page.route('**/api/chatbot/reply', route => {
+    expect(route.request().postDataJSON()).toEqual({locale: 'en', message: original, history: []});
+    if (++calls === 1) {
+      return route.fulfill({status: 429, json: {code:'CHAT_RATE_LIMIT', scope:'client', retryAfterSeconds:60}});
+    }
+    return route.fulfill({json: {text: 'Which service are you interested in?'}});
+  });
+  await page.goto('/en/faq', {waitUntil: 'domcontentloaded'});
+  await page.getByRole('button', {name: 'Chat with Bob'}).click();
+  const dialog = page.getByRole('dialog', {name: 'Chat with Bob'});
+  const input = dialog.getByRole('textbox');
+  const retry = dialog.locator('.mc-retry');
+  await input.fill(original);
+  await input.press('Enter');
+  await expect(retry).toBeDisabled();
+  await expect(retry).toHaveAccessibleName(/Try again in/);
+  await input.fill('Keep this draft');
+  await input.press('Enter');
+  expect(calls).toBe(1);
+  await page.clock.fastForward(61_000);
+  await expect(retry).toBeEnabled();
+  await retry.click();
+  await expect(dialog.getByText('Which service are you interested in?')).toBeVisible();
+  await expect(dialog.getByText(original, {exact:true})).toHaveCount(1);
+  await expect(input).toHaveValue('Keep this draft');
+  expect(calls).toBe(2);
 });
 
 test('the admin switch saves independently of booking settings', async ({page}) => {

@@ -1,3 +1,17 @@
+# Bob retry layout and rate-limit feedback — 03 December 2026
+
+- Bob's animated thinking mascot and dots sit directly on the panel with a transparent background. The retry control uses a dedicated layout with the existing Solar refresh icon and switches to a clock while a retry is rate-limited.
+- Bob's 429 response identifies the client or daily limit and returns its retry delay. The web proxy preserves a numeric `Retry-After` from the upstream guard. The widget displays a localized countdown and blocks send and retry until the delay expires, while preserving the current draft. The configured daily budget and per-client rate were retained.
+- The 103 focused tests and API and web TypeScript checks passed. Chromium component validation and visual review at 360px covered the transparent mascot, reduced motion, a mocked cooldown, keyboard blocking, the retry action, and draft retention.
+- The full-page browser attempt against the existing local dev server timed out while loading the Arabic and English FAQ pages. The component-level checks ran independently of that server with synthetic responses.
+
+# Bob thinking indicator and Gemini billing diagnosis — 03 December 2026
+
+- Bob shows three thinking dots and a miniature version of the original mascot above the composer. The text changes if the request is still pending after 2.5 seconds and clears when it settles. The mascot and dots stay static with reduced motion or when the panel or tab is hidden.
+- Chromium component checks and visual review passed in Arabic at 360px with reduced motion and English at 834px with motion. Both checks covered the waiting message and the indicator clearing on reply.
+- After the interrupted session, all 91 focused tests, API and web TypeScript checks, scoped ESLint, and the whitespace check passed. The interrupted production build was not counted as a verified build.
+- The hosted reply route reproduced HTTP 503 with `CHAT_UNAVAILABLE`, while chatbot status and API readiness returned 200. Google accepted the configured local project's model metadata request, then rejected a generation request made with the real SDK with a billing-related HTTP 403. A plain-text request through V1beta received the same billing denial. The API now logs `provider_billing` and the upstream status without the key or upstream error text. Account billing was left for the owner to configure.
+
 # Bob reply HTTP 500 repair — 03 December 2026
 
 - A public probe reproduced HTTP 500 for the reply route while the chat status and API readiness endpoints returned 200. Bob's per-client rate-limit bucket prefixed the signed 64-character client digest, producing a 75-character value for the PostgreSQL `RequestThrottle.key` column. Bob now hashes its client and daily bucket identifiers into separate 64-character keys that fit the existing schema.

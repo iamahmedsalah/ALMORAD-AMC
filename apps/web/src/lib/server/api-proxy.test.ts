@@ -78,4 +78,12 @@ describe('public API proxy failure boundary',()=>{
   expect((await forward(request('chatbot/reply', '{}', 'https://foreign.example.invalid'), 'reply', 'chatbot')).status).toBe(403);
   expect(fetch).not.toHaveBeenCalled();
  });
+ it('preserves the Retry-After header for a rate-limited Bob reply', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({message:'Too many requests'}, {
+   status:429,headers:{'Retry-After':'15'},
+  })));
+  const response=await forward(request('chatbot/reply','{}'),'reply','chatbot');
+  expect(response.status).toBe(429);
+  expect(response.headers.get('retry-after')).toBe('15');
+ });
 });

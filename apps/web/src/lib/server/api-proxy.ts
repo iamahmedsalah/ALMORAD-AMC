@@ -58,6 +58,10 @@ export async function forward(request:NextRequest,endpoint:string,namespace:'sta
   if(!upstream.headers.get('content-type')?.toLowerCase().includes('application/json'))return unavailable();
   try{JSON.parse(payload);}catch{return unavailable();}
   const response=new NextResponse(payload,{status:upstream.status,headers:{...headers,'Content-Type':'application/json'}});
+  if(namespace==='chatbot'&&upstream.status===429){
+   const retryAfter=upstream.headers.get('retry-after');
+   if(retryAfter&&/^\d{1,5}$/.test(retryAfter))response.headers.set('Retry-After',retryAfter);
+  }
   for(const cookie of upstream.headers.getSetCookie())response.headers.append('Set-Cookie',cookie);
   return response;
  }catch{

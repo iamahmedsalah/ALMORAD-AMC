@@ -73,7 +73,9 @@ describe('Bob moderated replies', () => {
     const {service, generate, increment} = fixture();
     if (bucket === 'daily') increment.mockResolvedValueOnce(quota);
     increment.mockResolvedValueOnce({...quota, totalHits: 101, isBlocked: true});
-    await expect(service.reply(request, 'client-1')).rejects.toMatchObject({status: 429, response: {code: 'CHAT_RATE_LIMIT'}});
+    await expect(service.reply(request, 'client-1')).rejects.toMatchObject({
+      status: 429, response: {code: 'CHAT_RATE_LIMIT', scope: bucket, retryAfterSeconds: expect.any(Number)},
+    });
     expect(generate).not.toHaveBeenCalled();
   });
 
@@ -82,6 +84,16 @@ describe('Bob moderated replies', () => {
     generate.mockRejectedValueOnce(new ChatProviderError(outcome));
     await expect(service.reply(request, 'client-1')).rejects.toMatchObject({status: 503, response: {code: 'CHAT_UNAVAILABLE'}});
     expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the public 503 generic and logs only the classified billing failure', async () => {
+    const {service, generate} = fixture();
+    generate.mockRejectedValueOnce(new ChatProviderError('provider_billing', 403));
+    await expect(service.reply(request, 'client-1')).rejects.toMatchObject({status: 503, response: {code: 'CHAT_UNAVAILABLE'}});
+    const [logged] = vi.mocked(console.info).mock.calls[0]!;
+    expect(JSON.parse(logged)).toEqual({
+      event: 'bob_chat_reply', outcome: 'provider_billing', elapsedMs: expect.any(Number), thinking: 'minimal', providerStatus: 403,
+    });
   });
 
   it.each([

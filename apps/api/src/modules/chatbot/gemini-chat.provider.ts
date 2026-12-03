@@ -32,7 +32,10 @@ const responseJsonSchema = z.toJSONSchema(modelReplySchema, {io: 'input'});
 delete responseJsonSchema.$schema;
 
 export class ChatProviderError extends Error {
-  constructor(readonly outcome: 'timeout' | 'provider_quota' | 'provider_error' | 'invalid_reply') {
+  constructor(
+    readonly outcome: 'timeout' | 'provider_quota' | 'provider_billing' | 'provider_error' | 'invalid_reply',
+    readonly providerStatus?: number,
+  ) {
     super(outcome);
   }
 }
@@ -70,9 +73,12 @@ export class GeminiChatProvider {
       });
       signal.throwIfAborted();
     } catch (error) {
-      const quota = error instanceof ApiError && error.status === 429;
-      const outcome = signal.aborted ? 'timeout' : quota ? 'provider_quota' : 'provider_error';
-      throw new ChatProviderError(outcome);
+      if (signal.aborted) throw new ChatProviderError('timeout');
+      if (!(error instanceof ApiError)) throw new ChatProviderError('provider_error');
+      const {status, message} = error;
+      if (status === 429) throw new ChatProviderError('provider_quota', status);
+      if (status === 403 && /\bbilling\b/i.test(message)) throw new ChatProviderError('provider_billing', status);
+      throw new ChatProviderError('provider_error', status);
     }
 
     const usage = result.usageMetadata;

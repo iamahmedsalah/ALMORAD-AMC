@@ -44,6 +44,18 @@ it('does not retry Google quota responses', async () => {
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+it('classifies Google billing denials without retaining the upstream message', async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json({
+    error: {code: 403, status: 'PERMISSION_DENIED', message: 'The free tier is unavailable for this project. Check billing.'},
+  }, {status: 403}));
+  vi.stubGlobal('fetch', fetch);
+  const context = buildChatContext({locale: 'en', message: 'Hello Bob', history: []});
+  await expect(new GeminiChatProvider().generate(context, AbortSignal.timeout(5_000))).rejects.toMatchObject({
+    message: 'provider_billing', outcome: 'provider_billing', providerStatus: 403,
+  });
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
 it('cancels the provider HTTP request on timeout', async () => {
   const fetch = vi.fn().mockImplementation((_url: unknown, options: RequestInit) => new Promise((_resolve, reject) => {
     options.signal?.addEventListener('abort', () => reject(options.signal?.reason), {once: true});

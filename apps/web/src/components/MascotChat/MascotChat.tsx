@@ -30,6 +30,7 @@ export interface MascotChatLabels {
   typingAriaLabel?: string;
   statusOnline?: string;
   statusThinking?: string;
+  statusWaiting?: string;
   statusTalking?: string;
 }
 
@@ -44,7 +45,7 @@ export interface MascotChatProps {
   theme?: MascotThemeMode;
   variants?: { light: MascotVariant; dark: MascotVariant };
   errorText?: string;
-  getErrorReply?: (error: unknown) => ChatReply;
+  getErrorReply?: (error: unknown) => ChatReply & {retryAfterSeconds?: number};
   labels?: MascotChatLabels;
   onSend: (text: string, history: ChatHistoryItem[], signal: AbortSignal) => Promise<string | ChatReply>;
 }
@@ -64,7 +65,6 @@ interface ChatMessage {
   role: 'bot' | 'user';
   text: string;
   reply?: ChatReply;
-  typingIndicator?: boolean;
 }
 
 const DEFAULT_VARIANTS: { light: MascotVariant; dark: MascotVariant } = {
@@ -73,6 +73,7 @@ const DEFAULT_VARIANTS: { light: MascotVariant; dark: MascotVariant } = {
 };
 
 const DEFAULT_AR_CHIPS = ['خدماتكم', 'حجز اجتماع', 'تواصل معنا'];
+const SLOW_REPLY_MS = 2500;
 
 export function detectHostTheme(): 'light' | 'dark' {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
@@ -180,9 +181,9 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
     closeChatLabel: labels?.closeChatLabel ?? (isEnglish ? 'Close chat' : 'إغلاق المحادثة'),
     inputLabel: labels?.inputLabel ?? (isEnglish ? 'Type your message' : 'اكتب رسالتك'),
     sendLabel: labels?.sendLabel ?? (isEnglish ? 'Send message' : 'إرسال'),
-    typingAriaLabel: labels?.typingAriaLabel ?? (isEnglish ? 'Typing…' : 'يكتب…'),
     statusOnline: labels?.statusOnline ?? (isEnglish ? 'Online now' : 'متصل الآن'),
     statusThinking: labels?.statusThinking ?? (isEnglish ? 'Thinking…' : 'يفكر…'),
+    statusWaiting: labels?.statusWaiting ?? (isEnglish ? 'Still working on your reply…' : 'لسه بيحضّر الرد…'),
     statusTalking: labels?.statusTalking ?? (isEnglish ? 'Replying…' : 'يرد الآن…'),
   };
 
@@ -200,12 +201,16 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
   const [state, setMascotState] = useState<MascotState>('idle');
   const [why, setWhy] = useState<'wait' | 'pause'>('wait');
   const [isOpen, setIsOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [pendingReply, setPendingReply] = useState<'preparing' | 'waiting' | null>(null);
+  const busy = pendingReply !== null;
   const [showTeaser, setShowTeaser] = useState(false);
   const [showChips, setShowChips] = useState(true);
   const [inputValue, setInputValue] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [failedTurn, setFailedTurn] = useState<{messageId: string; text: string}>();
+  const [retryWindow, setRetryWindow] = useState<{until: number; seconds: number}>();
+  const retryUntil = retryWindow?.until ?? 0;
+  const coolingDown = retryUntil > 0;
   const [sendCount, setSendCount] = useState(0);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -246,7 +251,36 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, scrollToBottom]);
+  }, [messages, busy, scrollToBottom]);
+
+  useEffect(() => {
+    if (!busy) return;
+    const root = rootRef.current;
+    const request = requestRef.current;
+    const syncVisibility = () => root?.toggleAttribute('data-tab-hidden', document.hidden);
+    const timer = window.setTimeout(() => {
+      if (requestRef.current === request) setPendingReply('waiting');
+    }, SLOW_REPLY_MS);
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', syncVisibility);
+      root?.removeAttribute('data-tab-hidden');
+    };
+  }, [busy, sendCount]);
+
+  useEffect(() => {
+    if (!retryUntil) return;
+    let timer: number;
+    const update = () => {
+      const seconds = Math.max(0, Math.ceil((retryUntil - Date.now()) / 1_000));
+      setRetryWindow(seconds > 0 ? {until: retryUntil, seconds} : undefined);
+      if (seconds > 0) timer = window.setTimeout(update, seconds > 60 ? ((seconds - 1) % 60 + 1) * 1_000 : 1_000);
+    };
+    timer = window.setTimeout(update, 1_000);
+    return () => window.clearTimeout(timer);
+  }, [retryUntil]);
 
   const wave = useCallback(() => {
     if (prefersReducedMotion() || !svgRef.current) return;
@@ -322,10 +356,10 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
   const sendMessage = useCallback(
     async (rawText: string, replaceErrorId?: string) => {
       const trimmed = rawText.trim();
-      if (!trimmed || busyRef.current) return;
+      if (!trimmed || busyRef.current || Date.now() < retryUntil) return;
 
       busyRef.current = true;
-      setBusy(true);
+      setPendingReply('preparing');
       setSendCount(count => count + 1);
       setFailedTurn(undefined);
       if (typeTimerRef.current) clearTimeout(typeTimerRef.current);
@@ -333,14 +367,12 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
       setShowChips(false);
 
       const userMsgId = `user-${++msgCounterRef.current}`;
-      const typingMsgId = `typing-${++msgCounterRef.current}`;
       const controller = new AbortController();
       requestRef.current = controller;
 
       setMessages((prev) => [
         ...prev.filter(message => message.id !== replaceErrorId),
         ...(!replaceErrorId ? [{id: userMsgId, role: 'user' as const, text: trimmed}] : []),
-        { id: typingMsgId, role: 'bot', text: '', typingIndicator: true },
       ]);
       setWhy('wait');
       applyState('thinking');
@@ -348,7 +380,6 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
       try {
         const answer = await onSend(trimmed, historyRef.current, controller.signal);
         if (controller.signal.aborted) return;
-        setMessages(prev => prev.filter(message => message.id !== typingMsgId));
         speak(answer);
         historyRef.current = [
           ...historyRef.current,
@@ -357,18 +388,22 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
         ].slice(-CHAT_HISTORY_LIMIT);
       } catch (error) {
         if (controller.signal.aborted) return;
-        setMessages(prev => prev.filter(message => message.id !== typingMsgId));
-        const messageId = speak(getErrorReply?.(error) ?? resolvedErrorText);
+        const failure = getErrorReply?.(error);
+        if (failure?.retryAfterSeconds) {
+          const seconds = failure.retryAfterSeconds;
+          setRetryWindow({until: Date.now() + seconds * 1_000, seconds});
+        }
+        const messageId = speak(failure ?? resolvedErrorText);
         if (messageId) setFailedTurn({messageId, text: trimmed});
       } finally {
         if (requestRef.current === controller) requestRef.current = null;
         if (mountedRef.current && !controller.signal.aborted) {
           busyRef.current = false;
-          setBusy(false);
+          setPendingReply(null);
         }
       }
     },
-    [applyState, getErrorReply, onSend, resolvedErrorText, speak]
+    [applyState, getErrorReply, onSend, resolvedErrorText, retryUntil, speak]
   );
 
   useImperativeHandle(
@@ -535,12 +570,15 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
     inputRef.current?.focus({preventScroll: true});
   };
 
-  const statusText =
-    state === 'talking'
-      ? copy.statusTalking
-      : state === 'thinking' && busy
-        ? copy.statusThinking
-        : copy.statusOnline;
+  const statusText = state === 'talking' ? copy.statusTalking : copy.statusOnline;
+  const waiting = pendingReply === 'waiting';
+  let retryLabel = isEnglish ? 'Try again' : 'جرّب تاني';
+  if (retryWindow) {
+    const unit = retryWindow.seconds >= 3_600 ? 'hour' : retryWindow.seconds >= 60 ? 'minute' : 'second';
+    const divisor = unit === 'hour' ? 3_600 : unit === 'minute' ? 60 : 1;
+    const delay = Math.ceil(retryWindow.seconds / divisor).toLocaleString(isEnglish ? 'en' : 'ar-EG', {style:'unit', unit, unitDisplay:'short'});
+    retryLabel = (isEnglish ? 'Try again in ' : 'جرّب بعد ') + delay;
+  }
 
   return (
     <div
@@ -549,6 +587,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
       dir={dir}
       data-state={state}
       data-why={why}
+      data-busy={busy}
       data-open={isOpen ? 'true' : 'false'}
       data-side={side}
       data-theme={activeTheme}
@@ -583,38 +622,22 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
         </header>
 
         <div ref={logRef} className="mc-log" role="log" aria-live="polite" aria-label={isEnglish ? 'Messages' : 'الرسائل'} tabIndex={0}>
-          {messages.map((msg) =>
-            msg.typingIndicator ? (
-              <div
-                key={msg.id}
-                className="mc-msg bot mc-typing"
-                role="status"
-              >
-                <span className="mc-typing-dot" aria-hidden="true" />
-                <span className="mc-typing-dot" aria-hidden="true" />
-                <span className="mc-typing-dot" aria-hidden="true" />
-                <span className="sr-only">{copy.typingAriaLabel}</span>
-                <span className="mc-typing-label" aria-hidden="true">{copy.statusThinking}</span>
-              </div>
-            ) : (
-              <div
-                key={msg.id}
-                className={`mc-msg ${msg.role}`}
-              >
-                <div className="mc-message-text" dir="auto">{msg.text}</div>
-                {msg.reply && <ChatAttachments reply={msg.reply} ar={!isEnglish}/>}
-                {failedTurn?.messageId === msg.id && (
-                  <button className="mc-chip mc-retry" type="button" disabled={busy}
-                    onClick={() => {
-                      inputRef.current?.focus({preventScroll: true});
-                      void sendMessage(failedTurn.text, failedTurn.messageId);
-                    }}>
-                    {isEnglish ? 'Try again' : 'جرّب تاني'}
-                  </button>
-                )}
-              </div>
-            )
-          )}
+          {messages.map((msg) => (
+            <div key={msg.id} className={`mc-msg ${msg.role}`}>
+              <div className="mc-message-text" dir="auto">{msg.text}</div>
+              {msg.reply && <ChatAttachments reply={msg.reply} ar={!isEnglish}/>}
+              {failedTurn?.messageId === msg.id && (
+                <button className="mc-retry" type="button" disabled={busy || coolingDown}
+                  onClick={() => {
+                    inputRef.current?.focus({preventScroll: true});
+                    void sendMessage(failedTurn.text, failedTurn.messageId);
+                  }}>
+                  <SolarIcon name={coolingDown ? 'clock-circle-linear' : 'refresh-linear'}/>
+                  <span>{retryLabel}</span>
+                </button>
+              )}
+            </div>
+          ))}
         </div>
 
         {showChips && chips.length > 0 && (
@@ -624,7 +647,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
                 key={chip}
                 type="button"
                 className="mc-chip"
-                disabled={busy}
+                disabled={busy || coolingDown}
                 onClick={() => void sendMessage(chip)}
               >
                 {chip}
@@ -632,6 +655,27 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
             ))}
           </div>
         )}
+
+        <div className="mc-reply-status" role="status" aria-atomic="true">
+          {pendingReply && (
+            <div className="mc-reply-loading" data-phase={pendingReply}>
+              <span className="mc-reply-mascot" aria-hidden="true">
+                <MascotSvg/>
+              </span>
+              <div className="mc-reply-loading-content">
+                {!waiting && labels?.typingAriaLabel ? (
+                  <>
+                    <span className="sr-only">{labels.typingAriaLabel}</span>
+                    <span className="mc-typing-label" aria-hidden="true">{copy.statusThinking}</span>
+                  </>
+                ) : (
+                  <span className="mc-typing-label">{waiting ? copy.statusWaiting : copy.statusThinking}</span>
+                )}
+                <span className="mc-reply-dots" aria-hidden="true"><span/><span/><span/></span>
+              </div>
+            </div>
+          )}
+        </div>
 
         <form className="mc-form" autoComplete="off" onSubmit={handleFormSubmit}>
           <input
@@ -663,7 +707,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
           <button
             className="mc-send"
             type="submit"
-            aria-disabled={busy || !inputValue.trim()}
+            aria-disabled={busy || coolingDown || !inputValue.trim()}
             aria-busy={busy}
             aria-label={copy.sendLabel}
             title={copy.sendLabel}

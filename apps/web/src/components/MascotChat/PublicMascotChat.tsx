@@ -8,7 +8,11 @@ import {CHAT_BODY_LIMIT, CHAT_HISTORY_LIMIT, chatNavigation, chatReplySchema, ty
 const MascotChat = dynamic(() => import('./MascotChat').then(module => module.MascotChat));
 
 class ChatReplyError extends Error {
-  constructor(readonly rateLimited: boolean) {
+  constructor(
+    readonly rateLimited: boolean,
+    readonly retryAfterSeconds?: number,
+    readonly dailyLimit = false,
+  ) {
     super('Bob’s reply is unavailable');
   }
 }
@@ -71,8 +75,16 @@ function BobChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void})
       signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     });
     if (!response.ok) {
-      if (response.status === 403 && (await response.json().catch(() => null))?.code === 'CHAT_DISABLED') onDisabled();
-      throw new ChatReplyError(response.status === 429);
+      const details = await response.json().catch(() => null);
+      if (response.status === 403 && details?.code === 'CHAT_DISABLED') onDisabled();
+      if (response.status === 429) {
+        const retryAfter = Number(response.headers.get('retry-after'));
+        const seconds = Number.isSafeInteger(details?.retryAfterSeconds) && details.retryAfterSeconds > 0
+          ? details.retryAfterSeconds
+          : Number.isSafeInteger(retryAfter) && retryAfter > 0 ? retryAfter : 30;
+        throw new ChatReplyError(true, Math.min(seconds, 86_400), details?.scope === 'daily');
+      }
+      throw new ChatReplyError(false);
     }
     const reply = chatReplySchema.parse(await response.json());
     topic.current = reply.topic ?? topic.current;
@@ -80,12 +92,16 @@ function BobChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void})
   }, [locale, onDisabled]);
 
   const errorReply = useCallback((error: unknown) => {
-    const rateLimited = error instanceof ChatReplyError && error.rateLimited;
+    const rateLimit = error instanceof ChatReplyError && error.rateLimited ? error : undefined;
+    const rateLimitText = rateLimit?.dailyLimit
+      ? ar ? 'وصلنا لحد رسائل بوب لليوم. تقدر تكمل من الروابط.' : 'Bob has reached today’s message limit. You can continue using these links.'
+      : ar ? 'الرسائل اتبعت بسرعة. استنى شوية أو كمل من الروابط.' : 'Messages were sent too quickly. Wait a moment or continue using these links.';
     return {
-      text: rateLimited
-        ? ar ? 'وصلنا لحد الرسائل المتاحة دلوقتي. جرّب بعد شوية أو كمل من أحد الروابط.' : 'The chat limit has been reached. Try again later or use one of these links.'
+      text: rateLimit
+        ? rateLimitText
         : ar ? 'بوب مش قادر يرد دلوقتي. جرّب تاني أو استخدم أحد الروابط.' : 'Bob can’t reply right now. Try again or use one of these links.',
       links: Object.values(chatNavigation(locale)),
+      retryAfterSeconds: rateLimit?.retryAfterSeconds,
     };
   }, [ar, locale]);
 
@@ -101,7 +117,7 @@ function BobChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void})
       labels={{
         statusOnline: ar ? 'مساعد المراد AMC' : 'ALMORAD AMC assistant',
         statusThinking: ar ? 'بوب بيحضّر الرد…' : 'Bob is preparing a reply…',
-        typingAriaLabel: ar ? 'بوب بيحضّر الرد…' : 'Bob is preparing a reply…',
+        statusWaiting: ar ? 'بوب لسه بيحضّر الرد…' : 'Bob is still working on your reply…',
       }}
       getErrorReply={errorReply}
       onSend={handleSend}
