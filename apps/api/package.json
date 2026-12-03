@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@amc/shared": "workspace:*",
+    "@google/genai": "3.6.1",
     "@js-temporal/polyfill": "0.5.1",
     "@nestjs/common": "12.3.3",
     "@nestjs/core": "12.3.3",

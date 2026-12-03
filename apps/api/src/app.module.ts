@@ -23,6 +23,8 @@ import {ContactController} from './modules/contact/contact.controller.js';
 import {ContactService} from './modules/contact/contact.service.js';
 import {HubSpotClient} from './modules/contact/hubspot.client.js';
 import {ChatbotSettingsController, PublicChatbotController} from './modules/chatbot/chatbot-settings.controller.js';
+import {ChatReplyService} from './modules/chatbot/chat-reply.service.js';
+import {GeminiChatProvider} from './modules/chatbot/gemini-chat.provider.js';
 @Module({
   imports: [
     NotificationsModule,
@@ -30,6 +32,7 @@ import {ChatbotSettingsController, PublicChatbotController} from './modules/chat
   ],
   controllers: [InquiriesController,ContactController,PublicBookingController,StaffBookingsController,BookingSettingsController,BookingAnalyticsController,HealthController, StaffController, StaffAccountsController, AuthController, SecurityController, OperationsController, PublicChatbotController, ChatbotSettingsController],
   providers: [
+    ChatReplyService, GeminiChatProvider,
     ContactService, HubSpotClient, GoogleCalendarService, BookingsService, BookingOriginGuard, PrismaService, SessionGuard, PermissionGuard, Reflector, AuthService, StaffAccountsService, CsrfService, CsrfGuard, ProxyGuard,
     {provide:APP_GUARD,useExisting:ProxyGuard},
     {provide:getStorageToken(),useClass:PostgresThrottleStorage},

@@ -3,7 +3,7 @@
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import Image from 'next/image';
 import type {Locale} from '@amc/shared';
-import type {DisciplineId} from '@/features/services/discipline-content';
+import type {DisciplineId} from '@amc/shared/service-content';
 import type {SceneEngine} from './service-scene-types';
 import {registerMotion} from './service-motion-budget';
 import {PlaybackIcon} from '@/components/ui/motion-control-icon';

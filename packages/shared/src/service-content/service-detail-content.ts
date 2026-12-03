@@ -1,4 +1,4 @@
-import type {Locale} from '@amc/shared';
+import type {Locale} from '../index.js';
 type Detail={audience:string;steps:readonly [string,string,string];question:string;answer:string};
 type Pair={en:Detail;ar:Detail};
 const content:Record<string,Pair>={

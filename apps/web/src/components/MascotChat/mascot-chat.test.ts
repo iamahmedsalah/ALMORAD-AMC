@@ -2,15 +2,13 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
-import { services } from '@amc/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import robots from '../../app/robots';
 import sitemap from '../../app/sitemap';
-import { MascotChat, type ChatHistoryItem } from './MascotChat';
+import { MascotChat } from './MascotChat';
 import { ChatAttachments } from './ChatAttachments';
 import { PublicMascotChat } from './PublicMascotChat';
-import { buildLocalBotReply } from './local-chat';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..');
 
@@ -60,100 +58,16 @@ describe('MascotChat ("بوب" / "Bob") and light-mode eyebrow theming', () => {
     expect(css).toMatch(/\.mc\s+\.mc-brow\s*\{[\s\S]*?fill:\s*var\(--c-brow\)/);
   });
 
-  it('returns truthful bilingual local replies without fabricated pricing', () => {
-    expect(buildLocalBotReply('اسمك اية', 'ar').text).toContain('بوب');
-    expect(buildLocalBotReply('خدماتكم', 'ar').links?.[0]?.href).toBe('/ar/services');
-    expect(buildLocalBotReply('كم الأسعار؟', 'ar').links?.[0]?.href).toBe('/ar/booking');
-    expect(buildLocalBotReply('عنوان المكتب', 'ar').links?.[0]?.href).toBe('/ar/contact');
-
-    expect(buildLocalBotReply('Who are you?', 'en').text).toContain('Bob');
-    expect(buildLocalBotReply('What services do you offer?', 'en').links?.[0]?.href).toBe('/en/services');
-    expect(buildLocalBotReply('Book a consultation', 'en').links?.[0]?.href).toBe('/en/booking');
-    expect(buildLocalBotReply('Office address', 'en').links?.[0]?.href).toBe('/en/contact');
-  });
-
-  it.each(services)('returns the canonical $slug detail in both languages', service => {
-    for (const locale of ['ar', 'en'] as const) {
-      const answer = buildLocalBotReply(service[locale], locale);
-      expect(answer.topic).toBe(service.slug);
-      expect(answer.links?.[0]?.href).toBe(`/${locale}/services/${service.slug}`);
-      expect(answer.text).toContain('•');
-    }
-  });
-
-  it('handles a booking question in Egyptian Arabic and contextual resource requests', () => {
-    const booking = buildLocalBotReply('طب ممكن تحجزلي معاد ولا صعب', 'ar');
-    expect(booking.links?.[0]?.href).toBe('/ar/booking');
-    expect(booking.text).not.toContain('التكلفة');
-
-    const service = buildLocalBotReply('محتاج لوجو وهوية بصرية', 'ar');
-    const resources = buildLocalBotReply('عايز خطوات الشغل وصور وفيديو ومصادر', 'ar', service.topic);
-    expect(resources.diagram?.steps).toHaveLength(3);
-    expect(resources.links?.map(link => link.kind)).toEqual(['page', 'source', 'image', 'video']);
-    for (const link of resources.links?.filter(link => link.kind === 'image' || link.kind === 'video') ?? []) {
-      expect(readFileSync(resolve(REPO_ROOT, `apps/web/public${link.href}`)).length).toBeGreaterThan(0);
-    }
-  });
-
-  it('plays along in Arabic and English and keeps the active service during a joke', () => {
-    const reply = buildLocalBotReply('ولا يا بوب يا شات بوت 😂', 'ar', 'branding');
-    expect(reply).toEqual({text: 'أيوه يا معلم، بوب معاك 😄 قولّي، إيه الحكاية؟', topic: 'branding'});
-    expect(buildLocalBotReply('وريني الخطوات', 'ar', reply.topic).diagram?.steps).toHaveLength(3);
-    expect(buildLocalBotReply('قول نكتة يا بوب', 'ar').text).toContain('رجع بخط عريض');
-    expect(buildLocalBotReply('ههههه', 'ar').text).toContain('ضحكتني');
-    expect(buildLocalBotReply('Hey chatbot!', 'en').text).toContain('Bob reporting for duty');
-    expect(buildLocalBotReply('Tell me a joke', 'en').text).toContain('get bold');
-  });
-
-  it('keeps inquiry details under playful phrasing and a direct tone for reported problems', () => {
-    const booking = buildLocalBotReply('ولا يا بوب، ممكن احجز معاد؟', 'ar');
-    expect(booking.text).toMatch(/^معاك يا معلم 😄\n\nتقدر تفتح صفحة الحجز/);
-    expect(booking.links?.[0]?.href).toBe('/ar/booking');
-
-    const service = buildLocalBotReply('يا شات بوت، وريني خطوات الهوية البصرية', 'ar');
-    expect(service.diagram?.steps).toHaveLength(3);
-    expect(service.links?.[0]?.href).toBe('/ar/services/branding');
-
-    const complaint = buildLocalBotReply('يا شات بوت الحجز مش شغال', 'ar');
-    expect(complaint.text).not.toContain('😄');
-    expect(complaint.links?.some(link => link.href === '/ar/contact')).toBe(true);
-    expect(buildLocalBotReply('تحجزلي معاد ولا صعب؟', 'ar').text).not.toContain('😄');
-  });
-
-  it.each(['ar', 'en'] as const)('rotates joke replies in %s and reuses the least recent joke after all six', locale => {
-    const history: ChatHistoryItem[] = [];
-    const prompts = locale === 'ar' ? ['قول نكتة', 'هات واحدة كمان'] : ['Tell me a joke', 'Another one'];
-    const replies = Array.from({length: 7}, (_, index) => {
-      const prompt = prompts[index ? 1 : 0]!;
-      history.push({role: 'user', content: prompt});
-      const reply = buildLocalBotReply(prompt, locale, 'branding', history);
-      expect(reply.topic).toBe('branding');
-      expect(reply.links).toBeUndefined();
-      history.push({role: 'assistant', content: reply.text});
-      return reply.text;
-    });
-
-    expect(new Set(replies.slice(0, 6)).size).toBe(6);
-    expect(replies[6]).toBe(replies[0]);
-    expect(buildLocalBotReply(prompts[1]!, locale).links?.[0]?.href).toBe(`/${locale}/services`);
-  });
-
-  it('varies playful openings while preserving booking links and recognizes compliments separately', () => {
-    const prompt = 'ولا يا بوب، ممكن احجز معاد؟';
-    const first = buildLocalBotReply(prompt, 'ar');
-    const second = buildLocalBotReply(prompt, 'ar', undefined, [{role: 'assistant', content: first.text}]);
-    expect(second.text).not.toBe(first.text);
-    expect(second.text.split('\n\n')[1]).toBe(first.text.split('\n\n')[1]);
-    expect(second.links).toEqual(first.links);
-
-    const compliment = buildLocalBotReply('You nailed it Bob!', 'en', 'branding');
-    expect(compliment.text).toContain('Thanks');
-    expect(compliment.topic).toBe('branding');
-    expect(compliment.links).toBeUndefined();
-  });
-
   it('renders accessible new-tab attachments and a text alternative for the workflow', () => {
-    const reply = buildLocalBotReply('خطوات عمل الهوية البصرية وصور وفيديو ومصادر', 'ar');
+    const reply = {
+      text: 'خطوات عمل الهوية البصرية',
+      links: [
+        {kind: 'page' as const, href: '/ar/services/branding', label: 'الهوية البصرية'},
+        {kind: 'image' as const, href: '/studio/services/marketing.webp', label: 'صورة توضيحية'},
+        {kind: 'video' as const, href: '/studio/monitor/videos/amc-01-brand-architecture.mp4', label: 'بنية العلامة'},
+      ],
+      diagram: {title: 'خطوات العمل', steps: ['الاكتشاف', 'التصميم']},
+    };
     const html = renderToStaticMarkup(createElement(ChatAttachments, {reply, ar: true}));
     expect(html).toContain('href="/ar/services/branding" target="_blank" rel="noopener noreferrer"');
     expect(html).toContain('يفتح في تبويب جديد');

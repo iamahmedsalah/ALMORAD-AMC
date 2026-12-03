@@ -1,5 +1,5 @@
-import {serviceDescription} from './discipline-content';
-﻿import {services} from '@amc/shared';
+import {serviceDescription} from './discipline-content.js';
+import {services} from '../index.js';
 type Brief={summary:string;areas:readonly string[]};
 const en:readonly Brief[]=[
  {summary:'Build a consistent social presence around the people you want to reach. Connect your platform strategy, visual language and everyday conversations through a considered content plan.',areas:['Platform and audience strategy','Editorial planning, design and copy','Publishing and community workflows','Performance review and recommendations']},

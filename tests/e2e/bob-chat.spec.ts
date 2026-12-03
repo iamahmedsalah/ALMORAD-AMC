@@ -7,6 +7,29 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
   await page.emulateMedia({reducedMotion: 'reduce'});
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled: true}}));
+  await page.route('**/api/chatbot/reply', route => {
+    const input = route.request().postDataJSON();
+    expect(input.locale).toBe('ar');
+    if (input.message.includes('تحجزلي')) {
+      expect(input.history).toEqual([]);
+      return route.fulfill({json: {
+        text: 'افتح صفحة الحجز واختار الخدمة.',
+        links: [{kind: 'page', href: '/ar/booking', label: 'افتح صفحة الحجز'}],
+      }});
+    }
+    expect(input.history).toHaveLength(2);
+    expect(input.history[0].content).toContain('تحجزلي');
+    return route.fulfill({json: {
+      text: 'دي خطوات عمل الهوية البصرية.',
+      topic: 'branding',
+      links: [
+        {kind: 'source', href: 'https://www.sba.gov/counseling/plan-your-business/', label: 'SBA'},
+        {kind: 'image', href: '/studio/services/marketing.webp', label: 'صورة توضيحية'},
+        {kind: 'video', href: '/studio/monitor/videos/amc-01-brand-architecture.mp4', label: 'بنية العلامة'},
+      ],
+      diagram: {title: 'خطوات العمل', steps: ['فهم أهداف العلامة', 'التصميم', 'تسليم دليل الهوية']},
+    }});
+  });
   await page.goto('/ar/faq', {waitUntil: 'domcontentloaded'});
   await page.getByRole('button', {name: 'تحدث مع بوب'}).click();
   const dialog = page.getByRole('dialog', {name: 'محادثة مع بوب'});
@@ -29,7 +52,6 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
   const diagram = dialog.locator('.mc-workflow-svg svg');
   await expect(diagram).toBeVisible();
   await diagram.scrollIntoViewIfNeeded();
-  await page.screenshot({path: 'docs/reviews/bob-chat-ar-mobile.png'});
   expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   await input.press('Escape');
   await expect(dialog).toBeHidden();
@@ -39,6 +61,11 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
 test('Bob tracks published state on an open English page', async ({page}) => {
   let enabled = false;
   await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled}}));
+  await page.route('**/api/chatbot/reply', route => enabled ? route.fulfill({json: {
+    text: 'A company website can give visitors a clear path to reach your team.',
+    links: [{kind: 'page', href: '/en/services/company-websites-landing-pages', label: 'Company Websites'}],
+    topic: 'company-websites-landing-pages',
+  }}) : route.fulfill({status: 403, json: {code: 'CHAT_DISABLED'}}));
   const firstStatus = page.waitForResponse('**/api/chatbot/status');
   await page.goto('/en/faq', {waitUntil: 'domcontentloaded'});
   await (await firstStatus).finished();
@@ -56,9 +83,40 @@ test('Bob tracks published state on an open English page', async ({page}) => {
   await expect(dialog.getByRole('link', {name: /Company Websites/})).toHaveAttribute('href', '/en/services/company-websites-landing-pages');
   await expect(dialog.locator('.mc-send-flight')).toHaveCSS('animation-name', 'mc-send-flight');
   enabled = false;
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await input.fill('Show me how it works');
+  await input.press('Enter');
   await expect(dialog).toHaveCount(0);
   await expect(launcher).toHaveCount(0);
+});
+
+test('Bob shows pending feedback and retries without duplicating the visitor message', async ({page}) => {
+  await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled: true}}));
+  let calls = 0;
+  let completeFirstRequest: () => void = () => {};
+  const pending = new Promise<void>(resolve => {completeFirstRequest = resolve;});
+  await page.route('**/api/chatbot/reply', async route => {
+    expect(route.request().postDataJSON()).toEqual({locale: 'en', message: 'Show me the steps', history: []});
+    if (++calls === 1) {
+      await pending;
+      return route.fulfill({status: 503, json: {code: 'CHAT_UNAVAILABLE'}});
+    }
+    return route.fulfill({json: {text: 'Which service are you interested in?'}});
+  });
+  await page.goto('/en/faq', {waitUntil: 'domcontentloaded'});
+  await page.getByRole('button', {name: 'Chat with Bob'}).click();
+  const dialog = page.getByRole('dialog', {name: 'Chat with Bob'});
+  const input = dialog.getByRole('textbox');
+  await input.fill('Show me the steps');
+  await input.press('Enter');
+  try {
+    await expect(dialog.locator('.mc-typing-label')).toHaveText('Bob is preparing a reply…');
+  } finally {
+    completeFirstRequest();
+  }
+  await expect(dialog.getByRole('link', {name: /Open booking/})).toBeVisible();
+  await dialog.getByRole('button', {name: 'Try again'}).click();
+  await expect(dialog.getByText('Which service are you interested in?')).toBeVisible();
+  await expect(dialog.getByText('Show me the steps', {exact: true})).toHaveCount(1);
 });
 
 test('the admin switch saves independently of booking settings', async ({page}) => {

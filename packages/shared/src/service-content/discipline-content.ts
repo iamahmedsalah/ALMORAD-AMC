@@ -1,4 +1,4 @@
-import type { Locale, pillars, services } from '@amc/shared';
+import type { Locale, pillars, services } from '../index.js';
 
 export type DisciplineId = (typeof pillars)[number]['id'];
 type ServiceSlug = (typeof services)[number]['slug'];

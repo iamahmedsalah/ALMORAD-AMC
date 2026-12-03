@@ -460,7 +460,7 @@ html body .mc .mc-close {
   padding: 14px 16px;
 }
 
-.mc-typing span {
+.mc-typing .mc-typing-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -469,12 +469,22 @@ html body .mc .mc-close {
   animation: mc-dot 1s infinite;
 }
 
-.mc-typing span:nth-child(2) {
+.mc-typing .mc-typing-dot:nth-child(2) {
   animation-delay: 0.15s;
 }
 
-.mc-typing span:nth-child(3) {
+.mc-typing .mc-typing-dot:nth-child(3) {
   animation-delay: 0.3s;
+}
+
+.mc-typing-label {
+  font-size: 0.8125rem;
+  margin-inline-start: 0.25rem;
+}
+
+.mc-retry {
+  min-block-size: 44px;
+  margin-block-start: 0.5rem;
 }
 
 .mc-chips {
@@ -824,7 +834,7 @@ html body .mc .mc-send {
   color: var(--navy);
 }
 
-.mc[data-theme='dark'] .mc-typing span {
+.mc[data-theme='dark'] .mc-typing .mc-typing-dot {
   background: var(--cream);
 }
 

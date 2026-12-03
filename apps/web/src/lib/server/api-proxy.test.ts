@@ -1,6 +1,7 @@
 ﻿import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {NextRequest} from 'next/server';
 import {forward} from './api-proxy';
+import {signProxy} from '@amc/shared/server';
 
 const origin='https://studio.example.invalid';
 const request=(path:string,body?:string,requestOrigin=origin)=>new NextRequest(`${origin}/api/${path}`,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{origin:requestOrigin,'content-type':'application/json'},body});
@@ -51,5 +52,30 @@ describe('public API proxy failure boundary',()=>{
    expect(response.status).toBe(200);
   }
   expect(fetch).toHaveBeenCalledTimes(3);
+ });
+ it('signs the exact Bob payload without forwarding cookies', async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json({text: 'Hi, I’m Bob.'}));
+  vi.stubGlobal('fetch', fetch);
+  const body = JSON.stringify({locale: 'ar', message: 'أهلا'});
+  const incoming = request('chatbot/reply', body);
+  incoming.headers.set('cookie', 'staff=private');
+  const response = await forward(incoming, 'reply', 'chatbot');
+  expect(response.status).toBe(200);
+  expect(response.headers.get('cache-control')).toBe('private, no-store');
+  const [url, options] = fetch.mock.calls[0]!;
+  expect(String(url)).toBe('https://backend.example.invalid/chatbot/reply');
+  expect(options.headers.has('cookie')).toBe(false);
+  expect(options.body).toBe(body);
+  expect(options.headers.get('x-amc-proxy-signature')).toBe(signProxy('x'.repeat(64), {
+   time: options.headers.get('x-amc-proxy-time'), method: 'POST', path: '/chatbot/reply',
+   origin, client: options.headers.get('x-amc-client'), body, cookie: '',
+  }));
+ });
+ it('rejects oversized chatbot payloads and foreign origins before the API', async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  expect((await forward(request('chatbot/reply', JSON.stringify('م'.repeat(4200))), 'reply', 'chatbot')).status).toBe(413);
+  expect((await forward(request('chatbot/reply', '{}', 'https://foreign.example.invalid'), 'reply', 'chatbot')).status).toBe(403);
+  expect(fetch).not.toHaveBeenCalled();
  });
 });

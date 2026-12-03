@@ -9,6 +9,7 @@ import {AppModule} from '../../app.module.js';
 import {PrismaClient} from '../../generated/prisma/client.js';
 import {PrismaService} from '../../prisma/prisma.service.js';
 import {hashPassword} from '../auth/security.js';
+import {GeminiChatProvider} from './gemini-chat.provider.js';
 
 const connectionString = process.env.TEST_DATABASE_URL;
 if (!connectionString) throw new Error('TEST_DATABASE_URL required');
@@ -27,7 +28,10 @@ beforeAll(async () => {
   await db.$connect();
   const passwordHash = await hashPassword(password);
   await db.staffUser.createMany({data: fixtures.map(fixture => ({...fixture, email: fixtureEmail(fixture.id), passwordHash}))});
-  const testingModule = await Test.createTestingModule({imports: [AppModule]}).overrideProvider(PrismaService).useValue(db).compile();
+  const testingModule = await Test.createTestingModule({imports: [AppModule]})
+    .overrideProvider(PrismaService).useValue(db)
+    .overrideProvider(GeminiChatProvider).useValue({ready: true})
+    .compile();
   app = testingModule.createNestApplication();
   await app.init();
 });
@@ -65,6 +69,7 @@ it('publishes the persisted switch and audits only authorized changes', async ()
   try {
     await save({enabled: false}).expect(200, {enabled: false});
     await request(server).get('/chatbot/status').expect('Cache-Control', 'no-store').expect(200, {enabled: false});
+    await request(server).post('/chatbot/reply').send({locale: 'en', message: 'Hi Bob'}).expect(403, {code: 'CHAT_DISABLED'});
     await save({enabled: false}).expect(200, {enabled: false});
     expect(await db.staffAuditEvent.count({where: {actorId: fixtures[0].id, action: 'CHATBOT_SETTINGS_UPDATED'}})).toBe(1);
   } finally {

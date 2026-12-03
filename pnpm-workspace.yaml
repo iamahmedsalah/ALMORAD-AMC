@@ -13,6 +13,7 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
   prisma: true
+  protobufjs: false
   sharp: true
 # Targeted transitive fixes; Prisma config/generate/DB checks validate compatibility.
 overrides:

@@ -1,11 +1,5 @@
-import type {Locale, services} from '@amc/shared';
-
-export type ChatService = (typeof services)[number];
-export type ServiceSlug = ChatService['slug'];
-export type ChatLink = {kind: 'page' | 'source' | 'image' | 'video'; href: string; label: string};
-export type ChatDiagram = {title: string; steps: readonly string[]};
-export type ChatReply = {text: string; links?: readonly ChatLink[]; diagram?: ChatDiagram; topic?: ServiceSlug};
-
+import type {Locale} from '@amc/shared';
+import type {ChatLink, ChatService, ServiceSlug} from '@amc/shared/chat';
 const sources = {
   market: ['https://www.sba.gov/counseling/plan-your-business/', 'SBA · Market research and business planning', 'SBA · أبحاث السوق وتخطيط الأعمال'],
   analytics: ['https://support.google.com/analytics/answer/10917952', 'Google Analytics · Campaign link tracking', 'Google Analytics · تتبع روابط الحملات'],

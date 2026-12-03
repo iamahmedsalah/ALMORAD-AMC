@@ -2,7 +2,7 @@
 
 import {useId, useRef, useState} from 'react';
 import {SolarIcon, type SolarName} from '../ui/solar-icon';
-import type {ChatDiagram, ChatLink, ChatReply} from './chat-resources';
+import type {ChatDiagram, ChatLink, ChatReply} from '@amc/shared/chat';
 
 const icons: Record<ChatLink['kind'], SolarName> = {
   page: 'link-round-linear', source: 'document-text-linear', image: 'gallery-linear', video: 'videocamera-record-linear',

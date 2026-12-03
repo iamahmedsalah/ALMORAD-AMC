@@ -14,17 +14,12 @@ import {
 import { MascotSvg } from './MascotSvg';
 import {ChatAttachments} from './ChatAttachments';
 import {SolarIcon} from '../ui/solar-icon';
-import type {ChatReply} from './chat-resources';
+import {CHAT_HISTORY_LIMIT, CHAT_MESSAGE_LIMIT, type ChatHistoryItem, type ChatReply} from '@amc/shared/chat';
 import './mascot-chat.css';
 
 export type MascotState = 'idle' | 'listening' | 'typing' | 'thinking' | 'talking' | 'happy';
 export type MascotThemeMode = 'auto' | 'light' | 'dark';
 export type MascotVariant = 'cream' | 'navy';
-
-export interface ChatHistoryItem {
-  role: 'user' | 'assistant';
-  content: string;
-}
 
 export interface MascotChatLabels {
   dialogLabel?: string;
@@ -49,8 +44,9 @@ export interface MascotChatProps {
   theme?: MascotThemeMode;
   variants?: { light: MascotVariant; dark: MascotVariant };
   errorText?: string;
+  getErrorReply?: (error: unknown) => ChatReply;
   labels?: MascotChatLabels;
-  onSend: (text: string, history: ChatHistoryItem[]) => Promise<string | ChatReply>;
+  onSend: (text: string, history: ChatHistoryItem[], signal: AbortSignal) => Promise<string | ChatReply>;
 }
 
 export interface MascotChatHandle {
@@ -151,6 +147,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
     theme = 'auto',
     variants = DEFAULT_VARIANTS,
     errorText,
+    getErrorReply,
     labels,
     onSend,
   },
@@ -208,6 +205,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
   const [showChips, setShowChips] = useState(true);
   const [inputValue, setInputValue] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [failedTurn, setFailedTurn] = useState<{messageId: string; text: string}>();
   const [sendCount, setSendCount] = useState(0);
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -224,6 +222,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
   const mountedRef = useRef(true);
   const msgCounterRef = useRef(0);
   const historyRef = useRef<ChatHistoryItem[]>([]);
+  const requestRef = useRef<AbortController | null>(null);
   const typeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const teaserTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const teaserHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -271,7 +270,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
       setMessages((prev) => [...prev, {id, role: 'bot', text: reply.text, reply}]);
       if (prefersReducedMotion()) {
         applyState('idle');
-        return;
+        return id;
       }
       applyState('talking');
       if (happyTimerRef.current) clearTimeout(happyTimerRef.current);
@@ -281,6 +280,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
           typeof document !== 'undefined' && document.activeElement === inputRef.current;
         applyState(inputFocused ? 'listening' : 'idle');
       }, 560);
+      return id;
     },
     [applyState]
   );
@@ -320,51 +320,55 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
   }, [applyState, wave]);
 
   const sendMessage = useCallback(
-    async (rawText: string) => {
+    async (rawText: string, replaceErrorId?: string) => {
       const trimmed = rawText.trim();
       if (!trimmed || busyRef.current) return;
 
       busyRef.current = true;
       setBusy(true);
       setSendCount(count => count + 1);
+      setFailedTurn(undefined);
       if (typeTimerRef.current) clearTimeout(typeTimerRef.current);
-      setInputValue('');
+      if (!replaceErrorId) setInputValue('');
       setShowChips(false);
 
       const userMsgId = `user-${++msgCounterRef.current}`;
       const typingMsgId = `typing-${++msgCounterRef.current}`;
-      const nextHistory: ChatHistoryItem[] = [
-        ...historyRef.current,
-        { role: 'user', content: trimmed },
-      ];
-      historyRef.current = nextHistory;
+      const controller = new AbortController();
+      requestRef.current = controller;
 
       setMessages((prev) => [
-        ...prev,
-        { id: userMsgId, role: 'user', text: trimmed },
+        ...prev.filter(message => message.id !== replaceErrorId),
+        ...(!replaceErrorId ? [{id: userMsgId, role: 'user' as const, text: trimmed}] : []),
         { id: typingMsgId, role: 'bot', text: '', typingIndicator: true },
       ]);
       setWhy('wait');
       applyState('thinking');
 
-      let answer: string | ChatReply;
       try {
-        answer = await onSend(trimmed, nextHistory);
-      } catch {
-        answer = resolvedErrorText;
+        const answer = await onSend(trimmed, historyRef.current, controller.signal);
+        if (controller.signal.aborted) return;
+        setMessages(prev => prev.filter(message => message.id !== typingMsgId));
+        speak(answer);
+        historyRef.current = [
+          ...historyRef.current,
+          {role: 'user' as const, content: trimmed},
+          {role: 'assistant' as const, content: (typeof answer === 'string' ? answer : answer.text).slice(0, CHAT_MESSAGE_LIMIT)},
+        ].slice(-CHAT_HISTORY_LIMIT);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setMessages(prev => prev.filter(message => message.id !== typingMsgId));
+        const messageId = speak(getErrorReply?.(error) ?? resolvedErrorText);
+        if (messageId) setFailedTurn({messageId, text: trimmed});
+      } finally {
+        if (requestRef.current === controller) requestRef.current = null;
+        if (mountedRef.current && !controller.signal.aborted) {
+          busyRef.current = false;
+          setBusy(false);
+        }
       }
-
-      if (!mountedRef.current) return;
-      setMessages((prev) => prev.filter((m) => m.id !== typingMsgId));
-      speak(answer);
-      historyRef.current = [
-        ...historyRef.current,
-        { role: 'assistant', content: typeof answer === 'string' ? answer : answer.text },
-      ];
-      busyRef.current = false;
-      setBusy(false);
     },
-    [applyState, onSend, resolvedErrorText, speak]
+    [applyState, getErrorReply, onSend, resolvedErrorText, speak]
   );
 
   useImperativeHandle(
@@ -479,6 +483,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
 
     return () => {
       mountedRef.current = false;
+      requestRef.current?.abort();
       svgEl?.removeEventListener('animationend', onWaveEnd);
       wrapEl?.removeEventListener('animationend', onJumpEnd);
       if (blinkTimeout) clearTimeout(blinkTimeout);
@@ -583,11 +588,13 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
               <div
                 key={msg.id}
                 className="mc-msg bot mc-typing"
-                aria-label={copy.typingAriaLabel}
+                role="status"
               >
-                <span />
-                <span />
-                <span />
+                <span className="mc-typing-dot" aria-hidden="true" />
+                <span className="mc-typing-dot" aria-hidden="true" />
+                <span className="mc-typing-dot" aria-hidden="true" />
+                <span className="sr-only">{copy.typingAriaLabel}</span>
+                <span className="mc-typing-label" aria-hidden="true">{copy.statusThinking}</span>
               </div>
             ) : (
               <div
@@ -596,6 +603,15 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
               >
                 <div className="mc-message-text" dir="auto">{msg.text}</div>
                 {msg.reply && <ChatAttachments reply={msg.reply} ar={!isEnglish}/>}
+                {failedTurn?.messageId === msg.id && (
+                  <button className="mc-chip mc-retry" type="button" disabled={busy}
+                    onClick={() => {
+                      inputRef.current?.focus({preventScroll: true});
+                      void sendMessage(failedTurn.text, failedTurn.messageId);
+                    }}>
+                    {isEnglish ? 'Try again' : 'جرّب تاني'}
+                  </button>
+                )}
               </div>
             )
           )}
@@ -627,7 +643,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
             value={inputValue}
             placeholder={resolvedPlaceholder}
             aria-label={copy.inputLabel}
-            maxLength={500}
+            maxLength={CHAT_MESSAGE_LIMIT}
             onFocus={() => {
               if (stateRef.current === 'idle') applyState('listening');
             }}

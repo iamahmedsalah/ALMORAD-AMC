@@ -1,5 +1,4 @@
-import { serviceDetailFor } from '@/features/services/service-detail-content';
-import { disciplineFor } from '@/features/services/discipline-content';
+import { briefFor, disciplineFor, serviceDetailFor } from '@amc/shared/service-content';
 import { pillars, services } from '@amc/shared';
 import { notFound } from 'next/navigation';
 import { Container } from '@/components/layout/shell';
@@ -10,7 +9,6 @@ import { pageMetadata, siteOrigin } from '@/lib/seo/metadata';
 import { offeringSeo } from '@/lib/seo/keywords';
 import { breadcrumbJsonLd, faqPageJsonLd, serializeJsonLd, serviceJsonLd } from '@/lib/seo/jsonld';
 import { copyFor } from '@/features/marketing/copy';
-import { briefFor } from '@/features/services/briefs';
 
 type Params = Promise<{ locale: string; slug: string }>;
 

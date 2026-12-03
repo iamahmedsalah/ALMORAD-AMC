@@ -2,7 +2,7 @@ import {ApproachJourney} from '@/components/landing/approach-journey';
 import {BrandTicker} from '@/components/landing/brand-ticker';
 import Image from 'next/image';
 import {ServiceMotionStage} from '@/components/landing/service-motion-stage';
-import {disciplineCopy,disciplineFor} from '@/features/services/discipline-content';
+import {disciplineCopy,disciplineFor} from '@amc/shared/service-content';
 import { FaqAccordion } from '@/components/ui/faq-accordion';
 import { pillars, services, type Locale } from '@amc/shared';
 import { Link } from '@/i18n/navigation';

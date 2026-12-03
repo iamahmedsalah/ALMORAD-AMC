@@ -1,3 +1,12 @@
+# Bob Gemini integration — 03 December 2026
+
+- Bob uses Gemini through the signed same-origin reply endpoint. The API supplies public bilingual content for the eleven services, validates the reply, and resolves approved resource and workflow IDs. The chat keeps recent context, varies its conversational tone, and shows retry and navigation options when a reply is unavailable.
+- The existing Admin switch and the server-side Preview configuration both gate public requests. Rate limiting uses the existing PostgreSQL throttle storage. The Gemini key belongs to the API runtime. No schema change was required.
+- Local verification passed repository ESLint, workspace type checking, Prisma client generation and schema validation, 325 tests across 52 unit suites, and an npm audit at high severity. The mock-provider tests cover the 66 bilingual retrieval cases, the signed route, the provider request, timeouts, quota errors, and approved attachments. The existing 16 migrations applied to a fresh loopback PostgreSQL test database. The chatbot settings and shared throttle suites both passed there.
+- The production Next.js build generated 77 pages. Four Chromium scenarios passed against that build and mocked HTTP replies, covering Arabic Enter submission and the new-tab media and Mermaid workflow, English visibility and disabling, retry without duplicate messages, and saving the Admin switch. The build emitted the existing local metadataBase fallback warning.
+- The production NestJS build staged 204 packages. The isolated runtime check resolved all 19 direct dependencies outside the workspace and passed the listener handshake with the database lifecycle stubbed. Graphify indexed the new provider in the Git-ignored local graph.
+- The live Preview evaluation is pending the owner-supplied Gemini key. The activation and measurement steps are in the [Bob Gemini plan](designs/bob-gemini-plan-2026-12-03.md). Public activation remains off.
+
 # Grouped dependency updates and Bob Gemini design — 03 December 2026
 
 Dependabot configuration consolidates weekly npm version updates into one routine minor/patch group and one major review group, with a two-PR cap. GitHub Actions version updates use one group and a one-PR cap. Security updates use separate grouping from the version-update cap. Existing PRs remain subject to GitHub's normal Dependabot reconciliation and the existing manual merge policy.
