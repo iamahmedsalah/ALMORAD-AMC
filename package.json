@@ -51,15 +51,15 @@
     "seo:indexnow": "node scripts/ci/indexnow-submit.mjs"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.10.0",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.0",
-    "@iconify-json/solar": "1.2.13",
-    "@playwright/test": "^1.56.0",
+    "@iconify-json/solar": "1.2.18",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "eslint": "^9.39.0",
     "eslint-config-next": "16.4.5",
     "tsx": "^4.20.0",
-    "turbo": "2.11.10",
+    "turbo": "2.11.13",
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.46.0",
     "vitest": "^4.0.0"
