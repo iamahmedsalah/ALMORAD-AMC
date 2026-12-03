@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { dependencyPrReview } from './dependency-pr-review.mjs';
 
 export const STATUS_COMMENT_MARKER = '<!-- amc-pr-status-comment -->';
 export const PROTECTED_BRANCHES = new Set([
@@ -90,6 +91,7 @@ export function formatStatusComment({
   runHtmlUrl,
   runConclusion,
   jobs = [],
+  dependencyReview,
 }) {
   const heading =
     runConclusion === 'success'
@@ -108,7 +110,7 @@ export function formatStatusComment({
     `- **PR:** #${prNumber} (\`${sanitizeInline(headRef)}\` -> \`${sanitizeInline(baseRef)}\`)`,
     `- **Commit:** \`${sanitizeInline(String(headSha ?? '').slice(0, 7))}\``,
     `- **Workflow Run:** ${workflowLink}`,
-    `- **Policy:** Manual owner review required before merge to \`${sanitizeInline(baseRef)}\`. Production deploy runs only after merge to \`main\`. Head branch deletes automatically once merged.`,
+    `- **Policy:** Manual owner review required before merge to \`${sanitizeInline(baseRef)}\`. The production release workflow runs from \`main\`. Head branch deletes automatically once merged.`,
     '',
     '| Check | Status | Details |',
     '| :--- | :--- | :--- |',
@@ -127,6 +129,8 @@ export function formatStatusComment({
       lines.push(`| ${name} | ${status} | ${details} |`);
     }
   }
+
+  if (dependencyReview) lines.push('', ...dependencyReview);
 
   return `${lines.join('\n')}\n`;
 }
@@ -261,6 +265,7 @@ export async function syncPrStatusComment({
   const updatedPrs = [];
 
   for (const pr of matchedPrs.values()) {
+    const dependencyReview = await dependencyPrReview(pr, repository, path => fetchJson(fetchImpl, `${GITHUB_API_BASE}/repos/${owner}/${repo}/${path}`, token));
     const body = formatStatusComment({
       prNumber: pr.number,
       baseRef: pr.base?.ref || '',
@@ -270,6 +275,7 @@ export async function syncPrStatusComment({
       runHtmlUrl,
       runConclusion,
       jobs,
+      dependencyReview,
     });
 
     const commentsUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/issues/${encodeURIComponent(String(pr.number))}/comments?per_page=100`;

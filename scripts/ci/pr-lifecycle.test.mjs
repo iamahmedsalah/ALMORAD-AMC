@@ -11,8 +11,47 @@ import {
   STATUS_COMMENT_MARKER,
   syncPrStatusComment,
 } from './pr-lifecycle.mjs';
+import { dependencyPrReview } from './dependency-pr-review.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const repository = 'iamahmedsalah/ALMORAD-AMC';
+const originalSha = '1'.repeat(40);
+const baseSha = '2'.repeat(40);
+const updateSha = '3'.repeat(40);
+const dependencyPr = {number: 15, user: {login: 'dependabot[bot]'}, base: {sha: baseSha}, head: {sha: updateSha, repo: {full_name: repository}}};
+const manifest = value => ({encoding: 'base64', content: Buffer.from(JSON.stringify(value)).toString('base64')});
+
+test('dependency review reads version ranges at the merge base and PR head', async () => {
+  const paths = [];
+  const lines = await dependencyPrReview(dependencyPr, repository, async path => {
+    paths.push(path);
+    if (path === `compare/${baseSha}...${updateSha}`) return {merge_base_commit: {sha: originalSha}, files: [{filename: 'apps/web/package.json', status: 'modified'}, {filename: 'pnpm-lock.yaml'}]};
+    if (path === `contents/apps/web/package.json?ref=${originalSha}`) return manifest({dependencies: {next: '16.4.5', zod: '^4.1.0'}});
+    if (path === `contents/apps/web/package.json?ref=${updateSha}`) return manifest({dependencies: {next: '17.0.0', zod: '^4.1.1'}});
+    throw new Error(`Unexpected review request ${path}`);
+  });
+  assert.equal(paths.length, 3);
+  const review = lines.join('\n');
+  assert.match(review, /Extended review/);
+  assert.match(review, /`next`.*`16\.4\.5`.*`17\.0\.0`.*Major/);
+  assert.match(review, /`zod`.*`\^4\.1\.0`.*`\^4\.1\.1`.*Patch/);
+  assert.match(review, /Web rendering and browser flows/);
+  assert.match(review, /pnpm-lock\.yaml/);
+  assert.match(review, /pull\/15\/files/);
+});
+
+test('dependency review treats unknown, lockfile-only and Actions changes cautiously', async () => {
+  const fork = {...dependencyPr, head: {...dependencyPr.head, repo: {full_name: 'another/fork'}}};
+  assert.equal(await dependencyPrReview(fork, repository, () => assert.fail('no fetch for fork')), null);
+  const compare = () => ({merge_base_commit: {sha: originalSha}, files: [{filename: '.github/workflows/ci.yml'}, {filename: 'pnpm-lock.yaml'}]});
+  const workflowReview = (await dependencyPrReview(dependencyPr, repository, compare)).join('\n');
+  assert.match(workflowReview, /Extended review/);
+  assert.match(workflowReview, /GitHub Actions runners, permissions and release checks/);
+  assert.match(workflowReview, /No direct package version changes were verified/);
+
+  const fallback = await dependencyPrReview(dependencyPr, repository, () => {throw new Error('GitHub unavailable');});
+  assert.match(fallback.join('\n'), /details could not be verified/);
+});
 
 test('isProtectedBranch and encodeGitRefPath validate branches and preserve nested slash segments', () => {
   assert.equal(
@@ -40,7 +79,7 @@ test('isProtectedBranch and encodeGitRefPath validate branches and preserve nest
 });
 
 test('syncPrStatusComment creates sticky comment on normal PR and patches existing comment via commit lookup for dependabot PRs', async () => {
-  const headSha = 'abcdef1234567890';
+  const headSha = updateSha;
   const env = {
     GITHUB_TOKEN: 'ghs_test_token',
     GITHUB_REPOSITORY: 'iamahmedsalah/ALMORAD-AMC',
@@ -148,13 +187,19 @@ test('syncPrStatusComment creates sticky comment on normal PR and patches existi
       ) {
         return Response.json([
           {
+            ...dependencyPr,
             number: 15,
             state: 'open',
-            base: { ref: 'main', repo: { full_name: 'iamahmedsalah/ALMORAD-AMC' } },
-            head: { ref: 'dependabot/npm_and_yarn/nextjs-and-frontend', sha: headSha },
+            base: { ...dependencyPr.base, ref: 'main', repo: { full_name: repository } },
+            head: { ...dependencyPr.head, ref: 'dependabot/npm_and_yarn/packages-major-review' },
           },
         ]);
       }
+      if (target.endsWith(`/compare/${baseSha}...${headSha}`)) {
+        return Response.json({merge_base_commit: {sha: originalSha}, files: [{filename: 'package.json', status: 'modified'}]});
+      }
+      if (target.endsWith(`/contents/package.json?ref=${originalSha}`)) return Response.json(manifest({devDependencies: {vitest: '^4.0.0'}}));
+      if (target.endsWith(`/contents/package.json?ref=${headSha}`)) return Response.json(manifest({devDependencies: {vitest: '^5.0.0'}}));
       if (
         target ===
         'https://api.github.com/repos/iamahmedsalah/ALMORAD-AMC/actions/runs/502/jobs?per_page=100'
@@ -195,6 +240,7 @@ test('syncPrStatusComment creates sticky comment on normal PR and patches existi
   assert.ok(patched);
   assert.match(patched.body.body, /Checks Did Not Pass/);
   assert.match(patched.body.body, /❌ Failed/);
+  assert.match(patched.body.body, /`vitest`.*`\^4\.0\.0`.*`\^5\.0\.0`.*Major/);
 });
 
 test('syncPrStatusComment skips non-PR runs and stale or closed PRs cleanly', async () => {
@@ -437,6 +483,10 @@ test('workflow and governance files enforce manual review gate, PR status report
 
   assert.match(dependabot, /assignees:\s*\[iamahmedsalah\]/);
   assert.doesNotMatch(dependabot, /^\s+reviewers:/m);
+  assert.match(dependabot, /packages-routine:[\s\S]*?update-types:\s+- minor\s+- patch/);
+  assert.match(dependabot, /packages-major-review:[\s\S]*?update-types:\s+- major/);
+  assert.match(dependabot, /packages-security:\s+applies-to: security-updates/);
+  assert.deepEqual([...dependabot.matchAll(/open-pull-requests-limit: (\d+)/g)].map(match => Number(match[1])), [1, 2]);
 
   assert.match(codeowners, /^\*\s+@iamahmedsalah$/m);
 

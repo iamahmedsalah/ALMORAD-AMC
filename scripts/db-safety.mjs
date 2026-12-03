@@ -19,7 +19,7 @@ const connection=new Client({connectionString:url.href});
 const nativeEnvironment=postgresEnvironment(url.href);
 const pg=(command,...args)=>execFileSync(command,args,{encoding:'utf8',stdio:['ignore','pipe','pipe'],env:nativeEnvironment}).trim();
 const sql=(db,query)=>pg('psql','-X','-v','ON_ERROR_STOP=1','-U',user,'-d',db,'-At','-c',query);
-function snapshot(db){const names=sql(db,"SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename").split('\n').filter(Boolean);return Object.fromEntries(names.map(name=>{if(!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name))throw new Error('Unsupported table identifier');return [name,Number(sql(db,`SELECT count(*) FROM "${name}"`))];}));}
+function snapshot(db){const names=sql(db,"SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename").split(/\r?\n/).filter(Boolean);return Object.fromEntries(names.map(name=>{if(!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name))throw new Error('Unsupported table identifier');return [name,Number(sql(db,`SELECT count(*) FROM "${name}"`))];}));}
 const stamp=randomUUID();const temp=join(tmpdir(),`amc-${stamp}.dump`);
 const directory=resolve('.backups');mkdirSync(directory,{recursive:true});
 const file=join(directory,`${database}-${stamp}.dump`);

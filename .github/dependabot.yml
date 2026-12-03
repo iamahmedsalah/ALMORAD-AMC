@@ -11,10 +11,14 @@ updates:
       - github_actions
     assignees: [iamahmedsalah]
     groups:
-      github-actions:
+      actions-versions:
         patterns:
           - '*'
-    open-pull-requests-limit: 5
+      actions-security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+    open-pull-requests-limit: 1
 
   - package-ecosystem: npm
     directory: /
@@ -29,39 +33,19 @@ updates:
       - pnpm
     assignees: [iamahmedsalah]
     groups:
-      nextjs-and-frontend:
-        patterns:
-          - next
-          - '@next/*'
-          - eslint-config-next
-          - next-intl
-          - next-themes
-          - react
-          - react-dom
-          - '@types/react*'
-        update-types:
-          - minor
-          - patch
-      nestjs-and-prisma:
-        patterns:
-          - '@nestjs/*'
-          - prisma
-          - '@prisma/*'
-        update-types:
-          - minor
-          - patch
-      production-dependencies:
-        dependency-type: production
+      packages-routine:
         patterns:
           - '*'
         update-types:
           - minor
           - patch
-      development-dependencies:
-        dependency-type: development
+      packages-major-review:
         patterns:
           - '*'
         update-types:
-          - minor
-          - patch
-    open-pull-requests-limit: 10
+          - major
+      packages-security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+    open-pull-requests-limit: 2
