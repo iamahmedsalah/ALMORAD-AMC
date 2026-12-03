@@ -46,13 +46,13 @@ jobs:
           fi
           {
             printf '## PR Gate Summary\n\n'
-            printf -- '- **Branch:** `%s` -> `%s`\n' "$PR_HEAD_REF" "$PR_BASE_REF"
-            printf -- '- **Commit:** `%s`\n' "$PR_HEAD_SHA"
+            printf -- "- **Branch:** \`%s\` -> \`%s\`\n" "$PR_HEAD_REF" "$PR_BASE_REF"
+            printf -- "- **Commit:** \`%s\`\n" "$PR_HEAD_SHA"
             printf -- '- **Status:** **%s**\n\n' "$overall"
             printf '| Check | Result |\n'
             printf '| :--- | :--- |\n'
-            printf '| Validate workspace (lint, typecheck, unit, DB, build, audit) | `%s` |\n' "$VALIDATE_RESULT"
-            printf '| Security gates (gitleaks secret scan) | `%s` |\n' "$SECURITY_RESULT"
+            printf "| Validate workspace (lint, typecheck, unit, DB, build, audit) | \`%s\` |\n" "$VALIDATE_RESULT"
+            printf "| Security gates (gitleaks secret scan) | \`%s\` |\n" "$SECURITY_RESULT"
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$exit_code"
   release:
