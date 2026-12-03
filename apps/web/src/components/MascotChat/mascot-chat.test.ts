@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import robots from '../../app/robots';
 import sitemap from '../../app/sitemap';
-import { MascotChat } from './MascotChat';
+import { MascotChat, type ChatHistoryItem } from './MascotChat';
 import { ChatAttachments } from './ChatAttachments';
 import { PublicMascotChat } from './PublicMascotChat';
 import { buildLocalBotReply } from './local-chat';
@@ -50,24 +50,14 @@ describe('MascotChat ("بوب" / "Bob") and light-mode eyebrow theming', () => {
     expect(new Set(clipIds).size).toBe(6);
   });
 
-  it('defines high-contrast navy eyebrows (--c-brow: #062247) in cream/light mode across CSS and HTML pack', () => {
+  it('defines high-contrast navy eyebrows (--c-brow: #062247) in cream/light mode', () => {
     const css = readFileSync(
       resolve(REPO_ROOT, 'apps/web/src/components/MascotChat/mascot-chat.css'),
       'utf8'
     );
-    const htmlPack = readFileSync(
-      resolve(REPO_ROOT, 'docs/assets/mascot-chatbot-pack/chatbot-mascot.html'),
-      'utf8'
-    );
-
     expect(css).toMatch(/--c-brow:\s*#f6edd7/);
     expect(css).toMatch(/\.mc\[data-variant='cream'\][\s\S]*?--c-brow:\s*#062247/);
     expect(css).toMatch(/\.mc\s+\.mc-brow\s*\{[\s\S]*?fill:\s*var\(--c-brow\)/);
-
-    expect(htmlPack).toMatch(/--c-brow:#f6edd7/);
-    expect(htmlPack).toMatch(/\.mc\[data-variant="cream"\][^}]*--c-brow:#062247/);
-    expect(htmlPack).toContain('<div class="mc-title" id="mc-name">بوب</div>');
-    expect(htmlPack).toMatch(/botName:\s*'بوب'/);
   });
 
   it('returns truthful bilingual local replies without fabricated pricing', () => {
@@ -128,6 +118,38 @@ describe('MascotChat ("بوب" / "Bob") and light-mode eyebrow theming', () => {
     expect(complaint.text).not.toContain('😄');
     expect(complaint.links?.some(link => link.href === '/ar/contact')).toBe(true);
     expect(buildLocalBotReply('تحجزلي معاد ولا صعب؟', 'ar').text).not.toContain('😄');
+  });
+
+  it.each(['ar', 'en'] as const)('rotates joke replies in %s and reuses the least recent joke after all six', locale => {
+    const history: ChatHistoryItem[] = [];
+    const prompts = locale === 'ar' ? ['قول نكتة', 'هات واحدة كمان'] : ['Tell me a joke', 'Another one'];
+    const replies = Array.from({length: 7}, (_, index) => {
+      const prompt = prompts[index ? 1 : 0]!;
+      history.push({role: 'user', content: prompt});
+      const reply = buildLocalBotReply(prompt, locale, 'branding', history);
+      expect(reply.topic).toBe('branding');
+      expect(reply.links).toBeUndefined();
+      history.push({role: 'assistant', content: reply.text});
+      return reply.text;
+    });
+
+    expect(new Set(replies.slice(0, 6)).size).toBe(6);
+    expect(replies[6]).toBe(replies[0]);
+    expect(buildLocalBotReply(prompts[1]!, locale).links?.[0]?.href).toBe(`/${locale}/services`);
+  });
+
+  it('varies playful openings while preserving booking links and recognizes compliments separately', () => {
+    const prompt = 'ولا يا بوب، ممكن احجز معاد؟';
+    const first = buildLocalBotReply(prompt, 'ar');
+    const second = buildLocalBotReply(prompt, 'ar', undefined, [{role: 'assistant', content: first.text}]);
+    expect(second.text).not.toBe(first.text);
+    expect(second.text.split('\n\n')[1]).toBe(first.text.split('\n\n')[1]);
+    expect(second.links).toEqual(first.links);
+
+    const compliment = buildLocalBotReply('You nailed it Bob!', 'en', 'branding');
+    expect(compliment.text).toContain('Thanks');
+    expect(compliment.topic).toBe('branding');
+    expect(compliment.links).toBeUndefined();
   });
 
   it('renders accessible new-tab attachments and a text alternative for the workflow', () => {

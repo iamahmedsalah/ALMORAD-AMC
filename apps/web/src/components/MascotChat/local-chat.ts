@@ -2,6 +2,8 @@ import {officeAddress, pillars, services, type Locale} from '@amc/shared';
 import {briefFor} from '../../features/services/briefs';
 import {serviceDetailFor} from '../../features/services/service-detail-content';
 import {imageLink, learningLinks, serviceLink, videoLinks, type ChatLink, type ChatReply, type ServiceSlug} from './chat-resources';
+import {chooseBanter, lastReplyWasJoke} from './chat-banter';
+import type {ChatHistoryItem} from './MascotChat';
 
 const aliases: Record<ServiceSlug, string> = {
   'social-media-management': 'social media|socials|instagram|facebook|tiktok|content calendar|سوشيال ميديا|السوشيال|سوشيال|إدارة المحتوى|تواصل اجتماعي|وسائل التواصل|انستجرام|فيسبوك|تيك توك',
@@ -40,26 +42,26 @@ function pageLink(locale: Locale, route: string, ar: string, en: string): ChatLi
   return {kind: 'page', href: `/${locale}/${route}`, label: locale === 'ar' ? ar : en};
 }
 
-export function buildLocalBotReply(input: string, locale: Locale, previousTopic?: ServiceSlug): ChatReply {
+export function buildLocalBotReply(input: string, locale: Locale, previousTopic?: ServiceSlug, history: readonly ChatHistoryItem[] = []): ChatReply {
   const question = normalize(input);
   const ar = locale === 'ar';
-  const answer = answerStudioQuestion(question, locale, previousTopic);
-  const joke = has(question, 'قول نكتة|احكي نكتة|قولي نكتة|قوللي نكتة|ضحكني|tell me a joke|got a joke|make me laugh');
+  const another = /^(?:كمان|(?:هات )?واحده كمان|واحده تانيه|واحد تاني|قول تاني|one more|another|another one|again)$/u.test(question);
+  const joke = /^(?:نكته|joke)$/u.test(question)
+    || has(question, 'قول نكتة|احكي نكتة|قولي نكتة|قوللي نكتة|نكتة تانية|ضحكني|tell me a joke|got a joke|another joke|make me laugh')
+    || (another && lastReplyWasJoke(locale, history));
   const teasing = has(question, 'ولا يا بوب|ولا يا شات بوت|يا عم بوب|يا باشا بوب|يا بوب يا شات بوت|يا شات بوت|oh bob you bot|hey you bot|hey chatbot|look at you bob');
   const laughter = /^(?:ه{3,}|ha(?:\s?ha)+|lol|lmao|rofl)$/u.test(question) || (!question && /[😂🤣]/u.test(input));
-  const greeting = /^(?:يا بوب|بوب يا بوب|ازيك يا بوب|عامل ايه يا بوب|يا بوب عامل ايه|انت جامد يا بوب|hey bob|yo bob)$/u.test(question);
+  const greeting = /^(?:يا بوب|بوب يا بوب|ازيك يا بوب|عامل ايه يا بوب|يا بوب عامل ايه|hey bob|yo bob|how are you bob)$/u.test(question);
+  const compliment = /^(?:انت جامد يا بوب|بوب انت جامد|انت عسل يا بوب|بوب انت عسل|عاش يا بوب|جدع يا بوب|تسلم يا بوب|حلوه يا بوب|nice one bob|good one bob|you re funny bob|thanks bob|you nailed it bob)$/u.test(question);
   const needsSupport = has(question, 'مشكلة|المشكلة|شكوى|الشكوى|مش شغال|مش شغالة|مش قادر|مش قادرة|الحجز فشل|bug|broken|complaint|error|not working|failed');
+  const answer = compliment ? undefined : answerStudioQuestion(question, locale, previousTopic);
 
-  if (!needsSupport && (joke || teasing || laughter || greeting)) {
+  if (!needsSupport && (joke || teasing || laughter || greeting || compliment)) {
     if (answer) {
-      return {...answer, text: `${ar ? 'معاك يا معلم 😄' : 'Bob at your service 😄'}\n\n${answer.text}`};
+      return {...answer, text: `${chooseBanter(locale, 'lead', history)}\n\n${answer.text}`};
     }
-    const text = joke
-      ? (ar ? 'مرة لوجو راح الجيم… رجع بخط عريض 😄' : 'Why did the logo go to the gym? It wanted to get bold. 😄')
-      : teasing || greeting
-        ? (ar ? 'أيوه يا معلم، بوب معاك 😄 قولّي، إيه الحكاية؟' : 'You rang? Bob reporting for duty 😄 What’s up?')
-        : (ar ? 'ضحكتني معاك 😄 كده بوب هيفتح قسم للكوميديا!' : 'Well, now Bob’s tempted to add a comedy department. 😄');
-    return {text, topic: previousTopic};
+    const kind = joke ? 'joke' : teasing ? 'tease' : greeting ? 'greeting' : compliment ? 'compliment' : 'laugh';
+    return {text: chooseBanter(locale, kind, history), topic: previousTopic};
   }
 
   return answer ?? {

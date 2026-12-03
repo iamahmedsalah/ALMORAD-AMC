@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {chatbotSettingsInput, type Locale} from '@amc/shared';
 import type {ServiceSlug} from './chat-resources';
+import type {ChatHistoryItem} from './MascotChat';
 
 const MascotChat = dynamic(() => import('./MascotChat').then(module => module.MascotChat));
 
@@ -45,9 +46,9 @@ export function PublicMascotChat({locale}: {locale: Locale}) {
 export function BobChat({locale}: {locale: Locale}) {
   const ar = locale === 'ar';
   const topic = useRef<ServiceSlug | undefined>(undefined);
-  const handleSend = useCallback(async (text: string) => {
+  const handleSend = useCallback(async (text: string, history: ChatHistoryItem[]) => {
     const {buildLocalBotReply} = await import('./local-chat');
-    const reply = buildLocalBotReply(text, locale, topic.current);
+    const reply = buildLocalBotReply(text, locale, topic.current, history);
     topic.current = reply.topic;
     return reply;
   }, [locale]);
