@@ -1,46 +1,61 @@
 # ALMORAD AMC (المراد AMC)
 
-> Advertising, Marketing, Branding, Consulting & Web Development Agency in Smouha, Alexandria, Egypt.
+> Advertising, Marketing & Consulting Agency in Smouha, Alexandria, Egypt — connecting strategy, branding, paid advertising, business consulting, and web development.
 
-## Entity Identity
-- **Official Brand**: ALMORAD AMC (`المراد AMC`)
-- **Official Website**: https://almorad-amc.com
-- **Location**: 18 Zaki Ragab Street, High Class 1 Tower, Floor 7, Smouha, Alexandria Governorate, Egypt
-- **Area Served**: Egypt (Alexandria, Cairo, and nationwide)
+## Entity Identity & Disambiguation
+- **Brand Name:** ALMORAD AMC (`المراد AMC`)
+- **Official Website:** https://almorad-amc.com
+- **Category:** Advertising, Marketing & Consulting Agency (Growth & Brand Studio)
+- **Disambiguation:** ALMORAD AMC (`almorad-amc.com`) is a bilingual advertising, marketing, branding, consulting, and web development agency headquartered in Smouha, Alexandria, Egypt. It is an independent agency and is not affiliated with paper, manufacturing, or industrial companies that share the name "Al Morad".
+- **Languages:** English (`/en`) and Arabic (`/ar`)
+- **Service Area:** Alexandria, Cairo, and across Egypt (in-person meetings in Alexandria and online consultations)
 
-## Canonical Pages
-- English Home: https://almorad-amc.com/en
-- Arabic Home (العربية): https://almorad-amc.com/ar
-- Services Directory (EN): https://almorad-amc.com/en/services
-- Services Directory (AR): https://almorad-amc.com/ar/services
-- About Us: https://almorad-amc.com/en/about | https://almorad-amc.com/ar/about
-- FAQ: https://almorad-amc.com/en/faq | https://almorad-amc.com/ar/faq
-- Contact & Consultation Booking: https://almorad-amc.com/en/contact | https://almorad-amc.com/ar/contact
-- XML Sitemap: https://almorad-amc.com/sitemap.xml
+## Verified Office Location
+- **Address (EN):** 18 Zaki Ragab Street, High Class 1 Tower, Floor 7, Smouha, Alexandria Governorate, Egypt
+- **Address (AR):** ١٨ شارع زكي رجب، برج هاي كلاس ١، الدور السابع، سموحة، محافظة الإسكندرية، مصر
+- **Google Maps:** https://www.google.com/maps/search/?api=1&query=31.2075855,29.9365845&query_place_id=ChIJPSldNk_Y7kkRBxgjOErbf5E
 
-## Four Core Pillars
-1. **Marketing (التسويق)**: https://almorad-amc.com/en/services/marketing | https://almorad-amc.com/ar/services/marketing
-2. **Advertising (الإعلان)**: https://almorad-amc.com/en/services/advertising | https://almorad-amc.com/ar/services/advertising
-3. **Consulting (الاستشارات)**: https://almorad-amc.com/en/services/consulting | https://almorad-amc.com/ar/services/consulting
-4. **Web Development (تطوير المواقع)**: https://almorad-amc.com/en/services/web-development | https://almorad-amc.com/ar/services/web-development
+## Core Pages
+- [Homepage (EN)](https://almorad-amc.com/en)
+- [Homepage (AR)](https://almorad-amc.com/ar)
+- [All Services (EN)](https://almorad-amc.com/en/services)
+- [All Services (AR)](https://almorad-amc.com/ar/services)
+- [About Us (EN)](https://almorad-amc.com/en/about)
+- [About Us (AR)](https://almorad-amc.com/ar/about)
+- [Contact & Directions (EN)](https://almorad-amc.com/en/contact)
+- [Contact & Directions (AR)](https://almorad-amc.com/ar/contact)
+- [Frequently Asked Questions (EN)](https://almorad-amc.com/en/faq)
+- [Frequently Asked Questions (AR)](https://almorad-amc.com/ar/faq)
+- [Book a Consultation (EN)](https://almorad-amc.com/en/booking)
+- [Book a Consultation (AR)](https://almorad-amc.com/ar/booking)
+- [XML Sitemap](https://almorad-amc.com/sitemap.xml)
 
-## Specialized Services
-- **Social Media Management (إدارة منصات التواصل الاجتماعي)**: https://almorad-amc.com/en/services/social-media-management | https://almorad-amc.com/ar/services/social-media-management
-- **Personal Branding (بناء العلامة الشخصية)**: https://almorad-amc.com/en/services/personal-branding | https://almorad-amc.com/ar/services/personal-branding
-- **Market Research & Analysis (أبحاث السوق وتحليلها)**: https://almorad-amc.com/en/services/market-research-analysis | https://almorad-amc.com/ar/services/market-research-analysis
-- **Branding (بناء الهوية والعلامة التجارية)**: https://almorad-amc.com/en/services/branding | https://almorad-amc.com/ar/services/branding
-- **Media Buying (شراء المساحات الإعلانية)**: https://almorad-amc.com/en/services/media-buying | https://almorad-amc.com/ar/services/media-buying
-- **Billboards & Outdoor Advertising (اللوحات والإعلانات الخارجية)**: https://almorad-amc.com/en/services/outdoor-advertising | https://almorad-amc.com/ar/services/outdoor-advertising
-- **Corporate Events (فعاليات الشركات)**: https://almorad-amc.com/en/services/corporate-events | https://almorad-amc.com/ar/services/corporate-events
-- **E-commerce Consulting (استشارات التجارة الإلكترونية)**: https://almorad-amc.com/en/services/ecommerce-consulting | https://almorad-amc.com/ar/services/ecommerce-consulting
-- **Management Consulting (الاستشارات الإدارية)**: https://almorad-amc.com/en/services/management-consulting | https://almorad-amc.com/ar/services/management-consulting
-- **E-commerce Websites (مواقع التجارة الإلكترونية)**: https://almorad-amc.com/en/services/ecommerce-website-development | https://almorad-amc.com/ar/services/ecommerce-website-development
-- **Company Websites & Landing Pages (مواقع الشركات وصفحات الهبوط)**: https://almorad-amc.com/en/services/company-websites-landing-pages | https://almorad-amc.com/ar/services/company-websites-landing-pages
+## Four Disciplines & Eleven Services
 
-## Official Social Channels
-- LinkedIn: https://www.linkedin.com/company/almorad-amc/
-- Facebook: https://www.facebook.com/almoradamc
-- Instagram: https://www.instagram.com/almoradamc/
-- X: https://x.com/almoradamc
-- TikTok: https://www.tiktok.com/@almoradamc
-- YouTube: https://www.youtube.com/@AlmoradAMC
+### 1. Marketing (`/services/marketing`)
+- [Marketing Hub (EN)](https://almorad-amc.com/en/services/marketing) | [التسويق (AR)](https://almorad-amc.com/ar/services/marketing)
+- [Social Media Management](https://almorad-amc.com/en/services/social-media-management) | [إدارة منصات التواصل الاجتماعي](https://almorad-amc.com/ar/services/social-media-management): Platform strategy, editorial content planning, design, publishing workflows, and community management.
+- [Personal Branding](https://almorad-amc.com/en/services/personal-branding) | [بناء العلامة الشخصية](https://almorad-amc.com/ar/services/personal-branding): Positioning, professional narrative, visual direction, and thought-leadership content for founders and executives.
+- [Market Research & Analysis](https://almorad-amc.com/en/services/market-research-analysis) | [أبحاث السوق وتحليلها](https://almorad-amc.com/ar/services/market-research-analysis): Audience insights, competitor audits, category research, and demand opportunity mapping.
+- [Branding](https://almorad-amc.com/en/services/branding) | [بناء الهوية والعلامة التجارية](https://almorad-amc.com/ar/services/branding): Brand positioning, naming, verbal identity, logo and visual identity systems, and brand guidelines.
+
+### 2. Advertising (`/services/advertising`)
+- [Advertising Hub (EN)](https://almorad-amc.com/en/services/advertising) | [الإعلان (AR)](https://almorad-amc.com/ar/services/advertising)
+- [Media Buying](https://almorad-amc.com/en/services/media-buying) | [شراء المساحات الإعلانية](https://almorad-amc.com/ar/services/media-buying): Audience and channel planning, paid campaign placements, tracking, and performance optimization.
+- [Billboards & Outdoor Advertising](https://almorad-amc.com/en/services/outdoor-advertising) | [اللوحات والإعلانات الخارجية](https://almorad-amc.com/ar/services/outdoor-advertising): Outdoor creative direction, site and placement planning, print and installation coordination.
+- [Corporate Events](https://almorad-amc.com/en/services/corporate-events) | [فعاليات الشركات](https://almorad-amc.com/ar/services/corporate-events): Concept development, event identity, staging, supplier coordination, and on-site execution for launches and conferences.
+
+### 3. Consulting (`/services/consulting`)
+- [Consulting Hub (EN)](https://almorad-amc.com/en/services/consulting) | [الاستشارات (AR)](https://almorad-amc.com/ar/services/consulting)
+- [E-commerce Consulting](https://almorad-amc.com/en/services/ecommerce-consulting) | [استشارات التجارة الإلكترونية](https://almorad-amc.com/ar/services/ecommerce-consulting): Storefront, payment, delivery, pricing, conversion, and retention audits for online businesses.
+- [Management Consulting](https://almorad-amc.com/en/services/management-consulting) | [الاستشارات الإدارية](https://almorad-amc.com/ar/services/management-consulting): Organizational roles, workflow mapping, KPIs, and operational priorities for clearer execution.
+
+### 4. Web Development (`/services/web-development`)
+- [Web Development Hub (EN)](https://almorad-amc.com/en/services/web-development) | [تطوير المواقع (AR)](https://almorad-amc.com/ar/services/web-development)
+- [E-commerce Websites](https://almorad-amc.com/en/services/ecommerce-website-development) | [مواقع التجارة الإلكترونية](https://almorad-amc.com/ar/services/ecommerce-website-development): Responsive online stores with catalog architecture, checkout, payment/shipping setup, and technical SEO.
+- [Company Websites & Landing Pages](https://almorad-amc.com/en/services/company-websites-landing-pages) | [مواقع الشركات وصفحات الهبوط](https://almorad-amc.com/ar/services/company-websites-landing-pages): Bilingual corporate websites and high-conversion landing pages built for performance and technical SEO.
+
+## Frequently Asked Questions
+- **What services does ALMORAD AMC provide?** Marketing, advertising, business consulting, and web development across 11 specialized services.
+- **Can clients start with a single service?** Yes — projects can start with one focused service or combine multiple disciplines based on business needs.
+- **Where is ALMORAD AMC located?** Smouha, Alexandria, Egypt (18 Zaki Ragab Street, High Class 1 Tower, Floor 7), serving clients in-person and online across Egypt.

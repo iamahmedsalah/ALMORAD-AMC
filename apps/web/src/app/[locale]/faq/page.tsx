@@ -3,17 +3,14 @@ import { Container } from '@/components/layout/shell';
 import { Link } from '@/i18n/navigation';
 import { publicLocale } from '@/lib/public-page';
 import { pageMetadata, siteOrigin } from '@/lib/seo/metadata';
+import { routeSeo } from '@/lib/seo/keywords';
 import { breadcrumbJsonLd, faqPageJsonLd, serializeJsonLd } from '@/lib/seo/jsonld';
 import { copyFor } from '@/features/marketing/copy';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await publicLocale(params);
-  const title = locale === 'ar' ? 'الأسئلة الشائعة' : 'Frequently Asked Questions';
-  const description =
-    locale === 'ar'
-      ? 'إجابات واضحة عن خدمات المراد AMC في التسويق والإعلان وتطوير المواقع، وطريقة تحديد نطاق العمل وحجز استشارة.'
-      : 'Answers to common questions about ALMORAD AMC services, project scope, website & e-commerce development, and how to book a consultation.';
-  return pageMetadata(locale, '/faq', title, description);
+  const seo = routeSeo('faq', locale);
+  return pageMetadata(locale, '/faq', seo.title, seo.description, { keywords: seo.keywords });
 }
 
 export default async function FAQ({ params }: { params: Promise<{ locale: string }> }) {

@@ -17,6 +17,7 @@ export function siteOrigin(): string | null {
 export interface PageMetadataOptions {
   absoluteTitle?: boolean;
   image?: string;
+  keywords?: readonly string[];
 }
 
 export function pageMetadata(
@@ -40,6 +41,7 @@ export function pageMetadata(
     metadataBase: origin ? new URL(origin) : undefined,
     title: options?.absoluteTitle ? { absolute: title } : fullTitle,
     description,
+    ...(options?.keywords && options.keywords.length > 0 ? { keywords: [...options.keywords] } : {}),
     // Public ownership tokens supplied by the owner; never fabricate verification.
     verification: {
       google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
@@ -51,6 +53,8 @@ export function pageMetadata(
       index: Boolean(origin) && process.env.NEXT_PUBLIC_CONTENT_APPROVED === 'true',
       follow: true,
       'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
     },
     alternates: origin
       ? {
@@ -66,7 +70,7 @@ export function pageMetadata(
       title: fullTitle,
       description,
       url,
-      siteName: 'ALMORAD AMC',
+      siteName: locale === 'ar' ? 'المراد AMC' : 'ALMORAD AMC',
       locale: locale === 'ar' ? 'ar_EG' : 'en_US',
       alternateLocale: locale === 'ar' ? 'en_US' : 'ar_EG',
       type: 'website',

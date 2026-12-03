@@ -1,48 +1,42 @@
 import type { MetadataRoute } from 'next';
 import { siteOrigin } from '@/lib/seo/metadata';
 
-const PRIVATE_PATHS = ['/staff', '/*/staff', '/*/booking/manage', '/api'];
-const PUBLIC_ALLOW = [
+const PUBLIC_ASSET_ALLOW = [
   '/',
   '/favicon.ico',
   '/favicon-48.png',
   '/favicon-96.png',
+  '/favicon.svg',
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png',
+  '/llms.txt',
 ];
 
 export default function robots(): MetadataRoute.Robots {
   const origin = siteOrigin();
   const published = Boolean(origin) && process.env.NEXT_PUBLIC_CONTENT_APPROVED === 'true';
-
-  if (!published) {
-    return {
-      rules: [{ userAgent: '*', disallow: '/' }],
-    };
-  }
-
   return {
     rules: [
-      { userAgent: '*', allow: PUBLIC_ALLOW, disallow: PRIVATE_PATHS },
-      { userAgent: 'Bingbot', allow: PUBLIC_ALLOW, disallow: PRIVATE_PATHS },
-      { userAgent: 'msnbot', allow: PUBLIC_ALLOW, disallow: PRIVATE_PATHS },
-      { userAgent: 'Googlebot', allow: PUBLIC_ALLOW, disallow: PRIVATE_PATHS },
-      { userAgent: 'Googlebot-Image', allow: PUBLIC_ALLOW, disallow: PRIVATE_PATHS },
       {
-        userAgent: [
-          'GPTBot',
-          'OAI-SearchBot',
-          'ChatGPT-User',
-          'PerplexityBot',
-          'ClaudeBot',
-          'Claude-SearchBot',
-          'Google-Extended',
-        ],
-        allow: '/',
-        disallow: PRIVATE_PATHS,
+        userAgent: '*',
+        allow: published ? PUBLIC_ASSET_ALLOW : undefined,
+        disallow: published ? ['/staff', '/*/staff', '/*/booking/manage', '/api'] : '/',
       },
+      ...(published
+        ? [
+            {
+              userAgent: 'Googlebot-Image',
+              allow: ['/', '/icon-192.png', '/icon-512.png', '/favicon-48.png', '/favicon-96.png', '/favicon.ico'],
+            },
+            {
+              userAgent: 'Bingbot',
+              allow: PUBLIC_ASSET_ALLOW,
+              disallow: ['/staff', '/*/staff', '/*/booking/manage', '/api'],
+            },
+          ]
+        : []),
     ],
-    sitemap: `${origin}/sitemap.xml`,
+    sitemap: published ? `${origin}/sitemap.xml` : undefined,
   };
 }

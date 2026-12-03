@@ -40,12 +40,45 @@ export function organizationJsonLd(locale: Locale, origin: string | null) {
         }
       : undefined;
 
+  const catalogItems = origin
+    ? [
+        ...pillars.map((p) => ({
+          '@type': 'Offer',
+          itemOffered: {
+            '@type': 'Service',
+            name: p[locale],
+            url: `${origin}/${locale}/services/${p.id}`,
+          },
+        })),
+        ...services.map((s) => ({
+          '@type': 'Offer',
+          itemOffered: {
+            '@type': 'Service',
+            name: s[locale],
+            url: `${origin}/${locale}/services/${s.slug}`,
+          },
+        })),
+      ]
+    : undefined;
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    ...(origin ? { '@id': `${origin}/#organization`, url: origin, logo: { '@type': 'ImageObject', url: `${origin}/icon-512.png`, width: 512, height: 512 } } : {}),
+    ...(origin
+      ? {
+          '@id': `${origin}/#organization`,
+          url: origin,
+          image: `${origin}/opengraph-image`,
+          logo: { '@type': 'ImageObject', url: `${origin}/icon-512.png`, width: 512, height: 512 },
+        }
+      : {}),
     name: 'ALMORAD AMC',
     alternateName: locale === 'ar' ? 'المراد AMC' : 'ALMORAD AMC Agency',
+    brand: {
+      '@type': 'Brand',
+      name: 'ALMORAD AMC',
+      alternateName: 'المراد AMC',
+    },
     description:
       locale === 'ar'
         ? 'المراد AMC وكالة دعاية وإعلان وتسويق واستشارات في الإسكندرية، مصر.'
@@ -55,18 +88,28 @@ export function organizationJsonLd(locale: Locale, origin: string | null) {
         ? 'المراد AMC (almorad-amc.com) وكالة دعاية وإعلان وتسويق رقمي واستشارات وتطوير مواقع في سموحة، الإسكندرية، مصر.'
         : 'ALMORAD AMC (almorad-amc.com) is an Alexandria, Egypt advertising, marketing, branding, consulting, and web development agency located in Smouha.',
     knowsAbout: [
-      'Advertising',
-      'Marketing',
-      'Branding',
-      'Media Buying',
-      'Management Consulting',
-      'E-commerce Consulting',
-      'Web Development',
+      ...pillars.map((p) => p[locale]),
+      ...services.map((s) => s[locale]),
     ],
-    areaServed: {
-      '@type': 'Country',
-      name: 'Egypt',
-    },
+    areaServed: [
+      {
+        '@type': 'City',
+        name: locale === 'ar' ? 'الإسكندرية' : 'Alexandria',
+      },
+      {
+        '@type': 'Country',
+        name: locale === 'ar' ? 'مصر' : 'Egypt',
+      },
+    ],
+    ...(catalogItems
+      ? {
+          hasOfferCatalog: {
+            '@type': 'OfferCatalog',
+            name: locale === 'ar' ? 'خدمات المراد AMC' : 'ALMORAD AMC Services',
+            itemListElement: catalogItems,
+          },
+        }
+      : {}),
     address: {
       '@type': 'PostalAddress',
       streetAddress: officeLocation.address[locale],
@@ -104,16 +147,23 @@ export function serviceJsonLd(params: {
   slug: string;
   name: string;
   description: string;
+  category?: string;
 }) {
-  const { locale, origin, slug, name, description } = params;
+  const { locale, origin, slug, name, description, category } = params;
   return {
     '@context': 'https://schema.org',
     '@type': 'Service',
     name,
     description,
     serviceType: name,
+    ...(category ? { category } : {}),
     url: `${origin}/${locale}/services/${slug}`,
+    inLanguage: locale === 'ar' ? 'ar-EG' : 'en-US',
     availableLanguage: ['English', 'Arabic'],
+    areaServed: [
+      { '@type': 'City', name: locale === 'ar' ? 'الإسكندرية' : 'Alexandria' },
+      { '@type': 'Country', name: locale === 'ar' ? 'مصر' : 'Egypt' },
+    ],
     provider: {
       '@type': 'Organization',
       '@id': `${origin}/#organization`,

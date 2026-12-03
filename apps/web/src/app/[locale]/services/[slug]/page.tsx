@@ -7,6 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { SolarIcon } from '@/components/ui/solar-icon';
 import { publicLocale } from '@/lib/public-page';
 import { pageMetadata, siteOrigin } from '@/lib/seo/metadata';
+import { offeringSeo } from '@/lib/seo/keywords';
 import { breadcrumbJsonLd, faqPageJsonLd, serializeJsonLd, serviceJsonLd } from '@/lib/seo/jsonld';
 import { copyFor } from '@/features/marketing/copy';
 import { briefFor } from '@/features/services/briefs';
@@ -28,12 +29,20 @@ export async function generateMetadata({ params }: { params: Params }) {
   if (!item) notFound();
   const service = 'slug' in item ? item : undefined;
   const pillar = pillars.find((p) => p.id === (service?.pillar || slug))!;
-  const description = service
+  const fallbackDescription = service
     ? briefFor(slug, locale).summary
     : disciplineFor(pillar.id, locale).body;
-  return pageMetadata(locale, `/services/${slug}`, item[locale], description, {
-    image: `/studio/services/${pillar.id}.webp`,
-  });
+  const seo = offeringSeo(slug, locale);
+  return pageMetadata(
+    locale,
+    `/services/${slug}`,
+    seo?.title ?? item[locale],
+    seo?.description ?? fallbackDescription,
+    {
+      image: `/studio/services/${pillar.id}.webp`,
+      keywords: seo?.keywords,
+    }
+  );
 }
 
 export default async function Offering({ params }: { params: Params }) {
@@ -53,7 +62,14 @@ export default async function Offering({ params }: { params: Params }) {
 
   const schema = origin
     ? [
-        serviceJsonLd({ locale, origin, slug, name: item[locale], description }),
+        serviceJsonLd({
+          locale,
+          origin,
+          slug,
+          name: item[locale],
+          description,
+          category: pillar[locale],
+        }),
         breadcrumbJsonLd([
           { name: c.detail.back, item: `${origin}/${locale}/services` },
           { name: pillar[locale], item: `${origin}/${locale}/services/${pillar.id}` },

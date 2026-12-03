@@ -8,20 +8,16 @@ import { Container } from '@/components/layout/shell';
 import { Link } from '@/i18n/navigation';
 import { SolarIcon } from '@/components/ui/solar-icon';
 import { pageMetadata, siteOrigin } from '@/lib/seo/metadata';
+import { routeSeo } from '@/lib/seo/keywords';
 import { breadcrumbJsonLd, serializeJsonLd, servicesCollectionJsonLd } from '@/lib/seo/jsonld';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
-  const title =
-    locale === 'ar'
-      ? 'خدمات التسويق والإعلان والاستشارات وتطوير المواقع'
-      : 'Marketing, Advertising, Consulting & Web Services';
-  const description =
-    locale === 'ar'
-      ? 'اكتشف خدمات المراد AMC في التسويق، الإعلان، الاستشارات الإدارية والتجارة الإلكترونية، وتطوير المواقع والمتاجر الإلكترونية.'
-      : 'Explore ALMORAD AMC services across Marketing, Advertising, Business Consulting, and Web Development — tailored to grow your brand.';
-  return pageMetadata(locale, '/services', title, description);
+  const seo = routeSeo('services', locale);
+  return pageMetadata(locale, '/services', seo.title, seo.description, {
+    keywords: seo.keywords,
+  });
 }
 
 export default async function Services({ params }: { params: Promise<{ locale: string }> }) {

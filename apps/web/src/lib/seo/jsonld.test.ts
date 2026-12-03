@@ -53,6 +53,9 @@ it('builds factual Organization JSON-LD with verified address, logo, and social 
     longitude: 29.9365845,
   });
   expect(org.hasMap).toContain('ChIJPSldNk_Y7kkRBxgjOErbf5E');
+  expect(org.brand).toEqual({ '@type': 'Brand', name: 'ALMORAD AMC', alternateName: 'المراد AMC' });
+  expect(org.hasOfferCatalog?.itemListElement.length).toBe(15);
+  expect(Array.isArray(org.areaServed)).toBe(true);
   expect(Array.isArray(org.sameAs)).toBe(true);
   expect(org.sameAs?.length).toBeGreaterThan(0);
   expect(org.contactPoint).toBeUndefined();
@@ -84,8 +87,11 @@ it('builds FAQPage, Service, CollectionPage, AboutPage, and BreadcrumbList schem
     slug: 'branding',
     name: 'Branding',
     description: 'Brand identity',
+    category: 'Marketing',
   });
   expect(svc['@type']).toBe('Service');
+  expect(svc.category).toBe('Marketing');
+  expect(svc.inLanguage).toBe('en-US');
   expect(svc.provider['@id']).toBe('https://almorad-amc.com/#organization');
 
   const collection = servicesCollectionJsonLd(

@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { pillars, services } from '@amc/shared';
 import { pageMetadata, siteOrigin } from './metadata';
+import { allOfferingSeoSlugs, offeringSeo, routeSeo } from './keywords';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -7,7 +9,13 @@ it('does not invent a public domain or index local previews', () => {
   vi.stubEnv('NEXT_PUBLIC_SITE_URL', undefined);
   expect(siteOrigin()).toBeNull();
   const metadata = pageMetadata('en', '', 'Home', 'Description');
-  expect(metadata.robots).toEqual({ index: false, follow: true, 'max-image-preview': 'large' });
+  expect(metadata.robots).toEqual({
+    index: false,
+    follow: true,
+    'max-image-preview': 'large',
+    'max-snippet': -1,
+    'max-video-preview': -1,
+  });
   expect(metadata.metadataBase).toBeUndefined();
 });
 
@@ -69,11 +77,49 @@ it('keeps editorial drafts noindex even with a configured domain', () => {
     index: false,
     follow: true,
     'max-image-preview': 'large',
+    'max-snippet': -1,
+    'max-video-preview': -1,
   });
   vi.stubEnv('NEXT_PUBLIC_CONTENT_APPROVED', 'true');
   expect(pageMetadata('en', '/services/branding', 'Branding', 'Description').robots).toEqual({
     index: true,
     follow: true,
     'max-image-preview': 'large',
+    'max-snippet': -1,
+    'max-video-preview': -1,
   });
+});
+
+it('attaches bilingual SEO keywords and covers all core routes, pillars, and services uniquely', () => {
+  vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://almorad-amc.com');
+  const homeSeo = routeSeo('home', 'en');
+  const meta = pageMetadata('en', '', homeSeo.title, homeSeo.description, {
+    absoluteTitle: homeSeo.absoluteTitle,
+    keywords: homeSeo.keywords,
+  });
+  expect(meta.keywords).toEqual([...homeSeo.keywords]);
+
+  const expectedSlugs = [...pillars.map((p) => p.id), ...services.map((s) => s.slug)];
+  expect(allOfferingSeoSlugs.sort()).toEqual(expectedSlugs.sort());
+
+  for (const locale of ['en', 'ar'] as const) {
+    const titles = new Set<string>();
+    for (const key of ['home', 'services', 'about', 'contact', 'faq'] as const) {
+      const entry = routeSeo(key, locale);
+      expect(entry.title.length).toBeGreaterThan(10);
+      expect(entry.description.length).toBeGreaterThan(40);
+      expect(entry.keywords.length).toBeGreaterThanOrEqual(5);
+      expect(titles.has(entry.title)).toBe(false);
+      titles.add(entry.title);
+    }
+    for (const slug of expectedSlugs) {
+      const entry = offeringSeo(slug, locale);
+      expect(entry).not.toBeNull();
+      expect(entry!.title.length).toBeGreaterThan(10);
+      expect(entry!.description.length).toBeGreaterThan(40);
+      expect(entry!.keywords.length).toBeGreaterThanOrEqual(5);
+      expect(titles.has(entry!.title)).toBe(false);
+      titles.add(entry!.title);
+    }
+  }
 });

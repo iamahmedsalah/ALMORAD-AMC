@@ -2,21 +2,15 @@
 import { Link } from '@/i18n/navigation';
 import { publicLocale } from '@/lib/public-page';
 import { pageMetadata, siteOrigin } from '@/lib/seo/metadata';
+import { routeSeo } from '@/lib/seo/keywords';
 import { aboutPageJsonLd, breadcrumbJsonLd, serializeJsonLd } from '@/lib/seo/jsonld';
 import { copyFor } from '@/features/marketing/copy';
 import { pillars } from '@amc/shared';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const l = await publicLocale(params);
-  const title =
-    l === 'ar'
-      ? 'من نحن — وكالة دعاية وإعلان وتسويق واستشارات'
-      : 'About Us — Advertising, Marketing & Consulting Agency';
-  const description =
-    l === 'ar'
-      ? 'المراد AMC وكالة دعاية وإعلان وتسويق واستشارات في الإسكندرية تجمع التسويق والإعلان والاستشارات وتطوير المواقع في شراكة واحدة.'
-      : 'ALMORAD AMC is an advertising, marketing & consulting agency in Alexandria bringing marketing, advertising, consulting, and web development together.';
-  return pageMetadata(l, '/about', title, description);
+  const seo = routeSeo('about', l);
+  return pageMetadata(l, '/about', seo.title, seo.description, { keywords: seo.keywords });
 }
 
 export default async function About({ params }: { params: Promise<{ locale: string }> }) {

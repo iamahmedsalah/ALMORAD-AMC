@@ -4,20 +4,15 @@ import { OfficeMap } from '@/components/ui/office-map';
 import { Link } from '@/i18n/navigation';
 import { publicLocale } from '@/lib/public-page';
 import { pageMetadata } from '@/lib/seo/metadata';
+import { routeSeo } from '@/lib/seo/keywords';
 import { copyFor } from '@/features/marketing/copy';
 import { ContactForm } from '@/features/contact/contact-form';
 import { publicContact } from '@/lib/public-contact';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await publicLocale(params);
-  return pageMetadata(
-    locale,
-    '/contact',
-    locale === 'ar' ? 'تواصل معنا في الإسكندرية' : 'Contact our Alexandria studio',
-    locale === 'ar'
-      ? 'تواصل مع المراد AMC لمناقشة التسويق والإعلان والاستشارات وتطوير المواقع. اعرف عنوان مكتبنا في سموحة بالإسكندرية واتجاهات الوصول، أو أرسل استفسارك.'
-      : 'Contact ALMORAD AMC about marketing, advertising, consulting or web development. Find our Smouha, Alexandria office and directions, or send an inquiry.'
-  );
+  const seo = routeSeo('contact', locale);
+  return pageMetadata(locale, '/contact', seo.title, seo.description, { keywords: seo.keywords });
 }
 
 export default async function Contact({ params }: { params: Promise<{ locale: string }> }) {
