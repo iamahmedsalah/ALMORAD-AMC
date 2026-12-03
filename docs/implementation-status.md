@@ -1,3 +1,7 @@
+# Bob conversational banter — 03 December 2026
+
+The local chatbot now recognizes selected playful greetings, laughter and joke requests in Arabic and English. A playful greeting can introduce a substantive reply while retaining its booking or service links and diagrams. Social replies preserve the last service topic, and common complaint cues keep the reply direct. Focused chatbot tests passed 19/19, including the Egyptian Arabic example, mixed booking and service messages, complaint tone and English joke requests. Focused ESLint, web TypeScript and `git diff --check` passed.
+
 # Chapter marker, local Graphify exclusion and PR gate quoting — 03 December 2026
 
 - The landing chapter marker now sits beside the back-to-top control in both directions, with eight distinct Solar SVGs and a brief transition as the active chapter changes. The button uses a custom SVG and retains the saved reading position. Reduced motion disables the transition. The design follows the current navy/orange site tokens. Screenshots at 390px are in `docs/reviews/chapter-marker-en-390.png` and `docs/reviews/chapter-marker-ar-390.png`.

@@ -36,13 +36,47 @@ function has(question: string, terms: string) {
   return terms.split('|').some(term => includesTerm(question, normalize(term)));
 }
 
+function pageLink(locale: Locale, route: string, ar: string, en: string): ChatLink {
+  return {kind: 'page', href: `/${locale}/${route}`, label: locale === 'ar' ? ar : en};
+}
+
 export function buildLocalBotReply(input: string, locale: Locale, previousTopic?: ServiceSlug): ChatReply {
   const question = normalize(input);
   const ar = locale === 'ar';
-  const page = (route: string, label: string): ChatLink => ({kind: 'page', href: `/${locale}/${route}`, label});
-  const catalogue = page('services', ar ? 'استكشف الخدمات' : 'Explore services');
-  const booking = page('booking', ar ? 'افتح صفحة الحجز' : 'Open booking');
-  const contact = page('contact', ar ? 'اتصل بنا' : 'Contact us');
+  const answer = answerStudioQuestion(question, locale, previousTopic);
+  const joke = has(question, 'قول نكتة|احكي نكتة|قولي نكتة|قوللي نكتة|ضحكني|tell me a joke|got a joke|make me laugh');
+  const teasing = has(question, 'ولا يا بوب|ولا يا شات بوت|يا عم بوب|يا باشا بوب|يا بوب يا شات بوت|يا شات بوت|oh bob you bot|hey you bot|hey chatbot|look at you bob');
+  const laughter = /^(?:ه{3,}|ha(?:\s?ha)+|lol|lmao|rofl)$/u.test(question) || (!question && /[😂🤣]/u.test(input));
+  const greeting = /^(?:يا بوب|بوب يا بوب|ازيك يا بوب|عامل ايه يا بوب|يا بوب عامل ايه|انت جامد يا بوب|hey bob|yo bob)$/u.test(question);
+  const needsSupport = has(question, 'مشكلة|المشكلة|شكوى|الشكوى|مش شغال|مش شغالة|مش قادر|مش قادرة|الحجز فشل|bug|broken|complaint|error|not working|failed');
+
+  if (!needsSupport && (joke || teasing || laughter || greeting)) {
+    if (answer) {
+      return {...answer, text: `${ar ? 'معاك يا معلم 😄' : 'Bob at your service 😄'}\n\n${answer.text}`};
+    }
+    const text = joke
+      ? (ar ? 'مرة لوجو راح الجيم… رجع بخط عريض 😄' : 'Why did the logo go to the gym? It wanted to get bold. 😄')
+      : teasing || greeting
+        ? (ar ? 'أيوه يا معلم، بوب معاك 😄 قولّي، إيه الحكاية؟' : 'You rang? Bob reporting for duty 😄 What’s up?')
+        : (ar ? 'ضحكتني معاك 😄 كده بوب هيفتح قسم للكوميديا!' : 'Well, now Bob’s tempted to add a comedy department. 😄');
+    return {text, topic: previousTopic};
+  }
+
+  return answer ?? {
+    text: ar ? 'قولي اسم الخدمة أو هدفك، زي «تصميم متجر» أو «تحليل المنافسين». ولو عندك سؤال خاص بمشروعك، ابعته للفريق.' : 'Tell me the service or goal, such as “build an online store” or “analyse competitors.” For a project-specific question, you can reach the team directly.',
+    links: [
+      pageLink(locale, 'services', 'استكشف الخدمات', 'Explore services'),
+      pageLink(locale, 'contact', 'اتصل بنا', 'Contact us'),
+    ],
+    topic: previousTopic,
+  };
+}
+
+function answerStudioQuestion(question: string, locale: Locale, previousTopic?: ServiceSlug): ChatReply | undefined {
+  const ar = locale === 'ar';
+  const catalogue = pageLink(locale, 'services', 'استكشف الخدمات', 'Explore services');
+  const booking = pageLink(locale, 'booking', 'افتح صفحة الحجز', 'Open booking');
+  const contact = pageLink(locale, 'contact', 'اتصل بنا', 'Contact us');
   const matches = searchable.map(({service, terms}) => ({
     service, score: Math.max(0, ...terms.filter(term => includesTerm(question, term)).map(term => term.length)),
   })).filter(match => match.score > 0).sort((a, b) => b.score - a.score);
@@ -109,5 +143,4 @@ export function buildLocalBotReply(input: string, locale: Locale, previousTopic?
   if (has(question, 'who are you|what is your name|what s your name|what can you do|what can you help with|مين انت|من انت|انت مين|اسمك|ممكن تعمل ايه|ممكن تعمل اي|تقدر تعمل ايه') || /^(hi|hey|hello|bob|اهلا|مرحبا|سلام|السلام عليكم|بوب)$/.test(question)) {
     return {text: ar ? 'أنا بوب، مساعد المراد AMC. اسألني عن خدماتنا الـ 11 أو خطوات الشغل، وأقدر أوصّلك لصفحات الحجز والتواصل.' : 'I’m Bob, the ALMORAD AMC assistant. Ask about our 11 services or how they work. I can also point you to booking or contact.', links: [catalogue]};
   }
-  return {text: ar ? 'قولي اسم الخدمة أو هدفك، زي «تصميم متجر» أو «تحليل المنافسين». ولو عندك سؤال خاص بمشروعك، ابعته للفريق.' : 'Tell me the service or goal, such as “build an online store” or “analyse competitors.” For a project-specific question, you can reach the team directly.', links: [catalogue, contact], topic: previousTopic};
 }

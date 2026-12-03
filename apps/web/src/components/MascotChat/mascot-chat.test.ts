@@ -105,6 +105,31 @@ describe('MascotChat ("بوب" / "Bob") and light-mode eyebrow theming', () => {
     }
   });
 
+  it('plays along in Arabic and English and keeps the active service during a joke', () => {
+    const reply = buildLocalBotReply('ولا يا بوب يا شات بوت 😂', 'ar', 'branding');
+    expect(reply).toEqual({text: 'أيوه يا معلم، بوب معاك 😄 قولّي، إيه الحكاية؟', topic: 'branding'});
+    expect(buildLocalBotReply('وريني الخطوات', 'ar', reply.topic).diagram?.steps).toHaveLength(3);
+    expect(buildLocalBotReply('قول نكتة يا بوب', 'ar').text).toContain('رجع بخط عريض');
+    expect(buildLocalBotReply('ههههه', 'ar').text).toContain('ضحكتني');
+    expect(buildLocalBotReply('Hey chatbot!', 'en').text).toContain('Bob reporting for duty');
+    expect(buildLocalBotReply('Tell me a joke', 'en').text).toContain('get bold');
+  });
+
+  it('keeps inquiry details under playful phrasing and a direct tone for reported problems', () => {
+    const booking = buildLocalBotReply('ولا يا بوب، ممكن احجز معاد؟', 'ar');
+    expect(booking.text).toMatch(/^معاك يا معلم 😄\n\nتقدر تفتح صفحة الحجز/);
+    expect(booking.links?.[0]?.href).toBe('/ar/booking');
+
+    const service = buildLocalBotReply('يا شات بوت، وريني خطوات الهوية البصرية', 'ar');
+    expect(service.diagram?.steps).toHaveLength(3);
+    expect(service.links?.[0]?.href).toBe('/ar/services/branding');
+
+    const complaint = buildLocalBotReply('يا شات بوت الحجز مش شغال', 'ar');
+    expect(complaint.text).not.toContain('😄');
+    expect(complaint.links?.some(link => link.href === '/ar/contact')).toBe(true);
+    expect(buildLocalBotReply('تحجزلي معاد ولا صعب؟', 'ar').text).not.toContain('😄');
+  });
+
   it('renders accessible new-tab attachments and a text alternative for the workflow', () => {
     const reply = buildLocalBotReply('خطوات عمل الهوية البصرية وصور وفيديو ومصادر', 'ar');
     const html = renderToStaticMarkup(createElement(ChatAttachments, {reply, ar: true}));
