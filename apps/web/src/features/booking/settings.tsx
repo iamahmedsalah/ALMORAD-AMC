@@ -8,6 +8,7 @@ import {bookingCopy} from './copy';
 import {deskCopy} from './desk-copy';
 import {BookingError,bookingFetch} from './helpers';
 import {StaffBookingShell,type StaffIdentity} from './staff-shell';
+import {ChatbotSettings} from './chatbot-settings';
 
 export function BookingSettings({locale}:{locale:Locale}){
  return <StaffBookingShell locale={locale} view="settings">{identity=><Settings locale={locale} identity={identity}/>}</StaffBookingShell>;
@@ -58,8 +59,6 @@ function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
   }finally{setBusy(false);}
  }
 
- if(!loaded)return error?<p role="alert" className="staff-alert">{error}</p>:<SkeletonList rows={4}/>;
-
  return (
   <>
    <PageHeader
@@ -67,6 +66,8 @@ function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
     title={c.settings}
     description={c.singleCalendar}
    />
+   <ChatbotSettings locale={locale} csrfToken={identity.csrfToken}/>
+   {!loaded ? (error ? <p role="alert" className="staff-alert">{error}</p> : <SkeletonList rows={4}/>) : <>
    {data?.isDemo&&<p className="demo-banner">{b.demo}</p>}
    <p className="staff-note">{c.productionGate}</p>
    {error&&<p role="alert" className="staff-alert">{error}</p>}
@@ -141,6 +142,7 @@ function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
      </div>
     </fieldset>
    </form>
+   </>}
   </>
  );
 }

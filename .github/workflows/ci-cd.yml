@@ -21,6 +21,40 @@ jobs:
     uses: ./.github/workflows/validate.yml
   security:
     uses: ./.github/workflows/security.yml
+  pr-gate:
+    name: PR Gate
+    needs: [validate, security]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      VALIDATE_RESULT: ${{ needs.validate.result }}
+      SECURITY_RESULT: ${{ needs.security.result }}
+      PR_BASE_REF: ${{ github.base_ref }}
+      PR_HEAD_REF: ${{ github.head_ref }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Summarize and enforce PR status checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          overall='PASS - Ready for manual review before merge'
+          exit_code=0
+          if [[ "$VALIDATE_RESULT" != 'success' || "$SECURITY_RESULT" != 'success' ]]; then
+            overall='BLOCKED - Fix failing checks before merge'
+            exit_code=1
+          fi
+          {
+            printf '## PR Gate Summary\n\n'
+            printf -- '- **Branch:** `%s` -> `%s`\n' "$PR_HEAD_REF" "$PR_BASE_REF"
+            printf -- '- **Commit:** `%s`\n' "$PR_HEAD_SHA"
+            printf -- '- **Status:** **%s**\n\n' "$overall"
+            printf '| Check | Result |\n'
+            printf '| :--- | :--- |\n'
+            printf '| Validate workspace (lint, typecheck, unit, DB, build, audit) | `%s` |\n' "$VALIDATE_RESULT"
+            printf '| Security gates (gitleaks secret scan) | `%s` |\n' "$SECURITY_RESULT"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$exit_code"
   release:
     name: Deploy, verify and promote Vercel
     needs: [validate, security]

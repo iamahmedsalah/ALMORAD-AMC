@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { pillars, services } from '@amc/shared';
-import { siteOrigin } from '@/lib/seo/metadata';
+import { siteOrigin } from '../lib/seo/metadata';
 
 interface SitemapRoute {
   path: string;
@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/services', changeFrequency: 'weekly', priority: 0.9 },
     { path: '/about', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/contact', changeFrequency: 'monthly', priority: 0.7 },
+    { path: '/booking', changeFrequency: 'monthly', priority: 0.8 },
     { path: '/faq', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/privacy', changeFrequency: 'monthly', priority: 0.5 },
     { path: '/terms', changeFrequency: 'monthly', priority: 0.5 },

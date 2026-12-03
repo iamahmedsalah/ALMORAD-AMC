@@ -9,7 +9,16 @@ import type { AmcMarkSceneProps, ScrollTimelineState } from './amc-mark-scene';
 import { AmcMarkVectorFallback } from './amc-mark-vector-fallback';
 import { SolarIcon, type SolarName } from '@/components/ui/solar-icon';
 
-const chapterIcons: SolarName[] = ['widget-2-linear', 'layers-linear', 'star-linear', 'case-round-linear', 'chart-2-linear', 'layers-linear', 'code-square-linear', 'users-group-rounded-linear', 'calendar-linear', 'chat-round-line-linear'];
+const chapterIcons = {
+  'chapter-hero': 'star-linear',
+  'chapter-strategy': 'layers-linear',
+  'chapter-identity': 'widget-2-linear',
+  'chapter-digital': 'gallery-linear',
+  'chapter-scale': 'compass-linear',
+  'chapter-devices': 'monitor-linear',
+  'chapter-booking': 'calendar-linear',
+  'chapter-faq': 'chat-round-line-linear',
+} satisfies Record<(typeof CHAPTER_METADATA)[number]['id'], SolarName>;
 
 function UnavailableScene({ onError }: AmcMarkSceneProps) {
   useEffect(() => onError(), [onError]);
@@ -83,7 +92,7 @@ export function AmcMarkContainer({ dir = 'ltr' }: AmcMarkContainerProps) {
       </div>
 
       {/* Keep chapter navigation above the footer, outside the landing stacking context. */}
-      {mediaReady && createPortal(<div className="amc-landing chapter-navigation-overlay">
+      {mediaReady && createPortal(<div className="amc-landing chapter-navigation-overlay" dir={dir}>
       <nav
         className="scroll-hud-rail"
         aria-label={isRtl ? 'فصول الصفحة' : 'Story Chapters'}
@@ -109,17 +118,18 @@ export function AmcMarkContainer({ dir = 'ltr' }: AmcMarkContainerProps) {
               event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button')[target]?.focus();
             }}
           >
-            <SolarIcon name={chapterIcons[idx] ?? 'widget-2-linear'} />
+            <SolarIcon name={chapterIcons[item.id]} />
             <span className="scroll-hud-tooltip" aria-hidden="true">{isRtl ? item.ar : item.en}</span>
           </button>
         ))}
       </nav>
-      </div>, document.body)}
-
-      {/* Active Chapter Pill Indicator */}
       <div className="scroll-hud-chapter-pill rounded-squircle-md" aria-hidden="true">
-        <span>{isRtl ? currentMeta.ar : currentMeta.en}</span>
+        <span className="scroll-hud-chapter-content" key={currentMeta.id} data-chapter-id={currentMeta.id}>
+          <span className="scroll-hud-chapter-icon"><SolarIcon name={chapterIcons[currentMeta.id]} /></span>
+          <span className="scroll-hud-chapter-name">{isRtl ? currentMeta.ar : currentMeta.en}</span>
+        </span>
       </div>
+      </div>, document.body)}
     </>
   );
 }

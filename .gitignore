@@ -25,4 +25,8 @@ apps/api/src/generated/
 .tmp/
 .backups/
 
+# Local Graphify indexes and portable tool installs
+graphify-out/
+/.tmp/graphify-*/
+
 .vercel

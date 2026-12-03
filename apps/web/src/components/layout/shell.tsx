@@ -112,7 +112,7 @@ export async function Footer() {
             <Link href="/work">{c.nav.work}</Link>
             <Link href="/team">{locale === 'ar' ? 'الفريق' : 'Team'}</Link>
             <Link href="/contact">{c.nav.contact}</Link>
-            <Link href="/booking/manage">{locale==='ar'?'موعدك':'Your appointment'}</Link>
+            <Link href="/booking/manage" rel="nofollow">{locale==='ar'?'موعدك':'Your appointment'}</Link>
             <Link href="/faq">{t('faq')}</Link>
             <Link href="/privacy">{locale === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}</Link>
             <Link href="/terms">{locale === 'ar' ? 'شروط الخدمة' : 'Terms of Service'}</Link>

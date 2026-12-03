@@ -1,0 +1,54 @@
+name: PR status and branch cleanup
+on:
+  workflow_run:
+    workflows: ['CI/CD - Vercel monorepo']
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+permissions:
+  contents: read
+concurrency:
+  group: pr-lifecycle-${{ github.event_name }}-${{ github.event.workflow_run.id || github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  status-comment:
+    name: Report PR CI status
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Create or update sticky PR status summary comment
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/ci/pr-lifecycle.mjs status-comment
+
+  cleanup-branch:
+    name: Delete merged PR head branch
+    if: github.event_name == 'pull_request_target' && github.event.action == 'closed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Delete head branch safely after PR completion
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/ci/pr-lifecycle.mjs cleanup-branch

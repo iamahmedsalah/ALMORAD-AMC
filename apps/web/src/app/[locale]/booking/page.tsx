@@ -1,6 +1,8 @@
 import { officeLocation } from '@amc/shared';
 import { publicLocale } from '@/lib/public-page';
 import { publicContact } from '@/lib/public-contact';
+import { pageMetadata } from '@/lib/seo/metadata';
+import { routeSeo } from '@/lib/seo/keywords';
 import { BookingWizard } from '@/features/booking/wizard';
 import { bookingCopy } from '@/features/booking/copy';
 import { OfficeMap } from '@/components/ui/office-map';
@@ -9,10 +11,10 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await publicLocale(params);
-  return {
-    title: bookingCopy(locale).title + ' | ALMORAD AMC',
-    robots: { index: false, follow: false },
-  };
+  const seo = routeSeo('booking', locale);
+  return pageMetadata(locale, '/booking', seo.title, seo.description, {
+    keywords: seo.keywords,
+  });
 }
 
 export default async function Book({

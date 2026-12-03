@@ -2,6 +2,7 @@ import {z} from 'zod';
 export const locales = ['en', 'ar'] as const;
 export type Locale = (typeof locales)[number];
 export const localeSchema = z.enum(locales);
+export const chatbotSettingsInput = z.object({enabled: z.boolean()}).strict();
 export const roles = ['RECEPTIONIST', 'MANAGER', 'ADMIN'] as const;
 export type StaffRole = (typeof roles)[number];
 export const permissions = ['appointments:read', 'appointments:write', 'appointments:assign', 'appointments:delete', 'inquiries:read', 'analytics:read', 'settings:write', 'staff:manage'] as const;

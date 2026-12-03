@@ -10,7 +10,7 @@ export class ProxyGuard implements CanActivate {
  constructor(){if(process.env.NODE_ENV==='production'&&(!process.env.STAFF_PROXY_SECRET||process.env.STAFF_PROXY_SECRET.length<64))throw new Error('STAFF_PROXY_SECRET must contain at least 64 characters in production');}
  canActivate(context:ExecutionContext){
   const request=context.switchToHttp().getRequest<ProxyRequest>();
-  if(!request.path.startsWith('/staff')&&!request.path.startsWith('/booking')&&!request.path.startsWith('/contact'))return true;
+  if(!request.path.startsWith('/staff')&&!request.path.startsWith('/booking')&&!request.path.startsWith('/contact')&&!request.path.startsWith('/chatbot/'))return true;
   const signature=request.get('X-AMC-Proxy-Signature');
   if(!signature&&process.env.NODE_ENV!=='production'){request.trustedClient=proxyClient(this.secret,request.ip||'local');return true;}
   const value={time:request.get('X-AMC-Proxy-Time')||'',method:request.method,path:request.originalUrl,origin:request.get('Origin')||'',client:request.get('X-AMC-Client')||'',body:request.rawBody?.toString('utf8')||'',cookie:request.headers.cookie||''};

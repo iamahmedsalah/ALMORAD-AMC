@@ -28,6 +28,7 @@
     "test:e2e": "pnpm --filter @amc/shared build && playwright test",
     "test:db": "vitest run --config vitest.db.config.ts",
     "icons:generate": "node scripts/generate-solar.mjs",
+    "graphify": "node scripts/graphify-local.mjs",
     "staff:provision": "pnpm --filter @amc/api staff:provision",
     "staff:dev:setup": "pnpm --filter @amc/api staff:dev:setup",
     "db:backup:local": "node scripts/db-safety.mjs backup",

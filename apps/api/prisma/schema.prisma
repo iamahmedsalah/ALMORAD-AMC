@@ -113,6 +113,11 @@ enum ChangeKind {
  RESCHEDULE
  CANCEL
 }
+model ChatbotSettings {
+ id Int @id @default(1)
+ enabled Boolean @default(true)
+}
+
 model BookingSettings {
  id String @id @default("agency") @db.VarChar(40)
  enabled Boolean @default(false)

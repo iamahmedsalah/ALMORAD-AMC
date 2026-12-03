@@ -104,7 +104,7 @@ it('attaches bilingual SEO keywords and covers all core routes, pillars, and ser
 
   for (const locale of ['en', 'ar'] as const) {
     const titles = new Set<string>();
-    for (const key of ['home', 'services', 'about', 'contact', 'faq'] as const) {
+    for (const key of ['home', 'services', 'about', 'contact', 'booking', 'faq'] as const) {
       const entry = routeSeo(key, locale);
       expect(entry.title.length).toBeGreaterThan(10);
       expect(entry.description.length).toBeGreaterThan(40);

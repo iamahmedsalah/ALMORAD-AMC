@@ -127,5 +127,4 @@ html[dir="rtl"] .side-drawer.side-drawer[data-open="true"] {
 .amc-landing .scroll-hud-dot[data-active="true"]::after { height: 24px; background: var(--accent-text); }
 .amc-landing .scroll-hud-dot:hover::after { background: var(--fg); }
 .amc-landing .lp-hero-fact strong,
-.amc-landing .scroll-hud-chapter-pill strong { color: var(--accent-text); }
 @media (scripting: none) { .amc-preloader { display: none; } }

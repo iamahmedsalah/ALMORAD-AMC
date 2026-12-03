@@ -1,3 +1,51 @@
+# Bob chat knowledge, admin switch and local Graphify index — 03 December 2026
+
+- Bob now uses the approved bilingual briefs, FAQs and process steps for all 11 services. Service replies can include localized page links, checked educational sources, approved studio videos and images, and an on-demand Mermaid diagram with an accessible ordered list. Egyptian Arabic booking questions link directly to booking, and service follow-ups reuse the latest matching topic. Enter and the send button submit the same form and animate the Solar send icon. The Arabic composer keeps its placeholder RTL. The existing mascot artwork and navy/orange chat palette inform the design.
+- Admin Settings now has a standalone chatbot switch backed by a singleton Prisma setting. The API checks the existing settings permission and CSRF token on writes. Changes are persisted and audited together. The public endpoint returns only the boolean. A visible page rechecks within a minute and on return to the tab. Deploy the additive `20261203133000_chatbot_settings` migration before the updated API and web app. The hosted configuration was left untouched.
+- Installed Graphify `0.9.125` with the watcher inside the workspace. The local code graph was generated and a code save triggered an automatic rebuild. CLI lookups located the chatbot reply and admin controller with source paths. `pnpm graphify watch` resumes watching when the process is restarted. Graphify's Windows watcher reported buffer overflow during bulk build activity, for which `pnpm graphify update` provides a manual refresh. SQL parsing requires an optional parser and semantic document/media extraction was outside this local code index.
+
+Actual verification: 17 focused chat tests and the full Vitest suite of 49 files / 250 tests passed. Three browser scenarios passed on both the isolated preview and the final local Next.js standalone build, using mocked HTTP settings responses. They covered Arabic and English, the RTL placeholder, media, Mermaid, reduced motion, Enter, public visibility and Admin save. Prisma Client generation and schema validation passed. All 16 migrations applied to a fresh loopback `bob_chat_test` database. The focused NestJS/PostgreSQL integration test passed, including Admin updates, Manager/Receptionist denials, CSRF, persisted public state and idempotent auditing. API production TypeScript compilation, web type checking, the final Next.js production build (76 generated pages), repository ESLint and whitespace checks passed. The build reported the existing metadataBase fallback for this local configuration. The first development-server browser runs timed out before navigation completed. Design and local operation notes are in `docs/designs/bob-chat-2026-12-03.md`. Viewport evidence is in `docs/reviews/bob-chat-ar-mobile.png`.
+
+# Mascot chatbot ("بوب" / "Bob") light-mode eyebrow fix, public widget integration, and Google Search Console SEO fixes — 03 December 2026
+
+Implemented the animated mascot chatbot widget named **بوب** (`Bob` in English), fixed the light-mode (`cream` variant) eyebrow contrast defect, and addressed actionable Google Search Console indexing findings:
+
+- **Light-mode eyebrow fix (`--c-brow`) & mascot naming**:
+  - In `Artboard_2.svg` / `chatbot-mascot.html`, each eyebrow's top path (`cls-4` / `.mc-4`) completely covers its dark base path; in the `cream` variant (light mode), `--c-paper` (`#fffaf0`) blended into the cream forehead (`#f6edd7`). Added `--c-brow` (`#f6edd7` in `navy` variant; `#062247` in `cream` variant) and `.mc-brow`, consolidated both layers of each eyebrow into single `brow-l` / `brow-r` groups, and renamed the bot to **بوب** (`Bob` on `/en`) across `docs/assets/mascot-chatbot-pack/chatbot-mascot.html` and `chatbot-mascot-prompt.md`.
+- **Next.js `<MascotChat />` deliverables & public chrome integration**:
+  - Created `apps/web/src/components/MascotChat/MascotSvg.tsx`, `mascot-chat.css`, `MascotChat.tsx`, and `PublicMascotChat.tsx` using original `Artboard_2.svg` vector geometry, `useId()` clipPath isolation, `useSyncExternalStore` live theme detection (`MutationObserver` + `prefers-color-scheme`), `inert` + `aria-hidden` closed-dialog accessibility, `44×44px` close/send targets, reduced-motion support, and grounded bilingual local replies.
+  - Mounted `<PublicMascotChat />` after `{footer}` in `apps/web/src/components/layout/public-chrome.tsx` (excluded on `/staff/*`), and moved `.back-to-top` in `apps/web/src/styles/globals.css` to `inset-inline-start` so `BackToTop`, `SocialDisclosure`, and `Bob` (`inset-inline-end`) never collide across `320px`–`1440px`.
+- **Google Search Console technical SEO fixes**:
+  - Live probe of `https://almorad-amc.com` confirmed all 44 existing sitemap URLs return `200 OK` without `noindex`.
+  - Updated `apps/web/src/app/[locale]/booking/page.tsx`, `apps/web/src/lib/seo/keywords.ts`, and `apps/web/src/app/sitemap.ts` so `/en/booking` and `/ar/booking` emit canonical/`hreflang` metadata and are indexable when `NEXT_PUBLIC_CONTENT_APPROVED=true` (expanding published sitemap to 46 URLs while keeping local/unapproved previews `noindex`).
+  - Added `/ops` and `/health` to `disallow` in `apps/web/src/app/robots.ts` and added `rel="nofollow"` to the footer `/booking/manage` link in `apps/web/src/components/layout/shell.tsx`.
+
+Actual local verification:
+- `vitest run apps/web/src/components/MascotChat/mascot-chat.test.ts apps/web/src/lib/seo/metadata.test.ts`: PASS 10/10 (`4/4` mascot/robots/sitemap tests + `6/6` SEO metadata tests). Full sandboxed Vitest run earlier passed all pure-Node suites (`canonical-redirect.test.ts` requires unsandboxed SWC native cache on Windows).
+- `tsc --noEmit` across `packages/shared`, `apps/api`, and `apps/web`: PASS (`exit code 0`).
+- `pnpm.cmd lint`: PASS (`exit code 0`, zero ESLint errors/warnings).
+- `pnpm.cmd --filter @amc/web build`: PASS (`exit code 0`, TypeScript + webpack + 75/75 static pages generated).
+- `git diff --check`: PASS (`exit code 0`).
+- Not run in this turn: full Playwright browser E2E suite, commit, push, or live deployment.
+
+# PR manual review gate, automatic status reporting, and branch cleanup — 03 December 2026
+
+Configured repository governance and CI automation so every pull request requires manual owner review before merging to `main`, posts and updates a consolidated status summary, and deletes completed head branches safely:
+
+- Expanded `.github/CODEOWNERS` (`* @iamahmedsalah`) and added `assignees: [iamahmedsalah]` to both `github-actions` and `npm` ecosystems in `.github/dependabot.yml`, with no auto-merge workflow.
+- Added the `pr-gate` (`PR Gate`) job to `.github/workflows/ci-cd.yml` depending on `validate` and `security` (`always() && github.event_name == 'pull_request'`) while keeping production `release` restricted to `main` pushes and manual `workflow_dispatch`.
+- Added `.github/workflows/pr-lifecycle.yml` and `scripts/ci/pr-lifecycle.mjs` (`syncPrStatusComment`, `cleanupClosedPrBranch`, `encodeGitRefPath`, `isProtectedBranch`, `formatStatusComment`):
+  - Updates or creates a single sticky status comment (`<!-- amc-pr-status-comment -->`) per open PR on `workflow_run` completion (including `dependabot[bot]` PRs via `/commits/{sha}/pulls` fallback).
+  - Deletes merged head branches and closed `dependabot/*` head branches on `pull_request_target` (`closed`), while never checking out untrusted PR head refs and blocking external forks, protected branches (`main`, `master`, `staging`, `develop`, `production`, `release/*`), unmerged human PRs, and branches still used by another open PR.
+- Added 5 unit/contract tests in `scripts/ci/pr-lifecycle.test.mjs`.
+
+Actual local verification:
+- `node --test scripts/ci/pr-lifecycle.test.mjs`: PASS 5/5 (zero skipped).
+- Pure-Node CI suites (`scripts/ci/*.test.mjs` excluding `postgres-start.test.mjs` which fails inside the Windows AppContainer sandbox when spawning MSYS2 `bash.exe`): PASS 59/59 (zero skipped).
+- `pnpm.cmd lint`: PASS (`exit code 0`, zero ESLint errors/warnings).
+- `git diff --check`: PASS (`exit code 0`).
+- Not run locally: live GitHub Actions execution (`actionlint` / `workflow_run` / `pull_request_target` on GitHub runners) and live GitHub repository Settings changes (no commit, push, deploy, or external settings mutation performed).
+
 # Automatic release migrations and guarded dev command â€” 10 November 2026
 
 Owner requested pending migrations during Vercel deployment and a development command. Inspected root vercel.json: its API build already points to `scripts/ci/vercel-api-build.mjs`, which compiles/verifies the API first, then runs production migration inspection/deployment outside Turbo's cache. The protected CI path supplies reviewed release identity, database fingerprint, migration digest and encrypted-backup reference after successful backup/rehearsal. This behavior is preserved, not replaced with an ungated migration on startup. Preview/local builds still skip production migrations; missing release context, compilation failure or migration failure blocks the production candidate. Refactored the build hook into an importable function so these contracts are now tested without deploying or contacting a hosted database.

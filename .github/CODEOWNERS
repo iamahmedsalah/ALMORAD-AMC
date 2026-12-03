@@ -1,4 +1,5 @@
-# Review release logic, database migrations and their checksum exceptions together.
+# Require owner review across all workspace, dependency, migration and release paths.
+* @iamahmedsalah
 /.github/ @iamahmedsalah
 /scripts/ci/ @iamahmedsalah
 /apps/api/prisma/ @iamahmedsalah

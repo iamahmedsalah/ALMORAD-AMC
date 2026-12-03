@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { siteOrigin } from '@/lib/seo/metadata';
+import { siteOrigin } from '../lib/seo/metadata';
 
 const PUBLIC_ASSET_ALLOW = [
   '/',
@@ -21,7 +21,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: published ? PUBLIC_ASSET_ALLOW : undefined,
-        disallow: published ? ['/staff', '/*/staff', '/*/booking/manage', '/api'] : '/',
+        disallow: published ? ['/staff', '/*/staff', '/*/booking/manage', '/api', '/ops', '/health'] : '/',
       },
       ...(published
         ? [
@@ -32,7 +32,7 @@ export default function robots(): MetadataRoute.Robots {
             {
               userAgent: 'Bingbot',
               allow: PUBLIC_ASSET_ALLOW,
-              disallow: ['/staff', '/*/staff', '/*/booking/manage', '/api'],
+              disallow: ['/staff', '/*/staff', '/*/booking/manage', '/api', '/ops', '/health'],
             },
           ]
         : []),

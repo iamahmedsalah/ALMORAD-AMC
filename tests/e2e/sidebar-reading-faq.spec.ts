@@ -13,6 +13,7 @@ for (const locale of ['en', 'ar']) for (const width of [320, 390, 768, 1440]) {
   test(`sidebar socials and reversible reading action ${locale} ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(theme => localStorage.setItem('theme', theme), locale === 'en' ? 'dark' : 'light');
     await page.goto(`/${locale}/faq`);
     await expect(page.locator('.header-social-bar')).toHaveCount(0);
     const sidebar = page.locator('.social-disclosure-sidebar');
@@ -34,6 +35,19 @@ for (const locale of ['en', 'ar']) for (const width of [320, 390, 768, 1440]) {
     const saved = await page.evaluate(() => scrollY);
     expect(saved).toBeGreaterThan(600);
     const back = page.locator('.back-to-top');
+    const chapter = page.locator('.scroll-hud-chapter-pill');
+    await expect(back).toBeVisible();
+    await expect(chapter).toBeVisible();
+    await expect(chapter.locator('.scroll-hud-chapter-content')).toHaveCSS('animation-name', 'none');
+    const backBox = (await back.boundingBox())!;
+    const chapterBox = (await chapter.boundingBox())!;
+    const gap = locale === 'ar' ? backBox.x - (chapterBox.x + chapterBox.width) : chapterBox.x - (backBox.x + backBox.width);
+    expect(gap).toBeGreaterThanOrEqual(8);
+    expect(backBox.y).toBeCloseTo(chapterBox.y, 0);
+    if (width === 390) {
+      await expect(page.locator('.amc-preloader')).toHaveAttribute('data-hidden', 'true');
+      await page.screenshot({path:`docs/reviews/chapter-marker-${locale}-${width}.png`});
+    }
     await back.click(); await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await expect(back).toBeVisible(); await expect(back).toHaveAttribute('data-return-available', 'true');
     await back.click();
@@ -73,6 +87,8 @@ test('smooth scroll action returns to the saved reading offset', async ({ page }
   await page.evaluate(() => scrollTo({ top: 1800, behavior: 'instant' }));
   const saved = await page.evaluate(() => scrollY);
   const button = page.locator('.back-to-top');
+  const currentChapter = page.locator('.scroll-hud-chapter-content');
+  await expect(currentChapter).toHaveCSS('animation-name', 'chapter-marker-enter');
   await button.click(); await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(button).toHaveAttribute('data-return-available', 'true');
   await button.click(); await expect.poll(() => page.evaluate(() => scrollY)).toBe(saved);

@@ -22,12 +22,13 @@ import {NotificationsModule} from './modules/notifications/notifications.module.
 import {ContactController} from './modules/contact/contact.controller.js';
 import {ContactService} from './modules/contact/contact.service.js';
 import {HubSpotClient} from './modules/contact/hubspot.client.js';
+import {ChatbotSettingsController, PublicChatbotController} from './modules/chatbot/chatbot-settings.controller.js';
 @Module({
   imports: [
     NotificationsModule,
     ThrottlerModule.forRoot([{ttl: 60000, limit: 60, getTracker:req=>(req as ProxyRequest).trustedClient||String(req.ip||'unknown')}])
   ],
-  controllers: [InquiriesController,ContactController,PublicBookingController,StaffBookingsController,BookingSettingsController,BookingAnalyticsController,HealthController, StaffController, StaffAccountsController, AuthController, SecurityController, OperationsController],
+  controllers: [InquiriesController,ContactController,PublicBookingController,StaffBookingsController,BookingSettingsController,BookingAnalyticsController,HealthController, StaffController, StaffAccountsController, AuthController, SecurityController, OperationsController, PublicChatbotController, ChatbotSettingsController],
   providers: [
     ContactService, HubSpotClient, GoogleCalendarService, BookingsService, BookingOriginGuard, PrismaService, SessionGuard, PermissionGuard, Reflector, AuthService, StaffAccountsService, CsrfService, CsrfGuard, ProxyGuard,
     {provide:APP_GUARD,useExisting:ProxyGuard},

@@ -1,6 +1,6 @@
 import type { Locale } from '@amc/shared';
 
-export type CoreRouteKey = 'home' | 'services' | 'about' | 'contact' | 'faq';
+export type CoreRouteKey = 'home' | 'services' | 'about' | 'contact' | 'booking' | 'faq';
 
 export interface SeoEntry {
   title: string;
@@ -121,6 +121,32 @@ const coreRoutes: Record<CoreRouteKey, Record<Locale, SeoEntry>> = {
         'شركة دعاية وإعلان سموحة',
         'حجز استشارة تسويقية الإسكندرية',
         'شركة تسويق رقمي الإسكندرية',
+      ],
+    },
+  },
+  booking: {
+    en: {
+      title: 'Book a Consultation — Advertising, Marketing & Consulting',
+      description:
+        'Schedule an online or in-office consultation with ALMORAD AMC in Smouha, Alexandria to discuss marketing, branding, advertising, consulting, or web development.',
+      keywords: [
+        'book consultation ALMORAD AMC',
+        'marketing consultation Alexandria',
+        'advertising agency meeting Egypt',
+        'branding and web consultation Smouha',
+        'schedule agency meeting Egypt',
+      ],
+    },
+    ar: {
+      title: 'احجز استشارة — وكالة دعاية وإعلان وتسويق واستشارات',
+      description:
+        'احجز استشارة أونلاين أو في مقر المراد AMC بسموحة، الإسكندرية لمناقشة التسويق الرقمي، الهوية التجارية، الإعلان، الاستشارات، أو تطوير المواقع والمتاجر.',
+      keywords: [
+        'حجز استشارة المراد AMC',
+        'حجز موعد وكالة تسويق الإسكندرية',
+        'استشارة تسويق وإعلان في مصر',
+        'حجز اجتماع سموحة الإسكندرية',
+        'استشارة تطوير مواقع وهوية تجارية',
       ],
     },
   },

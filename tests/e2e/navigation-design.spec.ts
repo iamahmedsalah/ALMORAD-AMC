@@ -41,12 +41,16 @@ test('chapter rail exposes icons, focus labels and keyboard navigation', async (
   await page.goto('/en');
   const buttons = page.locator('.scroll-hud-rail button');
   await expect(buttons.locator('svg')).toHaveCount(8);
+  expect(new Set(await buttons.locator('svg').evaluateAll(icons => icons.map(icon => icon.innerHTML))).size).toBe(8);
   await buttons.first().focus();
   await expect(buttons.first().locator('.scroll-hud-tooltip')).toHaveCSS('opacity', '1');
   await page.keyboard.press('ArrowDown');
   await expect(buttons.nth(1)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('.amc-mark-stage')).toHaveAttribute('data-chapter', '1');
+  const marker = page.locator('.scroll-hud-chapter-content[data-chapter-id="chapter-strategy"]');
+  await expect(marker).toHaveText('Studio');
+  expect(await marker.locator('svg').innerHTML()).toBe(await buttons.nth(1).locator('svg').innerHTML());
   await page.keyboard.press('Home');
   await expect(buttons.first()).toBeFocused();
 });

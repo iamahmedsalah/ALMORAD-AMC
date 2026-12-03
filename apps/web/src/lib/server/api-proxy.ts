@@ -4,12 +4,13 @@ import {proxyClient,signProxy} from '@amc/shared/server';
 
 const publicAllowed:Record<string,string>={'config':'GET','slots':'GET','create':'POST','manage':'POST','action':'POST','recover':'POST','resend':'POST'};
 const contactAllowed:Record<string,string>={'submit':'POST'};
-const allowed:Record<string,string>={'auth/forgot-password':'POST','auth/reset-password':'POST','auth/google':'POST','auth/google/link':'POST','auth/google/unlink':'POST','appointments/meet-link':'POST','auth/login':'POST','auth/logout':'POST','auth/password':'POST','auth/session':'GET','security/sessions':'GET','security/revoke':'POST','security/overview':'GET','security/audit':'GET','accounts':'GET','accounts/create':'POST','accounts/update':'POST','accounts/deactivate':'POST','accounts/delete':'POST','inquiries':'GET','inquiries/create':'POST','inquiries/delete':'POST','appointments':'GET','appointments/detail':'GET','appointments/assignees':'GET','appointments/create':'POST','appointments/action':'POST','booking-settings':'GET,POST','booking-analytics':'GET'};
+const chatbotAllowed:Record<string,string>={'status':'GET'};
+const allowed:Record<string,string>={'auth/forgot-password':'POST','auth/reset-password':'POST','auth/google':'POST','auth/google/link':'POST','auth/google/unlink':'POST','appointments/meet-link':'POST','auth/login':'POST','auth/logout':'POST','auth/password':'POST','auth/session':'GET','security/sessions':'GET','security/revoke':'POST','security/overview':'GET','security/audit':'GET','accounts':'GET','accounts/create':'POST','accounts/update':'POST','accounts/deactivate':'POST','accounts/delete':'POST','inquiries':'GET','inquiries/create':'POST','inquiries/delete':'POST','appointments':'GET','appointments/detail':'GET','appointments/assignees':'GET','appointments/create':'POST','appointments/action':'POST','booking-settings':'GET,POST','booking-analytics':'GET','chatbot-settings':'GET,POST'};
 
-export async function forward(request:NextRequest,endpoint:string,namespace:'staff'|'booking'|'contact'){
- const routes=namespace==='staff'?allowed:namespace==='contact'?contactAllowed:publicAllowed;
+export async function forward(request:NextRequest,endpoint:string,namespace:'staff'|'booking'|'contact'|'chatbot'){
+ const routes=namespace==='staff'?allowed:namespace==='contact'?contactAllowed:namespace==='chatbot'?chatbotAllowed:publicAllowed;
  const bodyLimit=namespace==='staff'&&endpoint.startsWith('auth/google')?8192:namespace==='contact'?16384:namespace==='staff'&&endpoint==='booking-settings'?16384:4096;
- const unavailable=()=>NextResponse.json({message:namespace==='staff'?'Staff service unavailable':namespace==='contact'?'Contact service unavailable':'Booking service unavailable'},{status:503,headers});
+ const unavailable=()=>NextResponse.json({message:namespace==='chatbot'?'Chatbot status unavailable':namespace==='staff'?'Staff service unavailable':namespace==='contact'?'Contact service unavailable':'Booking service unavailable'},{status:503,headers});
  const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow'};
  if(!routes[endpoint]?.split(',').includes(request.method))return NextResponse.json({message:'Not found'},{status:404,headers});
  const fallbackOrigin=process.env.VERCEL_PROJECT_PRODUCTION_URL?`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`:request.nextUrl.origin||'http://localhost:3000';
@@ -46,7 +47,7 @@ export async function forward(request:NextRequest,endpoint:string,namespace:'sta
  const suffix=`/${namespace}/${endpoint}${request.method==='GET'?request.nextUrl.search:''}`;
  const targetUrl=new URL(suffix,api.origin);
  const forward=new Headers({'Content-Type':'application/json','Origin':expected});
- for(const name of ['cookie','x-csrf-token']){const v=request.headers.get(name);if(v)forward.set(name,v);}
+ if(namespace!=='chatbot')for(const name of ['cookie','x-csrf-token']){const v=request.headers.get(name);if(v)forward.set(name,v);}
  if(secret){const time=String(Date.now());const client=proxyClient(secret,process.env.VERCEL?(ipAddress(request)||'unknown'):'local-development');forward.set('X-AMC-Proxy-Time',time);forward.set('X-AMC-Client',client);forward.set('X-AMC-Proxy-Signature',signProxy(secret,{time,client,method:request.method,path:suffix,origin:expected,body:body||'',cookie:forward.get('cookie')||''}));}
  if(process.env.STAFF_API_BYPASS_TOKEN)forward.set('x-vercel-protection-bypass',process.env.STAFF_API_BYPASS_TOKEN);
  try{

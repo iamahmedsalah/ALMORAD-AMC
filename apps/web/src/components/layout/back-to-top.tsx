@@ -45,7 +45,12 @@ function ScrollReturn({ locale }: { locale: string }) {
         window.scrollTo({ top: 0, behavior });
       }
     }}>
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m6 12 6-6 6 6M12 6v14" /></svg>
-    <span className="scroll-return-label">{label}</span>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path className="scroll-return-limit" d="M6 4.5h12" />
+      <path d="m7.5 12.5 4.5-4.5 4.5 4.5M12 8v11.5" />
+      <path d="M8.5 19.5h7" opacity=".4" />
+    </svg>
+    <span className="scroll-return-label" aria-hidden="true">{label}</span>
   </button>;
 }
