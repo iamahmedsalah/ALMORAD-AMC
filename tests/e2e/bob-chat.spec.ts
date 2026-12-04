@@ -105,6 +105,72 @@ test('Bob tracks published state on an open English page', async ({page}) => {
   await expect(launcher).toHaveCount(0);
 });
 
+for (const locale of ['ar', 'en'] as const) {
+  test(`Bob verifies appointment access and keeps booking details private in ${locale}`, async ({page}) => {
+    const ar = locale === 'ar';
+    await page.setViewportSize(ar ? {width: 360, height: 800} : {width: 834, height: 980});
+    await page.emulateMedia({reducedMotion: ar ? 'reduce' : 'no-preference'});
+    await page.addInitScript(theme => localStorage.setItem('theme', theme), ar ? 'dark' : 'light');
+    await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled: true}}));
+    const id = 'e3b13221-e184-4bfb-ba38-49d6e143cf07';
+    const token = 'a'.repeat(64);
+    const fragment = `#id=${id}&token=${token}`;
+    let bookingCalls = 0;
+    let modelCalls = 0;
+    await page.route('**/api/booking/manage', async route => {
+      expect(route.request().postDataJSON()).toEqual({id, token});
+      if (++bookingCalls === 2) return route.fulfill({status: 401, json: {message: 'Expired'}});
+      return route.fulfill({json: {booking: {
+        status: 'CONFIRMED', meetingType: 'ONLINE', serviceSlug: 'branding',
+        startsAt: '2027-03-10T13:00:00.000Z', timezone: 'Africa/Cairo', isDemo: false,
+        email: 'customer@example.invalid', meetingUrl: 'https://meet.google.com/example',
+      }}});
+    });
+    const ordinaryMessage = ar ? 'اشرحلي خدمات الهوية' : 'How does branding work?';
+    await page.route('**/api/chatbot/reply', route => {
+      modelCalls += 1;
+      expect(route.request().postDataJSON()).toEqual({locale, message: ordinaryMessage, history: []});
+      return route.fulfill({json: {text: 'Public branding information'}});
+    });
+
+    await page.goto(`/${locale}/faq`, {waitUntil: 'domcontentloaded'});
+    await page.getByRole('button', {name: ar ? 'تحدث مع بوب' : 'Chat with Bob'}).click();
+    const dialog = page.getByRole('dialog');
+    const input = dialog.getByRole('textbox');
+    const ask = async (text: string) => {
+      await input.fill(text);
+      await input.press('Enter');
+    };
+    const question = ar ? 'ميعادي إمتى؟' : 'Is my appointment confirmed?';
+    await dialog.getByRole('button', {name: ar ? 'حالة حجزي' : 'My booking status'}).click();
+    const manage = dialog.getByRole('link', {name: ar ? 'افتح صفحة موعدي' : 'Open my appointment'});
+    await expect(manage).toHaveAttribute('href', `/${locale}/booking/manage`);
+    expect(await manage.getAttribute('target')).toBeNull();
+    expect(bookingCalls).toBe(0);
+
+    await page.evaluate(value => sessionStorage.setItem('amc-appointment', value), fragment);
+    await ask(question);
+    await expect(dialog.getByText(ar ? /مؤكد.*بتوقيت القاهرة.*عبر الإنترنت/s : /Confirmed.*3:00 PM.*Cairo time.*Online/s)).toBeVisible();
+    await expect(dialog.getByText('customer@example.invalid')).toHaveCount(0);
+    await expect(dialog.getByRole('link', {name: /meet\.google\.com/})).toHaveCount(0);
+    expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await test.info().attach('booking-summary', {body: await dialog.screenshot({animations: 'disabled'}), contentType: 'image/png'});
+
+    await ask(question);
+    await expect(dialog.getByText(ar ? /انتهت صلاحيته/ : /invalid or expired/)).toBeVisible();
+    await ask(`https://example.invalid/${locale}/booking/manage${fragment}`);
+    await expect(dialog.getByText(ar ? 'رابط حجز خاص' : 'Private booking link', {exact: true})).toBeVisible();
+    await expect(dialog.getByText(ar ? /في التبويب نفسه/ : /in this tab/)).toBeVisible();
+    await expect(dialog.getByText(token, {exact: false})).toHaveCount(0);
+    expect(bookingCalls).toBe(2);
+    expect(modelCalls).toBe(0);
+
+    await ask(ordinaryMessage);
+    await expect(dialog.getByText('Public branding information')).toBeVisible();
+    expect(modelCalls).toBe(1);
+  });
+}
+
 test('Bob shows pending feedback and retries without duplicating the visitor message', async ({page}) => {
   await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled: true}}));
   let calls = 0;

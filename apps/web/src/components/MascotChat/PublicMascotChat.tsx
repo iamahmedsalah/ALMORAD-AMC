@@ -3,7 +3,8 @@
 import dynamic from 'next/dynamic';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {chatbotSettingsInput, type Locale} from '@amc/shared';
-import {CHAT_BODY_LIMIT, CHAT_HISTORY_LIMIT, chatNavigation, chatReplySchema, type ChatHistoryItem, type ServiceSlug} from '@amc/shared/chat';
+import {CHAT_BODY_LIMIT, CHAT_HISTORY_LIMIT, chatNavigation, chatReplySchema, hasPrivateBookingLink, isPersonalBookingQuestion, type ChatHistoryItem, type ServiceSlug} from '@amc/shared/chat';
+import {replyAboutAppointment} from '../../features/booking/appointment-chat';
 
 const MascotChat = dynamic(() => import('./MascotChat').then(module => module.MascotChat));
 
@@ -61,7 +62,14 @@ export function PublicMascotChat({locale}: {locale: Locale}) {
 function BobChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void}) {
   const ar = locale === 'ar';
   const topic = useRef<ServiceSlug | undefined>(undefined);
+  const formatUserText = useCallback((text: string) => hasPrivateBookingLink(text)
+    ? ar ? 'رابط حجز خاص' : 'Private booking link'
+    : text, [ar]);
   const handleSend = useCallback(async (message: string, history: ChatHistoryItem[], signal: AbortSignal) => {
+    const pastedLink = hasPrivateBookingLink(message);
+    if (pastedLink || isPersonalBookingQuestion(message)) {
+      return {...await replyAboutAppointment(locale, pastedLink, signal), excludeFromHistory: true};
+    }
     const input = {locale, message, history: history.slice(-CHAT_HISTORY_LIMIT), topic: topic.current};
     const encoder = new TextEncoder();
     let body = JSON.stringify(input);
@@ -113,13 +121,14 @@ function BobChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void})
       greeting={ar ? 'أهلًا، أنا بوب! اسألني عن خدمات المراد أو خطوات الشغل، أو افتح صفحة الحجز.' : 'Hi, I’m Bob! Ask about ALMORAD’s services, how they work, or how to book a meeting.'}
       teaser={ar ? 'أهلًا، أنا بوب! محتاج مساعدة؟' : 'Hi, I’m Bob! Need help?'}
       placeholder={ar ? 'اكتب رسالتك لبوب…' : 'Message Bob…'}
-      chips={ar ? ['خدمات المراد AMC', 'حجز اجتماع', 'تواصل معنا'] : ['Our 11 services', 'Book a meeting', 'Contact & office']}
+      chips={ar ? ['خدمات المراد AMC', 'حجز اجتماع', 'حالة حجزي', 'تواصل معنا'] : ['Our 11 services', 'Book a meeting', 'My booking status', 'Contact & office']}
       labels={{
         statusOnline: ar ? 'مساعد المراد AMC' : 'ALMORAD AMC assistant',
         statusThinking: ar ? 'بوب بيحضّر الرد…' : 'Bob is preparing a reply…',
         statusWaiting: ar ? 'بوب لسه بيحضّر الرد…' : 'Bob is still working on your reply…',
       }}
       getErrorReply={errorReply}
+      formatUserText={formatUserText}
       onSend={handleSend}
     />
   );

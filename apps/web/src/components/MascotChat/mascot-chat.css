@@ -716,12 +716,13 @@ html body .mc .mc-send {
 }
 .mc-resource-row {
   display: grid;
-  grid-template-columns: 17px minmax(0, 1fr) 17px;
+  grid-template-columns: 17px minmax(0, 1fr);
   align-items: center;
   gap: 7px;
   min-height: 44px;
   padding: 5px 8px;
 }
+.mc-resource[target="_blank"] .mc-resource-row { grid-template-columns: 17px minmax(0, 1fr) 17px; }
 .mc-resource-row > svg, .mc-workflow summary > svg { width: 17px; height: 17px; }
 .mc-resource-row > svg:last-child { opacity: .8; }
 .mc .mc-resource:hover, .mc-workflow > summary:hover { background: color-mix(in srgb, currentColor 9%, transparent); }

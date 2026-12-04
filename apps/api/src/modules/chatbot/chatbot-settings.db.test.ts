@@ -86,11 +86,12 @@ it('publishes the persisted switch and audits only authorized changes', async ()
   await request(server).get('/chatbot/status').expect(200, {enabled: true});
 });
 
-it('accepts a signed reply using real PostgreSQL buckets and enforces the per-client limit', async () => {
+it('accepts a signed direct booking reply during provider failure and enforces the PostgreSQL per-client limit', async () => {
   generate.mockClear();
+  generate.mockRejectedValue(new Error('Gemini unavailable'));
   const path = '/chatbot/reply';
   const origin = 'http://localhost:3000';
-  const body = JSON.stringify({locale: 'ar', message: 'ممكن أحجز معاد؟'});
+  const body = JSON.stringify({locale: 'ar', message: 'حجز اجتماع'});
   const firstClient = proxyClient(proxySecret, randomUUID());
   const secondClient = proxyClient(proxySecret, randomUUID());
   const send = (client: string) => {
@@ -107,5 +108,5 @@ it('accepts a signed reply using real PostgreSQL buckets and enforces the per-cl
   for (let count = 1; count < 8; count += 1) await send(firstClient).expect(200);
   await send(firstClient).expect(429).expect(({body}) => {expect(body.code).toBe('CHAT_RATE_LIMIT');});
   await send(secondClient).expect(200);
-  expect(generate).toHaveBeenCalledTimes(9);
+  expect(generate).not.toHaveBeenCalled();
 });

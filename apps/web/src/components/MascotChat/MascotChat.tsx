@@ -20,6 +20,7 @@ import './mascot-chat.css';
 export type MascotState = 'idle' | 'listening' | 'typing' | 'thinking' | 'talking' | 'happy';
 export type MascotThemeMode = 'auto' | 'light' | 'dark';
 export type MascotVariant = 'cream' | 'navy';
+type MascotReply = ChatReply & {excludeFromHistory?: boolean};
 
 export interface MascotChatLabels {
   dialogLabel?: string;
@@ -45,9 +46,10 @@ export interface MascotChatProps {
   theme?: MascotThemeMode;
   variants?: { light: MascotVariant; dark: MascotVariant };
   errorText?: string;
+  formatUserText?: (text: string) => string;
   getErrorReply?: (error: unknown) => ChatReply & {retryAfterSeconds?: number};
   labels?: MascotChatLabels;
-  onSend: (text: string, history: ChatHistoryItem[], signal: AbortSignal) => Promise<string | ChatReply>;
+  onSend: (text: string, history: ChatHistoryItem[], signal: AbortSignal) => Promise<string | MascotReply>;
 }
 
 export interface MascotChatHandle {
@@ -148,6 +150,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
     theme = 'auto',
     variants = DEFAULT_VARIANTS,
     errorText,
+    formatUserText,
     getErrorReply,
     labels,
     onSend,
@@ -372,7 +375,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
 
       setMessages((prev) => [
         ...prev.filter(message => message.id !== replaceErrorId),
-        ...(!replaceErrorId ? [{id: userMsgId, role: 'user' as const, text: trimmed}] : []),
+        ...(!replaceErrorId ? [{id: userMsgId, role: 'user' as const, text: formatUserText?.(trimmed) ?? trimmed}] : []),
       ]);
       setWhy('wait');
       applyState('thinking');
@@ -381,11 +384,13 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
         const answer = await onSend(trimmed, historyRef.current, controller.signal);
         if (controller.signal.aborted) return;
         speak(answer);
-        historyRef.current = [
-          ...historyRef.current,
-          {role: 'user' as const, content: trimmed},
-          {role: 'assistant' as const, content: (typeof answer === 'string' ? answer : answer.text).slice(0, CHAT_MESSAGE_LIMIT)},
-        ].slice(-CHAT_HISTORY_LIMIT);
+        if (typeof answer === 'string' || !answer.excludeFromHistory) {
+          historyRef.current = [
+            ...historyRef.current,
+            {role: 'user' as const, content: trimmed},
+            {role: 'assistant' as const, content: (typeof answer === 'string' ? answer : answer.text).slice(0, CHAT_MESSAGE_LIMIT)},
+          ].slice(-CHAT_HISTORY_LIMIT);
+        }
       } catch (error) {
         if (controller.signal.aborted) return;
         const failure = getErrorReply?.(error);
@@ -403,7 +408,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
         }
       }
     },
-    [applyState, getErrorReply, onSend, resolvedErrorText, retryUntil, speak]
+    [applyState, formatUserText, getErrorReply, onSend, resolvedErrorText, retryUntil, speak]
   );
 
   useImperativeHandle(

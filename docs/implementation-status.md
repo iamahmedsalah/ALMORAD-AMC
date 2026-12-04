@@ -1,3 +1,18 @@
+# Bob private booking status — 04 December 2026
+
+- Bob answers personal booking questions in Arabic and English from the private booking link available in the current tab. The existing booking endpoint verifies access before Bob displays the booking’s status, service, date, time, and meeting format. Missing and expired access lead to the existing appointment recovery page. Booking questions, private links and summaries stay out of Gemini conversation history.
+- The two Chromium component scenarios passed at 360px in Arabic and 834px in English using synthetic booking responses. Both verified the same-tab link, missing and expired access, a successful lookup, and empty Gemini history after a private booking turn. The screenshots were reviewed. API and web TypeScript checks and scoped ESLint passed.
+- `pnpm test` passed all 337 unit tests across 52 suites. Four focused access and chatbot integration tests passed on a fresh loopback PostgreSQL database after applying the 16 existing migrations. The broader booking and chatbot database run passed 17 of 19 tests. The two failures were in the existing concurrent HubSpot and Google Meet notification processing tests, outside the booking status flow.
+
+# Bob direct booking replies — 04 December 2026
+
+- Bob now handles common direct Arabic and English booking requests, including the Arabic booking suggestion, with the approved booking instructions and localized link. These replies use the existing public chatbot switch and client rate limit and skip Gemini generation and its daily quota. The booking page handles scheduling and confirmation.
+- All 106 focused API and web proxy tests, API type checking, and focused ESLint passed. Both chatbot integration tests passed after applying the 16 existing migrations to a fresh loopback PostgreSQL test database. The signed booking reply returned HTTP 200 with `/ar/booking` while Gemini generation was configured to reject. The ninth request from the same client still returned HTTP 429.
+
+# Turbo API environment warnings — 03 December 2026
+
+- Declared the eight reported Google sign-in, Calendar, staff OTP and default booking manager variables in Turbo's global passthrough list. The API reads these settings at runtime. Verified a strict dry run of the API build with synthetic values and confirmed that Turbo resolved all eight variables. The environment profiles were left unchanged.
+
 # Bob retry layout and rate-limit feedback — 03 December 2026
 
 - Bob's animated thinking mascot and dots sit directly on the panel with a transparent background. The retry control uses a dedicated layout with the existing Solar refresh icon and switches to a clock while a retry is rate-limited.

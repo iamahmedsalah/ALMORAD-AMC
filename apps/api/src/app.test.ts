@@ -49,6 +49,6 @@ describe('complete API module startup and global guards', () => {
     expect(response.body.links[0].href).toBe('/ar/booking');
     await request(app.getHttpServer()).post(path).send({locale: 'ar', message: ' '}).expect(400);
     await post(JSON.stringify({locale: 'ar', message: 'tampered'})).expect(403);
-    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate).not.toHaveBeenCalled();
   });
 });

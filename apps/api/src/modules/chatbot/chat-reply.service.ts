@@ -2,15 +2,19 @@ import {createHash} from 'node:crypto';
 import {ForbiddenException, HttpException, Inject, Injectable, ServiceUnavailableException} from '@nestjs/common';
 import {getStorageToken, type ThrottlerStorage} from '@nestjs/throttler';
 import {officeAddress, pillars, services, type Locale} from '@amc/shared';
-import {chatReplySchema, type ChatLink, type ChatReply, type ChatRequest} from '@amc/shared/chat';
+import {bookingAccessHelp, chatNavigation, chatReplySchema, hasPrivateBookingLink, isPersonalBookingQuestion, type ChatLink, type ChatReply, type ChatRequest} from '@amc/shared/chat';
 import {PrismaService} from '../../prisma/prisma.service.js';
-import {buildChatContext, redactChatText} from './chat-knowledge.js';
+import {buildChatContext, isDirectBookingRequest, redactChatText} from './chat-knowledge.js';
 import {serviceLink} from './chat-resources.js';
 import {ChatProviderError, GeminiChatProvider, modelReplySchema} from './gemini-chat.provider.js';
 
 const minute = 60_000;
 const day = 24 * 60 * minute;
 const providerDeadlineMs = 9_000;
+const bookingText = {
+  ar: 'افتح صفحة الحجز واختار الخدمة وطريقة الاجتماع، وهتشوف المواعيد المتاحة. تأكيد الموعد بيظهر من صفحة الحجز بعد ما تكمل الخطوات.',
+  en: 'Open booking to choose the service and meeting format and see available times. The booking page confirms your appointment after you complete the steps.',
+};
 const modelLink = /(?:\]\s*\(|\b[a-z0-9-]+\.[a-z]{2,}(?:\/|\b)|\b(?:javascript|data):|<[^>]+>)/i;
 const unverifiedBusinessClaim = /(?:[$€£]\s*\p{Nd}|\p{Nd}[\p{Nd},.]*\s*(?:EGP|USD|جنيه|دولار)(?!\p{L})|\b(?:i|we) (?:have )?(?:booked|scheduled|confirmed) (?:you|your appointment)|\byou(?:'re| are) booked\b|تم (?:تأكيد|حجز) موعدك|حجزتلك|أكدت حجزك)/iu;
 
@@ -23,7 +27,7 @@ function businessText(intent: string, locale: Locale) {
   const ar = locale === 'ar';
   switch (intent) {
     case 'booking':
-      return ar ? 'افتح صفحة الحجز واختار الخدمة وطريقة الاجتماع، وهتشوف المواعيد المتاحة. تأكيد الموعد بيظهر من صفحة الحجز بعد ما تكمل الخطوات.' : 'Open booking to choose the service and meeting format and see available times. The booking page confirms your appointment after you complete the steps.';
+      return bookingText[locale];
     case 'pricing':
       return ar ? 'التكلفة بتتحدد حسب نطاق المشروع وأهدافك. تقدر تتواصل مع الفريق عشان تناقش عرض سعر، أو تحجز استشارة.' : 'Pricing depends on your goals and project scope. Contact the team to discuss a quote or book a consultation.';
     case 'contact':
@@ -95,6 +99,16 @@ export class ChatReplyService {
 
     const personal = await this.throttle.increment(throttleKey('bob:client:' + client), minute, 8, minute, 'bob');
     if (personal.isBlocked || personal.totalHits > 8) this.rateLimited(started, 'client', personal.timeToBlockExpire || personal.timeToExpire);
+    const pastedLink = hasPrivateBookingLink(request.message);
+    if (pastedLink || isPersonalBookingQuestion(request.message)) {
+      this.record(started, 'ok', {source: 'booking_access'});
+      return {...bookingAccessHelp(request.locale, pastedLink), topic: request.topic};
+    }
+    if (isDirectBookingRequest(request.message)) {
+      this.record(started, 'ok', {source: 'booking_link'});
+      return {text: bookingText[request.locale], links: [chatNavigation(request.locale).booking], topic: request.topic};
+    }
+
     const now = new Date();
     const utcDay = now.toISOString().slice(0, 10);
     const resetSeconds = Math.ceil((Date.parse(utcDay) + day - now.getTime()) / 1_000);

@@ -50,18 +50,22 @@ export function ChatAttachments({reply, ar}: {reply: ChatReply; ar: boolean}) {
   return (
     <>
       {reply.links?.length ? <div className="mc-links">
-        {reply.links.filter(linkIsAllowed).map(link => (
-          <a key={link.href} className="mc-resource" href={link.href} target="_blank" rel="noopener noreferrer" aria-label={`${link.label} · ${opensIn}`} title={opensIn}>
+        {reply.links.filter(linkIsAllowed).map(link => {
+          const sameTab = link.kind === 'page' && /^\/(?:ar|en)\/booking\/manage$/.test(link.href);
+          return <a key={link.href} className="mc-resource" href={link.href}
+            target={sameTab ? undefined : '_blank'} rel={sameTab ? undefined : 'noopener noreferrer'}
+            aria-label={sameTab ? link.label : `${link.label} · ${opensIn}`} title={sameTab ? undefined : opensIn}>
             {link.kind === 'image' && (
               // Studio illustrations are already optimized WebP assets served directly.
               // eslint-disable-next-line @next/next/no-img-element
               <img className="mc-resource-image" src={link.href} width={320} height={150} loading="lazy" decoding="async" alt=""/>
             )}
             <span className="mc-resource-row">
-              <SolarIcon name={icons[link.kind]}/><bdi>{link.label}</bdi><SolarIcon name="arrow-right-up-linear"/>
+              <SolarIcon name={sameTab ? 'lock-keyhole-linear' : icons[link.kind]}/><bdi>{link.label}</bdi>
+              {!sameTab && <SolarIcon name="arrow-right-up-linear"/>}
             </span>
           </a>
-        ))}
+        })}
       </div> : null}
       {reply.diagram && <Workflow diagram={reply.diagram} ar={ar}/>}
     </>

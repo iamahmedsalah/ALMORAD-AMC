@@ -46,12 +46,41 @@ describe('Bob moderated replies', () => {
   it('protects booking facts and handles booking failures as support', async () => {
     const {service, generate} = fixture();
     generate.mockResolvedValue({text: JSON.stringify({...reply, text: 'I booked you at 10 AM for $100.'})});
-    const answer = await service.reply({...request, locale: 'ar', message: 'ممكن تحجزلي معاد؟'}, 'client-1');
+    const answer = await service.reply({...request, locale: 'ar', message: 'ممكن تحجزلي معاد للخدمة اللي اتكلمنا عنها؟'}, 'client-1');
     expect(answer.text).toContain('المواعيد المتاحة');
     expect(answer.text).not.toContain('10 AM');
     expect(answer.links?.[0]?.href).toBe('/ar/booking');
     const complaint = await service.reply({...request, locale: 'ar', message: 'الحجز مش شغال'}, 'client-1');
     expect(complaint.links?.[0]?.href).toBe('/ar/contact');
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['ar', 'حجز اجتماع'],
+    ['ar', 'مُمكن تحجزلي معاد؟'],
+    ['ar', 'عايزة أحجز'],
+    ['en', 'Book a meeting'],
+    ['en', 'How do I book a meeting?'],
+  ] as const)('returns the %s booking page directly for %s', async (locale, message) => {
+    const {service, generate, increment} = fixture();
+    const answer = await service.reply({...request, locale, message, topic: 'branding'}, 'client-1');
+    expect(answer).toMatchObject({topic: 'branding', links: [{kind: 'page', href: '/' + locale + '/booking'}]});
+    expect(increment).toHaveBeenCalledTimes(1);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['ar', 'بوب هو ميعادي إمتى؟'],
+    ['ar', 'الحجز بتاعي اتأكد؟'],
+    ['en', 'Is my appointment confirmed?'],
+    ['en', '/en/booking/manage#id=example&token=' + 'a'.repeat(64)],
+  ] as const)('returns only private booking access guidance for %s %s', async (locale, message) => {
+    const {service, generate, increment} = fixture();
+    const answer = await service.reply({...request, locale, message}, 'client-1');
+    expect(answer.links).toEqual([expect.objectContaining({href: '/' + locale + '/booking/manage'})]);
+    expect(answer.text).not.toContain('a'.repeat(64));
+    expect(increment).toHaveBeenCalledTimes(1);
+    expect(generate).not.toHaveBeenCalled();
   });
 
   it('preserves a topic across social turns without manufacturing attachments', async () => {

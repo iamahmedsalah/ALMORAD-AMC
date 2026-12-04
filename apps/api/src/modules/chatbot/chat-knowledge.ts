@@ -1,5 +1,5 @@
 import {officeAddress, services, type Locale} from '@amc/shared';
-import {chatNavigation, type ChatLink, type ChatRequest, type ServiceSlug} from '@amc/shared/chat';
+import {chatNavigation, hasPrivateBookingLink, type ChatLink, type ChatRequest, type ServiceSlug} from '@amc/shared/chat';
 import {briefFor, serviceDetailFor} from '@amc/shared/service-content';
 import {imageLink, learningLinks, serviceLink, videoLinks} from './chat-resources.js';
 
@@ -23,6 +23,19 @@ function normalize(value: string) {
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
+const directBookingRequests = new Set([
+  'حجز', 'الحجز', 'صفحة الحجز', 'افتح صفحة الحجز', 'حجز اجتماع', 'حجز موعد', 'حجز استشارة',
+  'احجز', 'احجزلي', 'احجزلي معاد', 'احجزلي موعد', 'عايز احجز', 'عايزة احجز', 'ممكن احجز',
+  'عايز احجز اجتماع', 'عايز احجز استشارة', 'ممكن احجز اجتماع', 'ممكن احجز معاد', 'ممكن تحجزلي معاد',
+  'ازاي احجز', 'ازاي احجز اجتماع',
+  'booking', 'open booking', 'book a meeting', 'book an appointment', 'book a consultation',
+  'schedule a meeting', 'can you book me a meeting', 'how do i book a meeting', 'i want to book a meeting',
+].map(normalize));
+
+export function isDirectBookingRequest(message: string) {
+  return directBookingRequests.has(normalize(message));
+}
+
 function contains(text: string, term: string) {
   const padded = ' ' + text + ' ';
   return padded.includes(' ' + term + ' ')
@@ -40,6 +53,7 @@ const phone = /\+?\(?\p{Nd}(?:[\p{Nd}().\u00a0 -]*\p{Nd}){6,}(?!\p{Nd})/gu;
 const credential = /\b(?:AIza[\w-]{20,}|eyJ[\w-]{12,}\.[\w-]+\.[\w-]+)\b|(?:api[_ -]?key|token|password|secret|رمز الحجز|كود الحجز|كلمة السر)\s*[:=]?\s*[a-z0-9_-]{6,}/giu;
 
 export function redactChatText(text: string) {
+  if (hasPrivateBookingLink(text)) return '[redacted]';
   return text.replace(privateLink, '[redacted]').replace(email, '[redacted]')
     .replace(phone, '[redacted]').replace(credential, '[redacted]');
 }
