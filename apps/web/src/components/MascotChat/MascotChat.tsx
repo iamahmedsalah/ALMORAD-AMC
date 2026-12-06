@@ -14,8 +14,10 @@ import {
 import { MascotSvg } from './MascotSvg';
 import {ChatAttachments} from './ChatAttachments';
 import {SolarIcon} from '../ui/solar-icon';
+import {mascotActionDurations, mascotActionReply, requestedMascotAction, type MascotAction} from './mascot-actions';
 import {CHAT_HISTORY_LIMIT, CHAT_MESSAGE_LIMIT, type ChatHistoryItem, type ChatReply} from '@amc/shared/chat';
 import './mascot-chat.css';
+import './mascot-actions.css';
 
 export type MascotState = 'idle' | 'listening' | 'typing' | 'thinking' | 'talking' | 'happy';
 export type MascotThemeMode = 'auto' | 'light' | 'dark';
@@ -57,6 +59,8 @@ export interface MascotChatHandle {
   close: () => void;
   wave: () => void;
   jump: () => void;
+  play: (action: MascotAction) => void;
+  stop: () => void;
   setState: (state: MascotState) => void;
   setTheme: (theme: MascotThemeMode) => void;
   say: (text: string) => Promise<void>;
@@ -76,6 +80,7 @@ const DEFAULT_VARIANTS: { light: MascotVariant; dark: MascotVariant } = {
 
 const DEFAULT_AR_CHIPS = ['خدماتكم', 'حجز اجتماع', 'تواصل معنا'];
 const SLOW_REPLY_MS = 2500;
+const idleActions: readonly MascotAction[] = ['wave', 'wave2', 'walk', 'dance', 'stretch', 'peek', 'cheer', 'shrug'];
 
 export function detectHostTheme(): 'light' | 'dark' {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
@@ -217,7 +222,6 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
   const [sendCount, setSendCount] = useState(0);
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -236,6 +240,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
   const teaserHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const happyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const actionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const applyState = useCallback((next: MascotState) => {
     stateRef.current = next;
@@ -285,28 +290,35 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
     return () => window.clearTimeout(timer);
   }, [retryUntil]);
 
-  const wave = useCallback(() => {
-    if (prefersReducedMotion() || !svgRef.current) return;
-    svgRef.current.classList.remove('waving');
-    void svgRef.current.getBoundingClientRect();
-    svgRef.current.classList.add('waving');
+  const stop = useCallback(() => {
+    if (actionTimerRef.current !== null) clearTimeout(actionTimerRef.current);
+    actionTimerRef.current = null;
+    rootRef.current?.removeAttribute('data-act');
   }, []);
 
-  const jump = useCallback(() => {
-    if (prefersReducedMotion() || !wrapRef.current) return;
-    wrapRef.current.classList.remove('jump');
-    void wrapRef.current.offsetWidth;
-    wrapRef.current.classList.add('jump');
-  }, []);
+  const play = useCallback((action: MascotAction) => {
+    const root = rootRef.current;
+    if (!root || document.hidden || prefersReducedMotion()) return;
+    const repeating = root.dataset.act === action;
+    stop();
+    if (repeating) void root.offsetWidth;
+    svgRef.current?.style.removeProperty('--px');
+    svgRef.current?.style.removeProperty('--py');
+    root.dataset.act = action;
+    actionTimerRef.current = setTimeout(stop, mascotActionDurations[action]);
+  }, [stop]);
+
+  const wave = useCallback(() => play('wave'), [play]);
+  const jump = useCallback(() => play('jump'), [play]);
 
   const speak = useCallback(
-    (answer: string | ChatReply) => {
+    (answer: string | ChatReply, animateReply = true) => {
       if (!mountedRef.current) return;
       const id = `bot-${++msgCounterRef.current}`;
       const reply = typeof answer === 'string' ? {text: answer} : answer;
       setMessages((prev) => [...prev, {id, role: 'bot', text: reply.text, reply}]);
-      if (prefersReducedMotion()) {
-        applyState('idle');
+      if (!animateReply || prefersReducedMotion()) {
+        applyState(document.activeElement === inputRef.current ? 'listening' : 'idle');
         return id;
       }
       applyState('talking');
@@ -328,6 +340,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
     setIsOpen(true);
     if (teaserTimerRef.current) clearTimeout(teaserTimerRef.current);
     if (teaserHideTimerRef.current) clearTimeout(teaserHideTimerRef.current);
+    teaserHideTimerRef.current = null;
     setShowTeaser(false);
     jump();
 
@@ -359,7 +372,22 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
   const sendMessage = useCallback(
     async (rawText: string, replaceErrorId?: string) => {
       const trimmed = rawText.trim();
-      if (!trimmed || busyRef.current || Date.now() < retryUntil) return;
+      if (!trimmed || busyRef.current) return;
+
+      const action = replaceErrorId ? undefined : requestedMascotAction(trimmed);
+      if (action) {
+        setInputValue('');
+        setShowChips(false);
+        setSendCount(count => count + 1);
+        if (typeTimerRef.current) clearTimeout(typeTimerRef.current);
+        const id = `user-${++msgCounterRef.current}`;
+        setMessages(previous => [...previous, {id, role: 'user', text: trimmed}]);
+        speak(mascotActionReply(action, isEnglish ? 'en' : 'ar', prefersReducedMotion()), false);
+        play(action);
+        return;
+      }
+      if (Date.now() < retryUntil) return;
+      stop();
 
       busyRef.current = true;
       setPendingReply('preparing');
@@ -408,7 +436,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
         }
       }
     },
-    [applyState, formatUserText, getErrorReply, onSend, resolvedErrorText, retryUntil, speak]
+    [applyState, formatUserText, getErrorReply, isEnglish, onSend, play, resolvedErrorText, retryUntil, speak, stop]
   );
 
   useImperativeHandle(
@@ -418,6 +446,8 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
       close,
       wave,
       jump,
+      play,
+      stop,
       setState: applyState,
       setTheme: (nextTheme: MascotThemeMode) => setThemeOverride(nextTheme),
       say: async (text: string) => {
@@ -425,23 +455,28 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
         await speak(text);
       },
     }),
-    [applyState, close, jump, open, speak, wave]
+    [applyState, close, jump, open, play, speak, stop, wave]
   );
 
   // Ambient animations, pointer tracking, Escape handler & teaser lifecycle
   useEffect(() => {
     mountedRef.current = true;
-    const svgEl = svgRef.current;
-    const wrapEl = wrapRef.current;
-
-    const onWaveEnd = (e: AnimationEvent) => {
-      if (e.animationName === 'mc-wave') svgEl?.classList.remove('waving');
+    const root = rootRef.current;
+    const svg = svgRef.current;
+    const launcher = launcherRef.current;
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotion = () => {
+      root?.toggleAttribute('data-motion-paused', document.hidden || motionPreference.matches);
+      if (document.hidden || motionPreference.matches) {
+        stop();
+        svg?.classList.remove('blinking');
+        svg?.style.removeProperty('--px');
+        svg?.style.removeProperty('--py');
+      }
     };
-    const onJumpEnd = (e: AnimationEvent) => {
-      if (e.animationName === 'mc-jump') wrapEl?.classList.remove('jump');
-    };
-    svgEl?.addEventListener('animationend', onWaveEnd);
-    wrapEl?.addEventListener('animationend', onJumpEnd);
+    syncMotion();
+    document.addEventListener('visibilitychange', syncMotion);
+    motionPreference.addEventListener('change', syncMotion);
 
     // Random natural blink loop
     let blinkTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -452,13 +487,14 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
     const scheduleBlink = () => {
       blinkTimeout = setTimeout(() => {
         if (!mountedRef.current) return;
-        if (!document.hidden && !prefersReducedMotion() && svgRef.current) {
+        if (!document.hidden && !prefersReducedMotion() && !root?.dataset.act && svgRef.current) {
           svgRef.current.classList.add('blinking');
           blinkInner1 = setTimeout(() => {
             svgRef.current?.classList.remove('blinking');
           }, 130);
           if (Math.random() < 0.22) {
             blinkInner2 = setTimeout(() => {
+              if (document.hidden || motionPreference.matches || root?.dataset.act) return;
               svgRef.current?.classList.add('blinking');
               blinkInner3 = setTimeout(() => {
                 svgRef.current?.classList.remove('blinking');
@@ -475,11 +511,12 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
     let rafId = 0;
     let lastEvent: PointerEvent | null = null;
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || document.hidden || motionPreference.matches) return;
       lastEvent = e;
-      if (rafId || prefersReducedMotion()) return;
+      if (rafId) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = 0;
-        if (stateRef.current !== 'idle' || !lastEvent || !svgRef.current) return;
+        if (stateRef.current !== 'idle' || root?.dataset.act || document.hidden || motionPreference.matches || !lastEvent || !svgRef.current) return;
         const rect = svgRef.current.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return;
         const dx = lastEvent.clientX - (rect.left + rect.width * 0.5);
@@ -492,21 +529,29 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
     };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-    // Periodic idle wave while closed
-    const waveInterval = setInterval(() => {
-      if (!document.hidden && !isOpenRef.current && stateRef.current === 'idle') {
-        wave();
-      }
-    }, 9000);
+    let idleTimer: ReturnType<typeof setTimeout>;
+    let lastAction: MascotAction = 'wave2';
+    const scheduleIdleAction = () => {
+      idleTimer = setTimeout(() => {
+        if (!document.hidden && !motionPreference.matches && !isOpenRef.current && stateRef.current === 'idle'
+          && !root?.dataset.act && !launcher?.matches(':hover, :focus-visible') && teaserHideTimerRef.current === null) {
+          const choices = idleActions.filter(action => action !== lastAction);
+          lastAction = choices[Math.floor(Math.random() * choices.length)] ?? 'wave';
+          play(lastAction);
+        }
+        scheduleIdleAction();
+      }, 6500 + Math.random() * 3500);
+    };
+    scheduleIdleAction();
 
     // Teaser bubble after 3.5s (only if never opened and reduced-motion is off)
     if (!prefersReducedMotion()) {
       teaserTimerRef.current = setTimeout(() => {
-        if (!mountedRef.current || isOpenRef.current || greetedRef.current) return;
+        if (!mountedRef.current || isOpenRef.current || greetedRef.current || document.hidden || motionPreference.matches) return;
         setShowTeaser(true);
-        wave();
-        jump();
+        play('wave2');
         teaserHideTimerRef.current = setTimeout(() => {
+          teaserHideTimerRef.current = null;
           if (mountedRef.current) setShowTeaser(false);
         }, 7000);
       }, 3500);
@@ -524,15 +569,16 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
     return () => {
       mountedRef.current = false;
       requestRef.current?.abort();
-      svgEl?.removeEventListener('animationend', onWaveEnd);
-      wrapEl?.removeEventListener('animationend', onJumpEnd);
+      document.removeEventListener('visibilitychange', syncMotion);
+      motionPreference.removeEventListener('change', syncMotion);
+      stop();
       if (blinkTimeout) clearTimeout(blinkTimeout);
       if (blinkInner1) clearTimeout(blinkInner1);
       if (blinkInner2) clearTimeout(blinkInner2);
       if (blinkInner3) clearTimeout(blinkInner3);
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', onPointerMove);
-      clearInterval(waveInterval);
+      clearTimeout(idleTimer);
       window.removeEventListener('keydown', onKeyDown);
       if (teaserTimerRef.current) clearTimeout(teaserTimerRef.current);
       if (teaserHideTimerRef.current) clearTimeout(teaserHideTimerRef.current);
@@ -540,7 +586,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
       if (happyTimerRef.current) clearTimeout(happyTimerRef.current);
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
     };
-  }, [close, jump, wave]);
+  }, [close, play, stop]);
 
   const handleInputChange = (nextVal: string) => {
     setInputValue(nextVal);
@@ -652,7 +698,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
                 key={chip}
                 type="button"
                 className="mc-chip"
-                disabled={busy || coolingDown}
+                disabled={busy || (coolingDown && !requestedMascotAction(chip))}
                 onClick={() => void sendMessage(chip)}
               >
                 {chip}
@@ -712,7 +758,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
           <button
             className="mc-send"
             type="submit"
-            aria-disabled={busy || coolingDown || !inputValue.trim()}
+            aria-disabled={busy || !inputValue.trim() || (coolingDown && !requestedMascotAction(inputValue))}
             aria-busy={busy}
             aria-label={copy.sendLabel}
             title={copy.sendLabel}
@@ -739,7 +785,8 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
         title={isOpen ? copy.closeChatLabel : copy.openChatLabel}
         aria-expanded={isOpen}
         aria-controls={panelId}
-        onPointerEnter={() => {
+        onPointerEnter={event => {
+          if (event.pointerType === 'touch') return;
           if (!isOpenRef.current) wave();
         }}
         onClick={() => {
@@ -747,7 +794,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
           else void open();
         }}
       >
-        <div ref={wrapRef} className="mc-wrap">
+        <div className="mc-wrap">
           <div className="mc-tilt">
             <MascotSvg svgRef={svgRef} />
           </div>

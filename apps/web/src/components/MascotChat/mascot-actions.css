@@ -1,0 +1,146 @@
+.mc .arm-free,
+.mc .fx-music { opacity: 0; }
+
+.mc .mascot .arm-free { transform-box: view-box; transform-origin: 0 0; }
+
+.mc .arm-rot { transform-origin: 2% 92%; }
+.mc .mc-note { transform-origin: center; }
+
+.mc:is([data-act='wave2'], [data-act='walk'], [data-act='dance'], [data-act='cheer'], [data-act='stretch'], [data-act='shrug']) .mc-launcher .arm-free { opacity: 1; }
+.mc:is([data-act='wave2'], [data-act='walk'], [data-act='dance'], [data-act='cheer'], [data-act='stretch'], [data-act='shrug']) .mc-launcher .hand-l { opacity: 0; }
+.mc:is([data-act='wave2'], [data-act='walk'], [data-act='dance'], [data-act='cheer'], [data-act='stretch'], [data-act='shrug']) .mc-launcher .mc-tilt {
+  transform: translateX(calc(var(--lx) * 20px));
+}
+
+.mc[data-act='wave'] .mc-launcher .hand-r { animation: mc-wave 1.5s ease-in-out; }
+.mc[data-act='blink'] .mc-launcher .eye { animation: mc-action-blink 420ms ease-in-out; }
+.mc[data-act='jump'] .mc-wrap { animation: mc-jump 850ms cubic-bezier(.3, .6, .4, 1); }
+
+.mc[data-act='wave2'] .mc-wrap { animation: mc-action-hop 650ms ease-in-out 4; }
+.mc[data-act='wave2'] .mc-launcher :is(.hand-r, .arm-rot) { animation: mc-wave 650ms ease-in-out 4; }
+
+.mc[data-act='walk'] .mc-launcher {
+  --walk-distance: min(145px, 31vw);
+  animation: mc-action-stroll 4.2s ease-in-out;
+}
+.mc[data-act='walk'] .mc-wrap { animation: mc-action-hop 420ms ease-in-out 10; }
+.mc[data-act='walk'] .mc-launcher .foot-r { animation: mc-action-step 420ms ease-in-out 10; }
+.mc[data-act='walk'] .mc-launcher .foot-l { animation: mc-action-step 420ms ease-in-out -210ms 10; }
+.mc[data-act='walk'] .mc-launcher .hand-r { animation: mc-action-swing 420ms ease-in-out 10; }
+.mc[data-act='walk'] .mc-launcher .arm-rot { animation: mc-action-swing 420ms ease-in-out -210ms 10; }
+
+.mc[data-act='cheer'] .mc-wrap { animation: mc-action-hop 800ms ease-in-out 3; }
+.mc[data-act='cheer'] .mc-launcher :is(.hand-r, .arm-rot) { animation: mc-action-cheer 800ms ease-in-out 3; }
+.mc[data-act='cheer'] .mc-launcher .fx-spark { opacity: 1; }
+.mc[data-act='cheer'] .mc-launcher .st { animation: mc-spark 1.2s ease-out 2; }
+
+.mc[data-act='dance'] .mc-wrap { animation: mc-action-groove 1s ease-in-out 5; }
+.mc[data-act='dance'] .mc-launcher .hand-r { animation: mc-action-disco 1s ease-in-out 5; }
+.mc[data-act='dance'] .mc-launcher .arm-rot { animation: mc-action-disco 1s ease-in-out -500ms 5; }
+.mc[data-act='dance'] .mc-launcher .foot-r { animation: mc-action-step 1s ease-in-out 5; }
+.mc[data-act='dance'] .mc-launcher .foot-l { animation: mc-action-step 1s ease-in-out -500ms 5; }
+.mc[data-act='dance'] .mc-launcher .fx-music { opacity: 1; }
+.mc[data-act='dance'] .mc-launcher .mc-note { animation: mc-action-note 1.6s ease-out 3 both; }
+.mc[data-act='dance'] .mc-launcher .mc-note-second { animation-delay: 800ms; }
+
+.mc[data-act='stretch'] .mc-launcher :is(.hand-r, .arm-rot) { animation: mc-action-stretch-arm 3.2s ease-in-out; }
+.mc[data-act='stretch'] .mc-launcher .torso { animation: mc-action-stretch 3.2s ease-in-out; }
+.mc[data-act='stretch'] .mc-launcher .eye { animation: mc-action-close-eyes 3.2s ease-in-out; }
+.mc[data-act='stretch'] .mc-launcher .mouth { animation: mc-action-yawn 3.2s ease-in-out; }
+
+.mc[data-act='shrug'] .mc-launcher :is(.hand-r, .arm-rot) { animation: mc-action-shrug 2.4s ease-in-out; }
+.mc[data-act='shrug'] .mc-launcher .mascot { --by: -8px; --brl: -8deg; --brr: 10deg; }
+.mc[data-act='shrug'] .mc-launcher .mouth { transform: scale(.85, .55); }
+
+.mc[data-act='peek'] .mc-wrap { animation: mc-action-peek 4.2s ease-in-out; }
+.mc:is([data-act='peek'], [data-act='look']) .mc-launcher .pupil { animation: mc-action-look-around 1.7s ease-in-out; }
+.mc[data-act='peek'] .mc-launcher .pupil { animation-delay: 850ms; }
+
+.mc[data-motion-paused] .mc-launcher *,
+.mc[data-motion-paused] .mc-launcher { animation-play-state: paused; }
+
+@keyframes mc-action-blink {
+  0%, 38%, 67%, 100% { transform: scaleY(1); }
+  20%, 53% { transform: scaleY(.08); }
+}
+
+@keyframes mc-action-hop {
+  0%, 100% { transform: none; }
+  42% { transform: translateY(-10px) scale(.98, 1.04); }
+  78% { transform: scale(1.03, .97); }
+}
+
+@keyframes mc-action-stroll {
+  0%, 100% { transform: translateX(0); }
+  42%, 58% { transform: translateX(calc(var(--lx) * var(--walk-distance))); }
+}
+
+@keyframes mc-action-step {
+  0%, 50%, 100% { transform: none; }
+  25% { transform: translateY(-26px) rotate(calc(var(--lx) * 9deg)); }
+}
+
+@keyframes mc-action-swing {
+  0%, 100% { transform: rotate(72deg); }
+  50% { transform: rotate(105deg); }
+}
+
+@keyframes mc-action-cheer {
+  0%, 100% { transform: rotate(28deg); }
+  45% { transform: rotate(-19deg); }
+}
+
+@keyframes mc-action-groove {
+  0%, 100% { transform: rotate(-5deg); }
+  25%, 75% { transform: translateY(-6px); }
+  50% { transform: rotate(5deg); }
+}
+
+@keyframes mc-action-disco {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(70deg); }
+}
+
+@keyframes mc-action-note {
+  0% { opacity: 0; transform: translateY(20px) scale(.4); }
+  27% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-60px) scale(1.15) rotate(12deg); }
+}
+
+@keyframes mc-action-stretch-arm {
+  0%, 100% { transform: rotate(65deg); }
+  35%, 65% { transform: rotate(-18deg); }
+}
+
+@keyframes mc-action-stretch {
+  0%, 100% { transform: none; }
+  35%, 65% { transform: scale(.97, 1.06); }
+}
+
+@keyframes mc-action-close-eyes {
+  0%, 18%, 82%, 100% { transform: none; }
+  35%, 65% { transform: scaleY(.14); }
+}
+
+@keyframes mc-action-yawn {
+  0%, 100% { transform: none; }
+  35%, 65% { transform: scale(.85, 1.8); }
+}
+
+@keyframes mc-action-shrug {
+  0%, 100% { transform: rotate(62deg); }
+  25%, 65% { transform: rotate(38deg); }
+  45% { transform: rotate(49deg); }
+}
+
+@keyframes mc-action-peek {
+  0%, 100% { transform: none; }
+  20%, 70% { transform: translateY(58%); }
+  87% { transform: translateY(-15px); }
+}
+
+@keyframes mc-action-look-around {
+  0%, 100% { transform: none; }
+  25%, 40% { transform: translate(-9px, -3px); }
+  65%, 80% { transform: translate(9px, -3px); }
+}

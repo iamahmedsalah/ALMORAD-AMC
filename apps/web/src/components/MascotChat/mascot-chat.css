@@ -75,10 +75,6 @@ html body .mc .mc-launcher {
   transform-origin: 50% 100%;
 }
 
-.mc-wrap.jump {
-  animation: mc-jump 0.85s cubic-bezier(0.3, 0.6, 0.4, 1);
-}
-
 .mc .mascot {
   width: 100%;
   height: auto;
@@ -130,10 +126,6 @@ html body .mc .mc-launcher {
 
 .mc .mascot .hand-r {
   transform-origin: 2% 92%;
-}
-
-.mc .mascot.waving .hand-r {
-  animation: mc-wave 1.5s ease-in-out;
 }
 
 .mc .mascot .face-in {

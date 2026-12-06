@@ -2,6 +2,99 @@ import {expect, test} from '@playwright/test';
 
 test.describe.configure({timeout: 90_000});
 
+test('Bob blinks, follows the pointer, and greets visitors in the corner', async ({page}) => {
+  await page.setViewportSize({width: 1280, height: 800});
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await page.addInitScript(() => {
+    Math.random = () => .05;
+    const observeBlink = new MutationObserver(entries => {
+      const blinked = entries.some(({target}) => target instanceof SVGSVGElement
+        && target.matches('.mc-launcher .mascot.blinking'));
+      if (blinked) {
+        document.documentElement.dataset.bobBlinked = 'true';
+        observeBlink.disconnect();
+      }
+    });
+    observeBlink.observe(document, {subtree: true, attributes: true, attributeFilter: ['class']});
+  });
+  await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled: true}}));
+  await page.goto('/en/faq', {waitUntil: 'domcontentloaded'});
+  const root = page.locator('.mc');
+  const launcher = page.getByRole('button', {name: 'Chat with Bob'});
+  const mascot = launcher.locator('.mascot');
+  await expect(launcher).toBeVisible();
+  await page.mouse.move(600, 320);
+  await expect.poll(() => mascot.evaluate(element => element.style.getPropertyValue('--px'))).toMatch(/^-/);
+  await expect(page.locator('html')).toHaveAttribute('data-bob-blinked', 'true');
+  await expect(root).toHaveAttribute('data-act', 'wave2');
+  await expect(mascot.locator('.arm-free')).toHaveCSS('opacity', '1');
+  await launcher.focus();
+  await launcher.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('textbox')).toBeFocused();
+});
+
+for (const locale of ['ar', 'en'] as const) {
+  test(`Bob performs local chat gestures in ${locale}`, async ({page}) => {
+    const ar = locale === 'ar';
+    await page.setViewportSize(ar ? {width: 360, height: 800} : {width: 834, height: 980});
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    await page.addInitScript(theme => localStorage.setItem('theme', theme), ar ? 'dark' : 'light');
+    await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled: true}}));
+    let replies = 0;
+    await page.route('**/api/chatbot/reply', route => {
+      replies++;
+      expect(route.request().postDataJSON().history).toEqual([]);
+      return route.fulfill({json: {text: 'Public branding information'}});
+    });
+    await page.goto(`/${locale}/faq`, {waitUntil: 'domcontentloaded'});
+    await page.getByRole('button', {name: ar ? 'تحدث مع بوب' : 'Chat with Bob'}).click();
+    const dialog = page.getByRole('dialog');
+    const input = dialog.getByRole('textbox');
+    const root = page.locator('.mc');
+    const launcher = root.locator('.mc-launcher');
+    const ask = async (message: string) => {
+      await input.fill(message);
+      await input.press('Enter');
+    };
+
+    await dialog.getByRole('button', {name: ar ? 'وريني حركة' : 'Show me a move'}).click();
+    await expect(root).toHaveAttribute('data-act', 'dance');
+    await expect(launcher.locator('.mc-wrap')).toHaveCSS('animation-name', 'mc-action-groove');
+    await expect(launcher.locator('.mc-tilt')).toHaveCSS('transform', `matrix(1, 0, 0, 1, ${ar ? 20 : -20}, 0)`);
+    const danceReply = dialog.getByText(ar ? 'دي رقصة بوب!' : 'Here’s Bob’s dance!');
+    await expect(danceReply).toBeVisible();
+    await expect(danceReply.locator('..')).toHaveCSS('opacity', '1');
+    await test.info().attach('bob-dance', {body: await page.screenshot(), contentType: 'image/png'});
+
+    const panel = await dialog.boundingBox();
+    await ask(ar ? 'خد لفة' : 'Could you take a walk?');
+    await expect(root).toHaveAttribute('data-act', 'walk');
+    await expect(launcher).toHaveCSS('animation-name', 'mc-action-stroll');
+    await expect.poll(async () => {
+      const bounds = await launcher.boundingBox();
+      return ar ? bounds!.x > 45 : bounds!.x + bounds!.width < 790;
+    }).toBe(true);
+    expect(await dialog.boundingBox()).toEqual(panel);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(root).not.toHaveAttribute('data-act', 'walk', {timeout: 5000});
+
+    await ask(ar ? 'لوّح بالإيدين الاتنين' : 'Wave with both hands');
+    await expect(root).toHaveAttribute('data-act', 'wave2');
+    await expect(launcher.locator('.arm-free')).toHaveCSS('opacity', '1');
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await expect(root).not.toHaveAttribute('data-act', 'wave2');
+    await ask(ar ? 'نط شوية' : 'Hop up, please');
+    await expect(dialog.getByText(ar ? /حسب إعداد تقليل الحركة/ : /reduced motion enabled/)).toBeVisible();
+    await expect(launcher.locator('.mc-wrap')).toHaveCSS('animation-name', 'none');
+    expect(replies).toBe(0);
+
+    await ask(ar ? 'اشرحلي خدمات الهوية' : 'How does branding work?');
+    await expect(dialog.getByText('Public branding information')).toBeVisible();
+    expect(replies).toBe(1);
+  });
+}
+
 test('Arabic Bob accepts Enter and renders service media, sources and the workflow', async ({page}) => {
   await page.setViewportSize({width: 390, height: 844});
   await page.emulateMedia({reducedMotion: 'reduce'});

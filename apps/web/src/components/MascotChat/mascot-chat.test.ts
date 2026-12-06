@@ -9,11 +9,30 @@ import sitemap from '../../app/sitemap';
 import { MascotChat } from './MascotChat';
 import { ChatAttachments } from './ChatAttachments';
 import { PublicMascotChat } from './PublicMascotChat';
+import {requestedMascotAction} from './mascot-actions';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..');
 
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+it.each([
+  ['يا بوب، ارمش!', 'blink'], ['Blink your eyes', 'blink'],
+  ['ممكن تلوّحلي؟', 'wave'], ['Could you please wave at me, Bob?', 'wave'],
+  ['لوّح بالإيدين الاتنين', 'wave2'], ['Wave with both hands', 'wave2'],
+  ['بوب، نط شوية', 'jump'], ['Hop up, please!', 'jump'],
+  ['ارقص يا بوب', 'dance'], ['ممكن ترقص؟', 'dance'], ['Show me a move', 'dance'],
+  ['خد لفة', 'walk'], ['Bob, take a walk', 'walk'],
+  ['احتفل معايا', 'cheer'], ['Celebrate with me', 'cheer'],
+  ['اتمطّى', 'stretch'], ['Can you stretch your arms?', 'stretch'],
+  ['هز كتافك', 'shrug'], ['Shrug your shoulders', 'shrug'],
+  ['استخبى واطلع', 'peek'], ['Play peekaboo', 'peek'],
+  ['بص يمين وشمال', 'look'], ['Look around', 'look'],
+  ['Can you look at my booking?', undefined], ['ممكن احجز معاد؟', undefined],
+  ['Can you dance at corporate events?', undefined], ['إيه خدمات تنظيم حفلات الرقص؟', undefined],
+])('interprets %s as %s', (message, action) => {
+  expect(requestedMascotAction(message)).toBe(action);
 });
 
 describe('MascotChat ("بوب" / "Bob") and light-mode eyebrow theming', () => {

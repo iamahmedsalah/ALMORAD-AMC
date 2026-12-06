@@ -121,7 +121,7 @@ function BobChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void})
       greeting={ar ? 'أهلًا، أنا بوب! اسألني عن خدمات المراد أو خطوات الشغل، أو افتح صفحة الحجز.' : 'Hi, I’m Bob! Ask about ALMORAD’s services, how they work, or how to book a meeting.'}
       teaser={ar ? 'أهلًا، أنا بوب! محتاج مساعدة؟' : 'Hi, I’m Bob! Need help?'}
       placeholder={ar ? 'اكتب رسالتك لبوب…' : 'Message Bob…'}
-      chips={ar ? ['خدمات المراد AMC', 'حجز اجتماع', 'حالة حجزي', 'تواصل معنا'] : ['Our 11 services', 'Book a meeting', 'My booking status', 'Contact & office']}
+      chips={ar ? ['خدمات المراد AMC', 'حجز اجتماع', 'حالة حجزي', 'تواصل معنا', 'وريني حركة'] : ['Our 11 services', 'Book a meeting', 'My booking status', 'Contact & office', 'Show me a move']}
       labels={{
         statusOnline: ar ? 'مساعد المراد AMC' : 'ALMORAD AMC assistant',
         statusThinking: ar ? 'بوب بيحضّر الرد…' : 'Bob is preparing a reply…',

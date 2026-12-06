@@ -1,3 +1,10 @@
+# Bob mascot actions — 06 December 2026
+
+- The corner launcher blinks, follows the mouse while idle, greets visitors with a two-handed wave, and varies its idle gestures. The original Bob paths are reused for both arms. The animation keeps walking near the corner, clears on visibility or reduced-motion changes, and leaves the chat panel in place.
+- Direct Arabic and English movement requests now play any of eleven supported actions locally. The chat acknowledges each request and follows the system reduced-motion setting. Gesture turns use no chatbot API quota and stay out of the conversation sent to Gemini. A new suggestion in both languages lets visitors try a gesture.
+- `pnpm test` passed 364 tests across 52 suites. The final focused mascot suite passed 31 tests, and web TypeScript and focused ESLint passed. Five Chromium component scenarios verified idle motion, keyboard opening, Arabic and English commands, reduced-motion changes, and booking-status regressions at mobile, tablet and desktop widths. The dark Arabic and light English dance screenshots were reviewed. The Git-ignored Graphify code index was refreshed locally.
+- The final production web build generated 77 pages and emitted the existing local `metadataBase` warning. All five focused Chromium scenarios also passed on the built Arabic and English FAQ pages with synthetic chatbot and booking responses. The optimized CSS retained the launcher’s inward offset during two-arm gestures.
+
 # Bob private booking status — 04 December 2026
 
 - Bob answers personal booking questions in Arabic and English from the private booking link available in the current tab. The existing booking endpoint verifies access before Bob displays the booking’s status, service, date, time, and meeting format. Missing and expired access lead to the existing appointment recovery page. Booking questions, private links and summaries stay out of Gemini conversation history.
