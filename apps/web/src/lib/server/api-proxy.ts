@@ -10,7 +10,8 @@ const allowed:Record<string,string>={'auth/forgot-password':'POST','auth/reset-p
 
 export async function forward(request:NextRequest,endpoint:string,namespace:'staff'|'booking'|'contact'|'chatbot'){
  const routes=namespace==='staff'?allowed:namespace==='contact'?contactAllowed:namespace==='chatbot'?chatbotAllowed:publicAllowed;
- const bodyLimit=namespace==='chatbot'?CHAT_BODY_LIMIT:namespace==='staff'&&endpoint.startsWith('auth/google')?8192:namespace==='contact'?16384:namespace==='staff'&&endpoint==='booking-settings'?16384:4096;
+ const largeBody=namespace==='contact'||(namespace==='booking'&&endpoint==='create')||(namespace==='staff'&&endpoint==='booking-settings');
+ const bodyLimit=namespace==='chatbot'?CHAT_BODY_LIMIT:largeBody?16384:namespace==='staff'&&endpoint.startsWith('auth/google')?8192:4096;
  const unavailable=()=>NextResponse.json({message:namespace==='chatbot'?'Chatbot service unavailable':namespace==='staff'?'Staff service unavailable':namespace==='contact'?'Contact service unavailable':'Booking service unavailable'},{status:503,headers});
  const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow'};
  if(!routes[endpoint]?.split(',').includes(request.method))return NextResponse.json({message:'Not found'},{status:404,headers});

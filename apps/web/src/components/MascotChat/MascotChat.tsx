@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
   type FormEvent,
+  type ReactNode,
 } from 'react';
 import { MascotSvg } from './MascotSvg';
 import {ChatAttachments} from './ChatAttachments';
@@ -22,7 +23,8 @@ import './mascot-actions.css';
 export type MascotState = 'idle' | 'listening' | 'typing' | 'thinking' | 'talking' | 'happy';
 export type MascotThemeMode = 'auto' | 'light' | 'dark';
 export type MascotVariant = 'cream' | 'navy';
-type MascotReply = ChatReply & {excludeFromHistory?: boolean};
+type MascotReply = ChatReply & {excludeFromHistory?: boolean; content?: ReactNode};
+type LocalReply = MascotReply & {onStart?: () => void};
 
 export interface MascotChatLabels {
   dialogLabel?: string;
@@ -49,6 +51,8 @@ export interface MascotChatProps {
   variants?: { light: MascotVariant; dark: MascotVariant };
   errorText?: string;
   formatUserText?: (text: string) => string;
+  getLocalReply?: (text: string) => LocalReply | undefined;
+  composerPaused?: boolean;
   getErrorReply?: (error: unknown) => ChatReply & {retryAfterSeconds?: number};
   labels?: MascotChatLabels;
   onSend: (text: string, history: ChatHistoryItem[], signal: AbortSignal) => Promise<string | MascotReply>;
@@ -70,7 +74,7 @@ interface ChatMessage {
   id: string;
   role: 'bot' | 'user';
   text: string;
-  reply?: ChatReply;
+  reply?: MascotReply;
 }
 
 const DEFAULT_VARIANTS: { light: MascotVariant; dark: MascotVariant } = {
@@ -156,6 +160,8 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
     variants = DEFAULT_VARIANTS,
     errorText,
     formatUserText,
+    getLocalReply,
+    composerPaused = false,
     getErrorReply,
     labels,
     onSend,
@@ -312,7 +318,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
   const jump = useCallback(() => play('jump'), [play]);
 
   const speak = useCallback(
-    (answer: string | ChatReply, animateReply = true) => {
+    (answer: string | MascotReply, animateReply = true) => {
       if (!mountedRef.current) return;
       const id = `bot-${++msgCounterRef.current}`;
       const reply = typeof answer === 'string' ? {text: answer} : answer;
@@ -346,7 +352,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
 
     focusTimerRef.current = setTimeout(() => {
       if (mountedRef.current && isOpenRef.current) {
-        inputRef.current?.focus({ preventScroll: true });
+        (inputRef.current ?? logRef.current)?.focus({ preventScroll: true });
       }
     }, prefersReducedMotion() ? 0 : 260);
 
@@ -372,7 +378,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
   const sendMessage = useCallback(
     async (rawText: string, replaceErrorId?: string) => {
       const trimmed = rawText.trim();
-      if (!trimmed || busyRef.current) return;
+      if (!trimmed || busyRef.current || composerPaused) return;
 
       const action = replaceErrorId ? undefined : requestedMascotAction(trimmed);
       if (action) {
@@ -384,6 +390,20 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
         setMessages(previous => [...previous, {id, role: 'user', text: trimmed}]);
         speak(mascotActionReply(action, isEnglish ? 'en' : 'ar', prefersReducedMotion()), false);
         play(action);
+        return;
+      }
+      const localReply = !replaceErrorId && getLocalReply?.(trimmed);
+      if (localReply) {
+        const {onStart, ...reply} = localReply;
+        stop();
+        if (typeTimerRef.current) clearTimeout(typeTimerRef.current);
+        setInputValue('');
+        setShowChips(false);
+        setSendCount(count => count + 1);
+        const id = `user-${++msgCounterRef.current}`;
+        setMessages(previous => [...previous, {id, role: 'user', text: formatUserText?.(trimmed) ?? trimmed}]);
+        onStart?.();
+        speak(reply, false);
         return;
       }
       if (Date.now() < retryUntil) return;
@@ -436,7 +456,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
         }
       }
     },
-    [applyState, formatUserText, getErrorReply, isEnglish, onSend, play, resolvedErrorText, retryUntil, speak, stop]
+    [applyState, composerPaused, formatUserText, getErrorReply, getLocalReply, isEnglish, onSend, play, resolvedErrorText, retryUntil, speak, stop]
   );
 
   useImperativeHandle(
@@ -559,7 +579,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
 
     // Escape closes chat and restores focus
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpenRef.current) {
+      if (e.key === 'Escape' && !e.defaultPrevented && isOpenRef.current && !(e.target instanceof Element && e.target.closest('dialog[open], [role="listbox"]'))) {
         e.stopPropagation();
         close();
       }
@@ -674,11 +694,12 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
 
         <div ref={logRef} className="mc-log" role="log" aria-live="polite" aria-label={isEnglish ? 'Messages' : 'الرسائل'} tabIndex={0}>
           {messages.map((msg) => (
-            <div key={msg.id} className={`mc-msg ${msg.role}`}>
-              <div className="mc-message-text" dir="auto">{msg.text}</div>
+            <div key={msg.id} className={`mc-msg ${msg.role}`} data-content={msg.reply?.content ? '' : undefined}>
+              {msg.text && <div className="mc-message-text" dir="auto">{msg.text}</div>}
               {msg.reply && <ChatAttachments reply={msg.reply} ar={!isEnglish}/>}
+              {msg.reply?.content}
               {failedTurn?.messageId === msg.id && (
-                <button className="mc-retry" type="button" disabled={busy || coolingDown}
+                <button className="mc-retry" type="button" disabled={busy || coolingDown || composerPaused}
                   onClick={() => {
                     inputRef.current?.focus({preventScroll: true});
                     void sendMessage(failedTurn.text, failedTurn.messageId);
@@ -698,7 +719,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
                 key={chip}
                 type="button"
                 className="mc-chip"
-                disabled={busy || (coolingDown && !requestedMascotAction(chip))}
+                disabled={busy || composerPaused || (coolingDown && !requestedMascotAction(chip) && !getLocalReply?.(chip))}
                 onClick={() => void sendMessage(chip)}
               >
                 {chip}
@@ -728,7 +749,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
           )}
         </div>
 
-        <form className="mc-form" autoComplete="off" onSubmit={handleFormSubmit}>
+        {!composerPaused && <form className="mc-form" autoComplete="off" onSubmit={handleFormSubmit}>
           <input
             ref={inputRef}
             className="mc-input"
@@ -758,14 +779,14 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
           <button
             className="mc-send"
             type="submit"
-            aria-disabled={busy || !inputValue.trim() || (coolingDown && !requestedMascotAction(inputValue))}
+            aria-disabled={busy || !inputValue.trim() || (coolingDown && !requestedMascotAction(inputValue) && !getLocalReply?.(inputValue))}
             aria-busy={busy}
             aria-label={copy.sendLabel}
             title={copy.sendLabel}
           >
             <span key={sendCount} className={sendCount ? 'mc-send-flight' : undefined}><SolarIcon name="plain-linear"/></span>
           </button>
-        </form>
+        </form>}
       </section>
 
       <div

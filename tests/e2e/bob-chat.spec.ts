@@ -105,7 +105,7 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
   await page.route('**/api/chatbot/reply', async route => {
     const input = route.request().postDataJSON();
     expect(input.locale).toBe('ar');
-    if (input.message.includes('تحجزلي')) {
+    if (input.message === 'إزاي أستخدم صفحة الحجز؟') {
       expect(input.history).toEqual([]);
       return route.fulfill({json: {
         text: 'افتح صفحة الحجز واختار الخدمة.',
@@ -113,7 +113,7 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
       }});
     }
     expect(input.history).toHaveLength(2);
-    expect(input.history[0].content).toContain('تحجزلي');
+    expect(input.history[0].content).toBe('إزاي أستخدم صفحة الحجز؟');
     await pendingWorkflow;
     return route.fulfill({json: {
       text: 'دي خطوات عمل الهوية البصرية.',
@@ -132,7 +132,7 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
   const input = dialog.getByRole('textbox', {name: 'اكتب رسالتك'});
   await expect(input).toBeFocused();
   await expect(input).toHaveCSS('direction', 'rtl');
-  await input.fill('طب ممكن تحجزلي معاد ولا صعب');
+  await input.fill('إزاي أستخدم صفحة الحجز؟');
   await input.press('Enter');
   const booking = dialog.getByRole('link', {name: /افتح صفحة الحجز/});
   await expect(booking).toHaveAttribute('href', '/ar/booking');
@@ -200,6 +200,7 @@ test('Bob tracks published state on an open English page', async ({page}) => {
 
 for (const locale of ['ar', 'en'] as const) {
   test(`Bob verifies appointment access and keeps booking details private in ${locale}`, async ({page}) => {
+    test.skip(process.env.NEXT_PUBLIC_BOB_IN_CHAT_BOOKING === 'true', 'Verifies the original lookup when inline booking is disabled');
     const ar = locale === 'ar';
     await page.setViewportSize(ar ? {width: 360, height: 800} : {width: 834, height: 980});
     await page.emulateMedia({reducedMotion: ar ? 'reduce' : 'no-preference'});

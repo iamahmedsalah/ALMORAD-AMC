@@ -32,6 +32,16 @@ describe('public API proxy failure boundary',()=>{
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue(Response.json({message:'Slot unavailable'},{status:409})));
   const response=await forward(request('booking/create','{}'),'create','booking');expect(response.status).toBe(409);expect(await response.json()).toEqual({message:'Slot unavailable'});
  });
+ it('forwards booking details at the existing schema limits in UTF-8 and still caps the request',async()=>{
+  const fetch=vi.fn().mockResolvedValue(Response.json({booking:{status:'CONFIRMED'}},{status:201}));
+  vi.stubGlobal('fetch',fetch);
+  const body=JSON.stringify({clientName:'م'.repeat(120),clientTitle:'م'.repeat(120),company:'م'.repeat(120),notes:'界'.repeat(1500)});
+  expect(Buffer.byteLength(body)).toBeGreaterThan(4096);
+  expect((await forward(request('booking/create',body),'create','booking')).status).toBe(201);
+  expect(fetch.mock.calls[0]?.[1].body).toBe(body);
+  expect((await forward(request('booking/create',JSON.stringify('م'.repeat(9000))),'create','booking')).status).toBe(413);
+  expect(fetch).toHaveBeenCalledTimes(1);
+ });
  it('returns an unavailable response when the backend cannot be reached',async()=>{
   vi.stubGlobal('fetch',vi.fn().mockRejectedValue(new Error('network unavailable')));
   expect((await forward(request('booking/config'),'config','booking')).status).toBe(503);

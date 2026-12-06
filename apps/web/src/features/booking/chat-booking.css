@@ -1,0 +1,157 @@
+.mc .mc-msg[data-content] {
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.mc-booking {
+  display: grid;
+  gap: .65rem;
+  white-space: normal;
+  text-align: start;
+}
+
+.mc-booking :is(h3, p) { margin: 0; }
+.mc-booking h3 { font-weight: 700; }
+.mc-booking-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; }
+.mc-booking-stage { display: grid; gap: .65rem; animation: mc-booking-enter var(--motion-disclosure, 260ms) var(--ease-enter, ease-out) both; }
+.mc-booking-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-booking-steps li {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-width: 0;
+}
+.mc-booking-steps li:not(:first-child)::before {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 16px;
+  inset-inline-start: calc(-50% + 16px);
+  width: calc(100% - 32px);
+  height: 1px;
+  background: color-mix(in srgb, currentColor 35%, transparent);
+  content: '';
+}
+.mc-booking-step-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid currentColor;
+  border-radius: 100%;
+  background: var(--cream);
+}
+.mc[data-theme='dark'] .mc-booking-step-icon { background: var(--navy); }
+.mc .mc-booking-steps [aria-current='step'] .mc-booking-step-icon {
+  color: var(--ink);
+  background: var(--amber);
+  border-color: var(--amber);
+  animation: mc-booking-step-in var(--motion-disclosure, 260ms) var(--ease-enter, ease-out) both;
+}
+.mc-booking-steps [data-complete]::before { background: currentColor; }
+.mc-booking-fields { display: grid; gap: .55rem; }
+.mc-booking-fields > label:not(.booking-check) { display: grid; gap: .22rem; }
+.mc-booking .booking-select-field { gap: .25rem; }
+.mc-booking .booking-check { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.mc-booking :is(input:not([type='radio']), textarea, .ui-select-trigger) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: .35rem .55rem;
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+.mc-booking .ui-select-trigger { padding-inline: .75rem; }
+.mc-booking .ui-select-trigger[data-state='open'] { border-color: var(--amber); }
+.mc-booking .ui-select-trigger svg { transition-duration: var(--motion-disclosure, 260ms); }
+.mc-booking-select-value { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+.mc-booking-select-value > svg { width: 20px; height: 20px; }
+.mc-booking-select-value > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mc-booking .ui-select-trigger[data-state='open'] .mc-booking-select-value svg { transform: none; }
+.mc-booking textarea { resize: vertical; }
+.mc-booking :is(button:not([role='switch']), .mc-booking-action) {
+  min-height: 44px;
+  min-width: 44px;
+  touch-action: manipulation;
+}
+.mc-booking :is(form > button, .mc-booking-actions button, .mc-booking-action, .mc-booking-icon-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  padding: .25rem .6rem;
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+  color: inherit;
+  background: transparent;
+}
+.mc-booking .mc-booking-icon-button { box-sizing: border-box; width: 44px; height: 44px; padding: 0; }
+.mc-booking :is(form > button, .mc-booking-actions button) > svg { width: 18px; height: 18px; flex: none; }
+.mc-booking :is(form > button, .mc-booking-actions button:last-child) { font-weight: 700; }
+.mc-booking button:disabled { opacity: .6; }
+.mc-booking :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.mc-booking-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.mc-booking .booking-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+.mc-booking .slot { min-height: 44px; }
+.mc-booking .slot-picker { min-width: 0; }
+.mc-booking-status-note { display: flex; align-items: flex-start; gap: .55rem; }
+.mc-booking :is(.mc-booking-status-note, .mc-booking-action) > svg { width: 20px; height: 20px; flex: none; }
+.mc-booking-summary { white-space: pre-line; }
+
+.ui-select-content.mc-booking-menu {
+  width: var(--radix-select-trigger-width);
+  min-width: 0;
+  max-height: min(268px, var(--radix-select-content-available-height));
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--foreground) 20%, transparent);
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+.mc-booking-menu [data-radix-select-viewport] {
+  overscroll-behavior-y: contain;
+  touch-action: pan-y pinch-zoom;
+  scrollbar-width: thin;
+}
+.mc-booking-menu [data-radix-select-viewport]::-webkit-scrollbar { display: initial; width: 6px; }
+.ui-select-content.mc-booking-menu[data-state='open'] {
+  animation: mc-booking-enter var(--motion-disclosure, 260ms) var(--ease-enter, ease-out) both;
+}
+.ui-select-content.mc-booking-menu[data-state='closed'] { animation: none; }
+.mc-booking-menu .ui-select-item { gap: .5rem; padding: .45rem .65rem; text-align: start; }
+.mc-booking-menu .ui-select-item > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.mc-booking-menu .ui-select-item[data-state='checked']:not([data-highlighted]) { background: var(--accent-soft); }
+
+@keyframes mc-booking-enter {
+  from { opacity: .65; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mc-booking-step-in {
+  from { transform: scale(.86); }
+  to { transform: scale(1); }
+}
+
+@media (pointer: coarse) {
+  .mc-booking :is(button:not([role='switch']), .mc-booking-action, .booking-check),
+  .mc-booking-menu .ui-select-item { min-height: 48px; }
+  .mc-booking .mc-booking-icon-button { width: 48px; height: 48px; }
+}
+
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .mc-booking button, .mc-booking-menu .ui-select-item {
+    transition: transform var(--motion-micro, 160ms) var(--ease-enter, ease-out);
+  }
+  .mc-booking button:active:not(:disabled), .mc-booking-menu .ui-select-item:active { transform: scale(.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-select-content.mc-booking-menu { animation: none !important; }
+}

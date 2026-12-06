@@ -16,12 +16,12 @@ export const SelectTrigger = React.forwardRef<React.ComponentRef<typeof SelectPr
 ));
 SelectTrigger.displayName = 'SelectTrigger';
 
-export const SelectContent = React.forwardRef<React.ComponentRef<typeof SelectPrimitive.Content>, React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>>(({ className, children, position = 'popper', ...props }, ref) => (
+export const SelectContent = React.forwardRef<React.ComponentRef<typeof SelectPrimitive.Content>, React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & {scrollIndicators?: boolean}>(({ className, children, position = 'popper', scrollIndicators = true, ...props }, ref) => (
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content ref={ref} className={twMerge(clsx('ui-select-content', className))} position={position} sideOffset={6} collisionPadding={12} {...props}>
-      <SelectPrimitive.ScrollUpButton className="ui-select-scroll" aria-hidden="true">⌃</SelectPrimitive.ScrollUpButton>
+      {scrollIndicators && <SelectPrimitive.ScrollUpButton className="ui-select-scroll" aria-hidden="true">⌃</SelectPrimitive.ScrollUpButton>}
       <SelectPrimitive.Viewport>{children}</SelectPrimitive.Viewport>
-      <SelectPrimitive.ScrollDownButton className="ui-select-scroll" aria-hidden="true">⌄</SelectPrimitive.ScrollDownButton>
+      {scrollIndicators && <SelectPrimitive.ScrollDownButton className="ui-select-scroll" aria-hidden="true">⌄</SelectPrimitive.ScrollDownButton>}
     </SelectPrimitive.Content>
   </SelectPrimitive.Portal>
 ));

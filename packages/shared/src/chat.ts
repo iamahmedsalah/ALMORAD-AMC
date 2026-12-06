@@ -41,7 +41,7 @@ export type ChatDiagram = z.infer<typeof chatDiagram>;
 export type ChatReply = z.infer<typeof chatReplySchema>;
 
 const personalBookingEn = /(?:^| )(?:my (?:booking|appointment|reservation)|(?:booking|appointment) status|(?:when|where) is my meeting|is my meeting (?:confirmed|cancelled|canceled|online|in person))(?: |$)/u;
-const personalBookingAr = /(?:^| )(?:حجزي|موعدي|ميعادي|معادي|اجتماعي|(?:ال)?(?:حجز|موعد|معاد|ميعاد|اجتماع) بتاع(?:ي|تي)|حاله (?:الحجز|الموعد)|فين الحجز|الحجز (?:اتاكد|اتلغي)|(?:عندي|عملت) حجز|اتابع الحجز)(?: |$)/u;
+const personalBookingAr = /(?:^| )(?:حجزي|موعدي|ميعادي|معادي|اجتماعي|(?:ال)?(?:حجز|موعد|معاد|ميعاد|اجتماع) بتاع(?:ي|تي)|حاله (?:الحجز|الموعد)|(?:الاستعلام|استعلام|استعلم) عن (?:ال)?(?:حجز|موعد|معاد|ميعاد)|فين الحجز|الحجز (?:اتاكد|اتلغي)|(?:عندي|عملت) حجز|اتابع الحجز)(?: |$)/u;
 
 export function isPersonalBookingQuestion(message: string) {
   const words = message.toLowerCase().normalize('NFKD').replace(/\p{M}|ـ/gu, '')
