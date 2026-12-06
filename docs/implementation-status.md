@@ -1,3 +1,12 @@
+# Dependabot PR validation — 06 December 2026
+
+- Reviewed all three open Dependabot PRs and reproduced PR #17’s frozen install error on the original head. The current merge includes the repair already on main. Regenerated PR #18’s Solar data from the integrity-checked 1.2.18 package. The regenerated blob matches the CI log and repeated generation returned identical bytes.
+- Prepared a PR #19 patch that keeps TypeScript 5.9, ESLint 9 and the FullCalendar 6 family. It retains the dotenv and Vitest updates and regenerates the lockfile with pnpm 11.11.0. All three local patches passed `git apply --check` against their exact GitHub heads. The GitHub secret scan passed on all three original runs. The PR Gate reflected the upstream validation failures.
+- Current main passed `pnpm install --frozen-lockfile` on pnpm 11.11.0. PR #17 passed actionlint with ShellCheck and all 68 CI helper tests using Git Bash. The production audits for #18 and #19 found zero known vulnerabilities.
+- Each corrected checkout passed the frozen lockfile-only check. PR #19 also completed a full frozen install, Prisma client generation and schema validation. Its workspace ESLint config loaded with TypeScript 5.9.3, the API loaded dotenv 18.0.10, and the installed Vitest CLI reported 5.1.2.
+- PR #19 passed full workspace ESLint and `pnpm test` with 381 tests across 53 suites. Two API suites that were skipped during the initial Windows run passed in isolation with standard timeouts before the successful full rerun.
+- The local patches and GitHub job links are listed in `docs/reports/dependabot-pr-ci-2026-12-06.md`. The remote PRs were reviewed read-only.
+
 # Bob booking in chat — 06 December 2026
 
 - The same rollout flag enables an Arabic and English appointment-status form. Visitors can request a private link using the original booking email or phone. The booking service sends recovery links for matching upcoming appointments to the saved email address and gives the same public response whether it found a match or not. An approved site link or verified same-tab access unlocks the status, service, scheduled time, meeting format, reference and management link. The identity field and access token stay in the booking flow and are excluded from Gemini requests and history.
