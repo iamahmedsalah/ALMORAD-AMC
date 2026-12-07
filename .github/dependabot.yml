@@ -1,51 +1,62 @@
 version: 2
 updates:
-  - package-ecosystem: github-actions
-    directory: /
+  - package-ecosystem: "github-actions"
+    directory: "/"
     schedule:
-      interval: weekly
+      interval: "weekly"
     commit-message:
-      prefix: build(deps)
+      prefix: "build(deps)"
     labels:
-      - dependencies
-      - github_actions
-    assignees: [iamahmedsalah]
+      - "dependencies"
+      - "github_actions"
+    assignees:
+      - "iamahmedsalah"
     groups:
       actions-versions:
         patterns:
-          - '*'
+          - "*"
       actions-security:
-        applies-to: security-updates
+        applies-to: "security-updates"
         patterns:
-          - '*'
-    open-pull-requests-limit: 1
+          - "*"
+    open-pull-requests-limit: 2
 
-  - package-ecosystem: npm
-    directory: /
+  - package-ecosystem: "npm"
+    directories:
+      - "/"
+      - "/apps/web"
     schedule:
-      interval: weekly
+      interval: "weekly"
     cooldown:
       default-days: 3
+      semver-major-days: 7
     commit-message:
-      prefix: build(deps)
+      prefix: "build(deps)"
     labels:
-      - dependencies
-      - pnpm
-    assignees: [iamahmedsalah]
+      - "dependencies"
+      - "pnpm"
+    assignees:
+      - "iamahmedsalah"
+    ignore:
+      - dependency-name: "typescript"
+        versions:
+          - "7.x"
     groups:
       packages-routine:
         patterns:
-          - '*'
+          - "*"
         update-types:
-          - minor
-          - patch
-      packages-major-review:
+          - "minor"
+          - "patch"
+      eslint-and-types-major:
         patterns:
-          - '*'
+          - "*eslint*"
+          - "typescript*"
+          - "@types/*"
         update-types:
-          - major
+          - "major"
       packages-security:
-        applies-to: security-updates
+        applies-to: "security-updates"
         patterns:
-          - '*'
-    open-pull-requests-limit: 2
+          - "*"
+    open-pull-requests-limit: 5
