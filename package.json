@@ -51,19 +51,19 @@
     "seo:indexnow": "node scripts/ci/indexnow-submit.mjs"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.10.0",
-    "@eslint/js": "^9.39.0",
-    "@iconify-json/solar": "1.2.13",
-    "@playwright/test": "^1.56.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@iconify-json/solar": "1.2.18",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
-    "eslint": "^9.39.0",
-    "eslint-config-next": "16.4.5",
+    "eslint": "^10.16.0",
+    "eslint-config-next": "16.5.0",
     "js-yaml": "5.5.0",
     "tsx": "^4.20.0",
-    "turbo": "2.11.10",
-    "typescript": "^5.9.0",
+    "turbo": "2.11.13",
+    "typescript": "^6.0.3",
     "typescript-eslint": "^8.46.0",
-    "vitest": "^4.0.0"
+    "vitest": "^5.1.2"
   },
   "type": "module"
 }

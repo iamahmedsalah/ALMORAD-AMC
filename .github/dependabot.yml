@@ -41,6 +41,10 @@ updates:
       - dependency-name: "typescript"
         versions:
           - "7.x"
+      # @fullcalendar/daygrid, timegrid, list and interaction remain on 6.1.22 (peer: @fullcalendar/core ~6.1.22).
+      - dependency-name: "@fullcalendar/*"
+        versions:
+          - "7.x"
     groups:
       packages-routine:
         patterns:
