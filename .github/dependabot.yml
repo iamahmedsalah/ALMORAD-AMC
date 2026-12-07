@@ -11,6 +11,7 @@ updates:
       - "github_actions"
     assignees:
       - "iamahmedsalah"
+      - "Almorad-amc-sw-team"
     groups:
       actions-versions:
         patterns:
