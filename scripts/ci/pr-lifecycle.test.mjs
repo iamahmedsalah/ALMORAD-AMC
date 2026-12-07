@@ -9,6 +9,7 @@ import {
   encodeGitRefPath,
   formatStatusComment,
   isProtectedBranch,
+  pruneClosedDependabotBranches,
   STATUS_COMMENT_MARKER,
   syncPrStatusComment,
 } from './pr-lifecycle.mjs';
@@ -511,4 +512,76 @@ test('Dependabot keeps an owner assigned and groups security updates separately'
       ), `Missing security update group for ${ecosystem}`);
     }
   }
+});
+
+test('pruneClosedDependabotBranches deletes superseded closed Dependabot branches and keeps open or brand-new branches', async () => {
+  const env = {
+    GITHUB_TOKEN: 'ghs_test_token',
+    GITHUB_REPOSITORY: repository,
+  };
+
+  const deletedUrls = [];
+  const result = await pruneClosedDependabotBranches({
+    env,
+    fetchImpl: async (url, options = {}) => {
+      const target = String(url);
+      const method = options.method || 'GET';
+
+      if (
+        method === 'GET' &&
+        target === `https://api.github.com/repos/${repository}/git/matching-refs/heads/dependabot/`
+      ) {
+        return Response.json([
+          { ref: 'refs/heads/dependabot/npm_and_yarn/apps/web/fullcalendar/core-7.1.5' },
+          { ref: 'refs/heads/dependabot/npm_and_yarn/packages-routine-9ae0d5215e' },
+          { ref: 'refs/heads/dependabot/npm_and_yarn/packages-routine-fb76b7c65d' },
+          { ref: 'refs/heads/dependabot/npm_and_yarn/brand-new-branch' },
+        ]);
+      }
+
+      if (
+        method === 'GET' &&
+        target === `https://api.github.com/repos/${repository}/pulls?state=open&per_page=100`
+      ) {
+        return Response.json([
+          { number: 24, state: 'open', head: { ref: 'dependabot/npm_and_yarn/packages-routine-fb76b7c65d' } },
+        ]);
+      }
+
+      if (
+        method === 'GET' &&
+        target.startsWith(`https://api.github.com/repos/${repository}/pulls?state=all&head=`)
+      ) {
+        if (target.includes('core-7.1.5') || target.includes('9ae0d5215e')) {
+          return Response.json([{ number: 21, state: 'closed' }]);
+        }
+        if (target.includes('brand-new-branch')) {
+          return Response.json([]);
+        }
+      }
+
+      if (method === 'DELETE') {
+        deletedUrls.push(target);
+        if (target.endsWith('9ae0d5215e')) {
+          return new Response(null, { status: 422 });
+        }
+        return new Response(null, { status: 204 });
+      }
+
+      throw new Error(`Unexpected request: ${method} ${target}`);
+    },
+  });
+
+  assert.deepEqual(result.deletedBranches, [
+    'dependabot/npm_and_yarn/apps/web/fullcalendar/core-7.1.5',
+  ]);
+  assert.deepEqual(result.skippedBranches, [
+    { branch: 'dependabot/npm_and_yarn/packages-routine-9ae0d5215e', reason: 'already-deleted' },
+    { branch: 'dependabot/npm_and_yarn/packages-routine-fb76b7c65d', reason: 'open-pr' },
+    { branch: 'dependabot/npm_and_yarn/brand-new-branch', reason: 'no-pr-yet' },
+  ]);
+  assert.deepEqual(deletedUrls, [
+    `https://api.github.com/repos/${repository}/git/refs/heads/dependabot/npm_and_yarn/apps/web/fullcalendar/core-7.1.5`,
+    `https://api.github.com/repos/${repository}/git/refs/heads/dependabot/npm_and_yarn/packages-routine-9ae0d5215e`,
+  ]);
 });

@@ -1,3 +1,9 @@
+# CI js-yaml dependency fix and closed Dependabot branch pruning — 07 December 2026
+
+- Fixed the `ERR_MODULE_NOT_FOUND: Cannot find package 'js-yaml'` failure in `scripts/ci/pr-lifecycle.test.mjs` by recording `"js-yaml": "5.5.0"` in root `package.json` `devDependencies` and `pnpm-lock.yaml`; verified `pnpm install --frozen-lockfile` passes supply-chain policy checks (`1049` entries).
+- Added `pruneClosedDependabotBranches` to `scripts/ci/pr-lifecycle.mjs` and expanded `.github/workflows/pr-lifecycle.yml` (`push` on `main`, `workflow_run`, `pull_request_target` `closed`, and `workflow_dispatch`) so superseded/closed `dependabot/*` branches (such as `dependabot/npm_and_yarn/apps/web/fullcalendar/*` and `packages-routine-9ae0d5215e` closed by Dependabot itself) are automatically deleted once their PRs are closed, while preserving branches with open PRs or brand-new branches with no PR created yet.
+- Actual local verification: `pnpm.cmd install --frozen-lockfile` PASS; `pnpm.cmd ci:release:test` + `node scripts/ci/migrations.mjs policy` PASS (`70/70` tests, zero failed/skipped); `pnpm.cmd lint` PASS (`exit code 0`); `pnpm.cmd audit --prod --audit-level=high` PASS (`No known vulnerabilities found`); `git fetch --prune origin` pruned 6 stale local remote-tracking refs; `git diff --check` PASS. No commit, push, or remote branch deletion executed directly from this machine.
+
 # Dependabot PR validation — 06 December 2026
 
 - Reviewed all three open Dependabot PRs and reproduced PR #17’s frozen install error on the original head. The current merge includes the repair already on main. Regenerated PR #18’s Solar data from the integrity-checked 1.2.18 package. The regenerated blob matches the CI log and repeated generation returned identical bytes.

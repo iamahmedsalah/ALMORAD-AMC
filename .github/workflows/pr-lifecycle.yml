@@ -1,14 +1,17 @@
 name: PR status and branch cleanup
 on:
+  push:
+    branches: [main]
   workflow_run:
     workflows: ['CI/CD - Vercel monorepo']
     types: [completed]
   pull_request_target:
     types: [closed]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: pr-lifecycle-${{ github.event_name }}-${{ github.event.workflow_run.id || github.event.pull_request.number }}
+  group: pr-lifecycle-${{ github.event_name }}-${{ github.event.workflow_run.id || github.event.pull_request.number || github.sha }}
   cancel-in-progress: false
 jobs:
   status-comment:
@@ -35,7 +38,11 @@ jobs:
 
   cleanup-branch:
     name: Delete merged PR head branch
-    if: github.event_name == 'pull_request_target' && github.event.action == 'closed'
+    if: >-
+      (github.event_name == 'pull_request_target' && github.event.action == 'closed') ||
+      github.event_name == 'push' ||
+      github.event_name == 'workflow_run' ||
+      github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

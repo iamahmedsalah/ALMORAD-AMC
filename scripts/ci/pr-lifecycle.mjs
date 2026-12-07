@@ -344,8 +344,7 @@ export async function cleanupClosedPrBranch({
   }
 
   const isMerged = pr.merged === true;
-  const isDependabotClosed =
-    pr.user?.login === 'dependabot[bot]' && headRef.startsWith('dependabot/');
+  const isDependabotClosed = headRef.startsWith('dependabot/');
 
   if (!isMerged && !isDependabotClosed) {
     return { ok: true, deleted: false, reason: 'unmerged-human-pr' };
@@ -377,6 +376,93 @@ export async function cleanupClosedPrBranch({
   throw new Error(`GitHub branch delete failed (${response.status}) for ${headRef}.`);
 }
 
+/**
+ * Sweeps orphaned `dependabot/*` branches whose pull requests have already
+ * been closed (for example, superseded PRs closed directly by Dependabot).
+ * Never deletes a branch that has an open PR or has no PR created yet.
+ */
+export async function pruneClosedDependabotBranches({
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const { token, owner, repo } = parseRepoContext(env);
+  const refsUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/git/matching-refs/heads/dependabot/`;
+  const refsResponse = await fetchImpl(refsUrl, {
+    method: 'GET',
+    headers: githubHeaders(token),
+    signal: AbortSignal.timeout(20000),
+  });
+
+  if (refsResponse.status === 404) {
+    await refsResponse.body?.cancel();
+    return { ok: true, deletedBranches: [], skippedBranches: [] };
+  }
+  if (!refsResponse.ok) {
+    await refsResponse.body?.cancel();
+    throw new Error(`GitHub API GET failed (${refsResponse.status}) for ${refsUrl}.`);
+  }
+
+  const refsPayload = await refsResponse.json();
+  const dependabotBranches = (Array.isArray(refsPayload) ? refsPayload : [])
+    .map((item) => (typeof item?.ref === 'string' ? item.ref : ''))
+    .filter((ref) => ref.startsWith('refs/heads/dependabot/'))
+    .map((ref) => ref.slice('refs/heads/'.length))
+    .filter((branch) => !isProtectedBranch(branch));
+
+  if (dependabotBranches.length === 0) {
+    return { ok: true, deletedBranches: [], skippedBranches: [] };
+  }
+
+  const openPrsUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/pulls?state=open&per_page=100`;
+  const openPrs = await fetchJson(fetchImpl, openPrsUrl, token);
+  const openHeadRefs = new Set(
+    (Array.isArray(openPrs) ? openPrs : [])
+      .map((pr) => (typeof pr?.head?.ref === 'string' ? pr.head.ref : ''))
+      .filter(Boolean)
+  );
+
+  const deletedBranches = [];
+  const skippedBranches = [];
+
+  for (const branch of dependabotBranches) {
+    if (openHeadRefs.has(branch)) {
+      skippedBranches.push({ branch, reason: 'open-pr' });
+      continue;
+    }
+
+    const branchPrsUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/pulls?state=all&head=${encodeURIComponent(`${owner}:${branch}`)}&per_page=10`;
+    const branchPrs = await fetchJson(fetchImpl, branchPrsUrl, token);
+
+    if (!Array.isArray(branchPrs) || branchPrs.length === 0) {
+      skippedBranches.push({ branch, reason: 'no-pr-yet' });
+      continue;
+    }
+    if (branchPrs.some((pr) => pr?.state === 'open')) {
+      skippedBranches.push({ branch, reason: 'open-pr' });
+      continue;
+    }
+
+    const encodedRef = encodeGitRefPath(branch);
+    const deleteUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/git/refs/heads/${encodedRef}`;
+    const deleteRes = await fetchImpl(deleteUrl, {
+      method: 'DELETE',
+      headers: githubHeaders(token),
+      signal: AbortSignal.timeout(20000),
+    });
+    await deleteRes.body?.cancel();
+
+    if (deleteRes.status === 200 || deleteRes.status === 204) {
+      deletedBranches.push(branch);
+    } else if (deleteRes.status === 404 || deleteRes.status === 422) {
+      skippedBranches.push({ branch, reason: 'already-deleted' });
+    } else {
+      throw new Error(`GitHub branch delete failed (${deleteRes.status}) for ${branch}.`);
+    }
+  }
+
+  return { ok: true, deletedBranches, skippedBranches };
+}
+
 const invokedDirectly =
   typeof process.argv[1] === 'string' &&
   import.meta.url === pathToFileURL(process.argv[1]).href;
@@ -388,9 +474,15 @@ if (invokedDirectly) {
     if (command === 'status-comment') {
       result = await syncPrStatusComment();
     } else if (command === 'cleanup-branch') {
-      result = await cleanupClosedPrBranch();
+      const direct = await cleanupClosedPrBranch();
+      const pruned = await pruneClosedDependabotBranches();
+      result = { ...direct, prunedDependabotBranches: pruned.deletedBranches };
+    } else if (command === 'prune-branches') {
+      result = await pruneClosedDependabotBranches();
     } else {
-      throw new Error('Usage: node scripts/ci/pr-lifecycle.mjs <status-comment|cleanup-branch>');
+      throw new Error(
+        'Usage: node scripts/ci/pr-lifecycle.mjs <status-comment|cleanup-branch|prune-branches>'
+      );
     }
     console.log(JSON.stringify(result));
   } catch (error) {
