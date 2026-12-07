@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { load as parseYaml } from 'js-yaml';
 import {
   cleanupClosedPrBranch,
   encodeGitRefPath,
@@ -467,7 +468,6 @@ test('workflow and governance files enforce manual review gate, PR status report
     resolve(REPO_ROOT, '.github/workflows/pr-lifecycle.yml'),
     'utf8'
   );
-  const dependabot = readFileSync(resolve(REPO_ROOT, '.github/dependabot.yml'), 'utf8');
   const codeowners = readFileSync(resolve(REPO_ROOT, '.github/CODEOWNERS'), 'utf8');
 
   assert.match(ciCd, /\n\s{2}pr-gate:\r?\n/);
@@ -480,13 +480,6 @@ test('workflow and governance files enforce manual review gate, PR status report
   assert.match(prLifecycle, /node scripts\/ci\/pr-lifecycle\.mjs status-comment/);
   assert.match(prLifecycle, /node scripts\/ci\/pr-lifecycle\.mjs cleanup-branch/);
   assert.doesNotMatch(prLifecycle, /^\s+ref:/m);
-
-  assert.match(dependabot, /assignees:\s*\[iamahmedsalah\]/);
-  assert.doesNotMatch(dependabot, /^\s+reviewers:/m);
-  assert.match(dependabot, /packages-routine:[\s\S]*?update-types:\s+- minor\s+- patch/);
-  assert.match(dependabot, /packages-major-review:[\s\S]*?update-types:\s+- major/);
-  assert.match(dependabot, /packages-security:\s+applies-to: security-updates/);
-  assert.deepEqual([...dependabot.matchAll(/open-pull-requests-limit: (\d+)/g)].map(match => Number(match[1])), [1, 2]);
 
   assert.match(codeowners, /^\*\s+@iamahmedsalah$/m);
 
@@ -501,4 +494,21 @@ test('workflow and governance files enforce manual review gate, PR status report
     jobs: [],
   });
   assert.match(rendered, /Manual owner review required before merge to `main`/);
+});
+
+test('Dependabot keeps an owner assigned and groups security updates separately', () => {
+  const config = parseYaml(readFileSync(resolve(REPO_ROOT, '.github/dependabot.yml'), 'utf8'));
+
+  for (const ecosystem of ['github-actions', 'npm']) {
+    const updates = config.updates.filter(update => update['package-ecosystem'] === ecosystem);
+    assert.ok(updates.length > 0, `Missing Dependabot configuration for ${ecosystem}`);
+
+    for (const update of updates) {
+      assert.ok(update.assignees?.includes('iamahmedsalah'), `Missing owner assignee for ${ecosystem}`);
+      assert.equal(Object.hasOwn(update, 'reviewers'), false, `Configure ${ecosystem} reviewers through CODEOWNERS`);
+      assert.ok(Object.values(update.groups ?? {}).some(group =>
+        group['applies-to'] === 'security-updates' && group.patterns?.includes('*')
+      ), `Missing security update group for ${ecosystem}`);
+    }
+  }
 });

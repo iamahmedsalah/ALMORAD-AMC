@@ -23,9 +23,8 @@ updates:
     open-pull-requests-limit: 2
 
   - package-ecosystem: "npm"
-    directories:
-      - "/"
-      - "/apps/web"
+    # The root pnpm lockfile covers all workspace packages.
+    directory: "/"
     schedule:
       interval: "weekly"
     cooldown:

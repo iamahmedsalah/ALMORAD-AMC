@@ -4,7 +4,8 @@
 - Prepared a PR #19 patch that keeps TypeScript 5.9, ESLint 9 and the FullCalendar 6 family. It retains the dotenv and Vitest updates and regenerates the lockfile with pnpm 11.11.0. All three local patches passed `git apply --check` against their exact GitHub heads. The GitHub secret scan passed on all three original runs. The PR Gate reflected the upstream validation failures.
 - Current main passed `pnpm install --frozen-lockfile` on pnpm 11.11.0. PR #17 passed actionlint with ShellCheck and all 68 CI helper tests using Git Bash. The production audits for #18 and #19 found zero known vulnerabilities.
 - Each corrected checkout passed the frozen lockfile-only check. PR #19 also completed a full frozen install, Prisma client generation and schema validation. Its workspace ESLint config loaded with TypeScript 5.9.3, the API loaded dotenv 18.0.10, and the installed Vitest CLI reported 5.1.2.
-- PR #19 passed full workspace ESLint and `pnpm test` with 381 tests across 53 suites. Two API suites that were skipped during the initial Windows run passed in isolation with standard timeouts before the successful full rerun.
+- PR #19 passed full workspace ESLint, `pnpm test` with 381 tests across 53 suites, and all five `pnpm typecheck` tasks. Two API suites that were skipped during the initial Windows run passed in isolation with standard timeouts before the successful full rerun.
+- PR #18 passed a full frozen install, the original Solar regeneration and diff gate, Prisma 7.10.1 client generation and schema validation, full ESLint, all 381 tests across 53 suites, and all five typecheck tasks. The Windows install needed a retry while downloading and unpacking Next.js 16.4.6.
 - The local patches and GitHub job links are listed in `docs/reports/dependabot-pr-ci-2026-12-06.md`. The remote PRs were reviewed read-only.
 
 # Bob booking in chat — 06 December 2026
