@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { dependencyPrReview } from './dependency-pr-review.mjs';
+import { analyzeDependencyPr, dependencyPrReview } from './dependency-pr-review.mjs';
 
 export const STATUS_COMMENT_MARKER = '<!-- amc-pr-status-comment -->';
 export const PROTECTED_BRANCHES = new Set([
@@ -196,32 +196,7 @@ async function fetchJson(fetchImpl, url, token, { method = 'GET', body } = {}) {
   return response.json();
 }
 
-/**
- * Posts or updates a sticky PR status summary comment once the CI/CD workflow
- * completes for a pull request (including `dependabot[bot]` PRs).
- */
-export async function syncPrStatusComment({
-  env = process.env,
-  eventPayload,
-  fetchImpl = globalThis.fetch,
-} = {}) {
-  const payload = readEventPayload(env, eventPayload);
-  const workflowRun = payload?.workflow_run;
-  if (workflowRun?.event !== 'pull_request') {
-    return { ok: true, skipped: 'not-pull-request-run', updatedPrs: [] };
-  }
-
-  const { token, repository, owner, repo } = parseRepoContext(env);
-  const runId = workflowRun.id;
-  const runNumber = workflowRun.run_number;
-  const runHtmlUrl = workflowRun.html_url;
-  const runConclusion = workflowRun.conclusion;
-  const headSha = workflowRun.head_sha;
-
-  if (!runId || !headSha) {
-    throw new Error('GitHub PR lifecycle failed: workflow_run id or head_sha is missing.');
-  }
-
+async function findMatchingOpenPrs({ owner, repo, repository, workflowRun, headSha, token, fetchImpl }) {
   const matchedPrs = new Map();
   const candidates = Array.isArray(workflowRun.pull_requests) ? workflowRun.pull_requests : [];
 
@@ -253,6 +228,91 @@ export async function syncPrStatusComment({
       }
     }
   }
+
+  return matchedPrs;
+}
+
+async function deleteGitBranchRef({ owner, repo, branch, token, fetchImpl }) {
+  const encodedRef = encodeGitRefPath(branch);
+  const deleteUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/git/refs/heads/${encodedRef}`;
+  const response = await fetchImpl(deleteUrl, {
+    method: 'DELETE',
+    headers: githubHeaders(token),
+    signal: AbortSignal.timeout(20000),
+  });
+  await response.body?.cancel();
+
+  if (response.status === 200 || response.status === 204) {
+    return { deleted: true, reason: 'deleted' };
+  }
+
+  if (response.status === 404 || response.status === 422) {
+    return { deleted: false, reason: 'already-deleted' };
+  }
+
+  throw new Error(`GitHub branch delete failed (${response.status}) for ${branch}.`);
+}
+
+async function tryEnableNativeAutoMerge({ nodeId, token, fetchImpl }) {
+  if (typeof nodeId !== 'string' || nodeId.trim().length === 0) {
+    return false;
+  }
+  const response = await fetchImpl(`${GITHUB_API_BASE}/graphql`, {
+    method: 'POST',
+    headers: githubHeaders(token, true),
+    body: JSON.stringify({
+      query:
+        'mutation($pullRequestId: ID!) { enablePullRequestAutoMerge(input: { pullRequestId: $pullRequestId, mergeMethod: SQUASH }) { pullRequest { autoMergeRequest { enabledAt } } } }',
+      variables: { pullRequestId: nodeId },
+    }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    return false;
+  }
+  const payload = await response.json();
+  if (Array.isArray(payload?.errors) && payload.errors.length > 0) {
+    return false;
+  }
+  return Boolean(payload?.data?.enablePullRequestAutoMerge?.pullRequest?.autoMergeRequest);
+}
+
+/**
+ * Posts or updates a sticky PR status summary comment once the CI/CD workflow
+ * completes for a pull request (including `dependabot[bot]` PRs).
+ */
+export async function syncPrStatusComment({
+  env = process.env,
+  eventPayload,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const payload = readEventPayload(env, eventPayload);
+  const workflowRun = payload?.workflow_run;
+  if (workflowRun?.event !== 'pull_request') {
+    return { ok: true, skipped: 'not-pull-request-run', updatedPrs: [] };
+  }
+
+  const { token, repository, owner, repo } = parseRepoContext(env);
+  const runId = workflowRun.id;
+  const runNumber = workflowRun.run_number;
+  const runHtmlUrl = workflowRun.html_url;
+  const runConclusion = workflowRun.conclusion;
+  const headSha = workflowRun.head_sha;
+
+  if (!runId || !headSha) {
+    throw new Error('GitHub PR lifecycle failed: workflow_run id or head_sha is missing.');
+  }
+
+  const matchedPrs = await findMatchingOpenPrs({
+    owner,
+    repo,
+    repository,
+    workflowRun,
+    headSha,
+    token,
+    fetchImpl,
+  });
 
   if (matchedPrs.size === 0) {
     return { ok: true, skipped: 'no-matching-open-pr', updatedPrs: [] };
@@ -356,24 +416,173 @@ export async function cleanupClosedPrBranch({
     return { ok: true, deleted: false, reason: 'open-pr-still-uses-branch' };
   }
 
-  const encodedRef = encodeGitRefPath(headRef);
-  const deleteUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/git/refs/heads/${encodedRef}`;
-  const response = await fetchImpl(deleteUrl, {
-    method: 'DELETE',
-    headers: githubHeaders(token),
-    signal: AbortSignal.timeout(20000),
+  const branchDelete = await deleteGitBranchRef({
+    owner,
+    repo,
+    branch: headRef,
+    token,
+    fetchImpl,
   });
-  await response.body?.cancel();
 
-  if (response.status === 200 || response.status === 204) {
-    return { ok: true, deleted: true, branch: headRef, reason: 'deleted' };
+  return {
+    ok: true,
+    deleted: branchDelete.deleted,
+    branch: headRef,
+    reason: branchDelete.reason,
+  };
+}
+
+/**
+ * Squash-merges verified routine minor/patch npm Dependabot PRs targeting
+ * `main` strictly after `CI/CD - Vercel monorepo` and its `PR Gate` succeed.
+ * Major updates, `0.x` minors, workflow edits, non-manifest changes, drafts,
+ * and human/fork PRs always remain manual.
+ */
+export async function autoMergeDependabotPr({
+  env = process.env,
+  eventPayload,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const payload = readEventPayload(env, eventPayload);
+  const workflowRun = payload?.workflow_run;
+  if (workflowRun?.event !== 'pull_request') {
+    return { ok: true, skipped: 'not-pull-request-run', results: [] };
+  }
+  if (workflowRun?.conclusion !== 'success') {
+    return { ok: true, skipped: 'workflow-not-succeeded', results: [] };
   }
 
-  if (response.status === 404 || response.status === 422) {
-    return { ok: true, deleted: false, branch: headRef, reason: 'already-deleted' };
+  const { token, repository, owner, repo } = parseRepoContext(env);
+  const runId = workflowRun.id;
+  const headSha = workflowRun.head_sha;
+
+  if (!runId || !headSha) {
+    throw new Error('GitHub PR lifecycle failed: workflow_run id or head_sha is missing.');
   }
 
-  throw new Error(`GitHub branch delete failed (${response.status}) for ${headRef}.`);
+  const jobsUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/actions/runs/${encodeURIComponent(String(runId))}/jobs?per_page=100`;
+  const jobsPayload = await fetchJson(fetchImpl, jobsUrl, token);
+  const jobs = Array.isArray(jobsPayload?.jobs) ? jobsPayload.jobs : [];
+
+  const prGatePassed = jobs.some(
+    (job) => job?.name === 'PR Gate' && job?.conclusion === 'success'
+  );
+  const hasUnsuccessfulJob = jobs.some(
+    (job) =>
+      job?.conclusion !== 'success' &&
+      job?.conclusion !== 'skipped' &&
+      job?.conclusion !== 'neutral'
+  );
+
+  if (!prGatePassed || hasUnsuccessfulJob) {
+    return { ok: true, skipped: 'pr-gate-not-passed', results: [] };
+  }
+
+  const matchedPrs = await findMatchingOpenPrs({
+    owner,
+    repo,
+    repository,
+    workflowRun,
+    headSha,
+    token,
+    fetchImpl,
+  });
+
+  if (matchedPrs.size === 0) {
+    return { ok: true, skipped: 'no-matching-open-pr', results: [] };
+  }
+
+  const results = [];
+
+  for (const pr of matchedPrs.values()) {
+    const headRef = pr.head?.ref || '';
+    const baseRef = pr.base?.ref || '';
+    const defaultBranch = pr.base?.repo?.default_branch || 'main';
+
+    if (pr.user?.login !== 'dependabot[bot]') {
+      results.push({ number: pr.number, action: 'skipped', reason: 'not-dependabot' });
+      continue;
+    }
+    if (pr.draft === true) {
+      results.push({ number: pr.number, action: 'skipped', reason: 'draft-pr' });
+      continue;
+    }
+    if (baseRef !== 'main') {
+      results.push({ number: pr.number, action: 'skipped', reason: 'non-main-base' });
+      continue;
+    }
+    if (pr.head?.repo?.full_name !== repository) {
+      results.push({ number: pr.number, action: 'skipped', reason: 'external-repository' });
+      continue;
+    }
+    if (!headRef.startsWith('dependabot/') || isProtectedBranch(headRef, baseRef, defaultBranch)) {
+      results.push({ number: pr.number, action: 'skipped', reason: 'non-dependabot-branch' });
+      continue;
+    }
+
+    const analysis = await analyzeDependencyPr(pr, repository, (path) =>
+      fetchJson(fetchImpl, `${GITHUB_API_BASE}/repos/${owner}/${repo}/${path}`, token)
+    );
+    if (!analysis?.autoMergeEligible) {
+      results.push({
+        number: pr.number,
+        action: 'skipped',
+        reason: analysis?.autoMergeReason || 'not-eligible',
+      });
+      continue;
+    }
+
+    const mergeUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/pulls/${encodeURIComponent(String(pr.number))}/merge`;
+    const mergeResponse = await fetchImpl(mergeUrl, {
+      method: 'PUT',
+      headers: githubHeaders(token, true),
+      body: JSON.stringify({ sha: headSha, merge_method: 'squash' }),
+      signal: AbortSignal.timeout(20000),
+    });
+
+    if (mergeResponse.ok) {
+      await mergeResponse.body?.cancel();
+      const openPrsUrl = `${GITHUB_API_BASE}/repos/${owner}/${repo}/pulls?state=open&head=${encodeURIComponent(`${owner}:${headRef}`)}&per_page=10`;
+      const openPrs = await fetchJson(fetchImpl, openPrsUrl, token);
+      let branchDeleted = false;
+      if (!Array.isArray(openPrs) || openPrs.length === 0) {
+        const deleted = await deleteGitBranchRef({
+          owner,
+          repo,
+          branch: headRef,
+          token,
+          fetchImpl,
+        });
+        branchDeleted = deleted.deleted;
+      }
+      results.push({ number: pr.number, action: 'merged', sha: headSha, branchDeleted });
+      continue;
+    }
+
+    await mergeResponse.body?.cancel();
+    if (mergeResponse.status === 405 || mergeResponse.status === 409 || mergeResponse.status === 422) {
+      const enabled = await tryEnableNativeAutoMerge({
+        nodeId: pr.node_id,
+        token,
+        fetchImpl,
+      });
+      if (enabled) {
+        results.push({ number: pr.number, action: 'auto-merge-enabled', sha: headSha });
+      } else {
+        results.push({
+          number: pr.number,
+          action: 'blocked',
+          status: mergeResponse.status,
+          reason: 'manual-merge-or-approval-required',
+        });
+      }
+      continue;
+    }
+
+    throw new Error(`GitHub PR merge failed (${mergeResponse.status}) for #${pr.number}.`);
+  }
+
+  return { ok: true, skipped: null, results };
 }
 
 /**
@@ -473,6 +682,8 @@ if (invokedDirectly) {
     let result;
     if (command === 'status-comment') {
       result = await syncPrStatusComment();
+    } else if (command === 'auto-merge') {
+      result = await autoMergeDependabotPr();
     } else if (command === 'cleanup-branch') {
       const direct = await cleanupClosedPrBranch();
       const pruned = await pruneClosedDependabotBranches();
@@ -481,7 +692,7 @@ if (invokedDirectly) {
       result = await pruneClosedDependabotBranches();
     } else {
       throw new Error(
-        'Usage: node scripts/ci/pr-lifecycle.mjs <status-comment|cleanup-branch|prune-branches>'
+        'Usage: node scripts/ci/pr-lifecycle.mjs <status-comment|auto-merge|cleanup-branch|prune-branches>'
       );
     }
     console.log(JSON.stringify(result));

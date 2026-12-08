@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load as parseYaml } from 'js-yaml';
 import {
+  autoMergeDependabotPr,
   cleanupClosedPrBranch,
   encodeGitRefPath,
   formatStatusComment,
@@ -13,7 +14,7 @@ import {
   STATUS_COMMENT_MARKER,
   syncPrStatusComment,
 } from './pr-lifecycle.mjs';
-import { dependencyPrReview } from './dependency-pr-review.mjs';
+import { analyzeDependencyPr, dependencyPrReview } from './dependency-pr-review.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const repository = 'iamahmedsalah/ALMORAD-AMC';
@@ -479,7 +480,9 @@ test('workflow and governance files enforce manual review gate, PR status report
   assert.match(prLifecycle, /workflow_run:/);
   assert.match(prLifecycle, /pull_request_target:/);
   assert.match(prLifecycle, /node scripts\/ci\/pr-lifecycle\.mjs status-comment/);
+  assert.match(prLifecycle, /node scripts\/ci\/pr-lifecycle\.mjs auto-merge/);
   assert.match(prLifecycle, /node scripts\/ci\/pr-lifecycle\.mjs cleanup-branch/);
+  assert.match(prLifecycle, /github\.event\.workflow_run\.conclusion == 'success'/);
   assert.doesNotMatch(prLifecycle, /^\s+ref:/m);
 
   assert.match(codeowners, /^\*\s+@iamahmedsalah$/m);
@@ -497,7 +500,7 @@ test('workflow and governance files enforce manual review gate, PR status report
   assert.match(rendered, /Manual owner review required before merge to `main`/);
 });
 
-test('Dependabot keeps an owner assigned and groups security updates separately', () => {
+test('Dependabot keeps an owner assigned, groups security updates, and ignores incompatible or generated packages', () => {
   const config = parseYaml(readFileSync(resolve(REPO_ROOT, '.github/dependabot.yml'), 'utf8'));
 
   for (const ecosystem of ['github-actions', 'npm']) {
@@ -512,6 +515,365 @@ test('Dependabot keeps an owner assigned and groups security updates separately'
       ), `Missing security update group for ${ecosystem}`);
     }
   }
+
+  const npmUpdate = config.updates.find(update => update['package-ecosystem'] === 'npm');
+  const ignores = npmUpdate?.ignore ?? [];
+  const solarIgnore = ignores.find(entry => entry['dependency-name'] === '@iconify-json/solar');
+  assert.ok(solarIgnore, 'Expected @iconify-json/solar ignore rule to avoid breaking generated solar-data.ts');
+  assert.deepEqual(solarIgnore['update-types'], [
+    'version-update:semver-major',
+    'version-update:semver-minor',
+    'version-update:semver-patch',
+  ]);
+  assert.ok(
+    ignores.some(entry => entry['dependency-name'] === '@fullcalendar/*' && entry.versions?.includes('7.x')),
+    'Expected @fullcalendar/* 7.x ignore rule'
+  );
+});
+
+test('analyzeDependencyPr marks pure minor/patch npm updates eligible and blocks majors, 0.x minors, workflows, and extra files', async () => {
+  const routinePr = {
+    ...dependencyPr,
+    base: { ref: 'main', sha: baseSha },
+    head: { ...dependencyPr.head, ref: 'dependabot/npm_and_yarn/packages-routine-abc' },
+  };
+
+  const eligible = await analyzeDependencyPr(routinePr, repository, async path => {
+    if (path === `compare/${baseSha}...${updateSha}`) {
+      return {
+        merge_base_commit: { sha: originalSha },
+        files: [
+          { filename: 'apps/web/package.json', status: 'modified' },
+          { filename: 'pnpm-lock.yaml', status: 'modified' },
+        ],
+      };
+    }
+    if (path === `contents/apps/web/package.json?ref=${originalSha}`) {
+      return manifest({ dependencies: { next: '16.5.0', zod: '^4.1.0' } });
+    }
+    if (path === `contents/apps/web/package.json?ref=${updateSha}`) {
+      return manifest({ dependencies: { next: '16.5.1', zod: '^4.2.0' } });
+    }
+    throw new Error(`Unexpected path ${path}`);
+  });
+  assert.equal(eligible.autoMergeEligible, true);
+  assert.equal(eligible.autoMergeReason, 'eligible-minor-patch-npm');
+  assert.match(eligible.lines.join('\n'), /Auto-merge.*Eligible/);
+
+  const majorBlocked = await analyzeDependencyPr(routinePr, repository, async path => {
+    if (path === `compare/${baseSha}...${updateSha}`) {
+      return {
+        merge_base_commit: { sha: originalSha },
+        files: [{ filename: 'package.json', status: 'modified' }],
+      };
+    }
+    if (path === `contents/package.json?ref=${originalSha}`) {
+      return manifest({ devDependencies: { vitest: '^4.0.0' } });
+    }
+    if (path === `contents/package.json?ref=${updateSha}`) {
+      return manifest({ devDependencies: { vitest: '^5.0.0' } });
+    }
+    throw new Error(`Unexpected path ${path}`);
+  });
+  assert.equal(majorBlocked.autoMergeEligible, false);
+  assert.equal(majorBlocked.autoMergeReason, 'major-or-non-routine-change');
+
+  const zeroMinorBlocked = await analyzeDependencyPr(routinePr, repository, async path => {
+    if (path === `compare/${baseSha}...${updateSha}`) {
+      return {
+        merge_base_commit: { sha: originalSha },
+        files: [{ filename: 'package.json', status: 'modified' }],
+      };
+    }
+    if (path === `contents/package.json?ref=${originalSha}`) {
+      return manifest({ dependencies: { somepkg: '^0.8.0' } });
+    }
+    if (path === `contents/package.json?ref=${updateSha}`) {
+      return manifest({ dependencies: { somepkg: '^0.9.0' } });
+    }
+    throw new Error(`Unexpected path ${path}`);
+  });
+  assert.equal(zeroMinorBlocked.autoMergeEligible, false);
+  assert.equal(zeroMinorBlocked.autoMergeReason, 'major-or-non-routine-change');
+
+  const workflowBlocked = await analyzeDependencyPr(routinePr, repository, async path => {
+    if (path === `compare/${baseSha}...${updateSha}`) {
+      return {
+        merge_base_commit: { sha: originalSha },
+        files: [{ filename: '.github/workflows/ci-cd.yml', status: 'modified' }],
+      };
+    }
+    throw new Error(`Unexpected path ${path}`);
+  });
+  assert.equal(workflowBlocked.autoMergeEligible, false);
+  assert.equal(workflowBlocked.autoMergeReason, 'workflow-files-changed');
+
+  const extraFileBlocked = await analyzeDependencyPr(routinePr, repository, async path => {
+    if (path === `compare/${baseSha}...${updateSha}`) {
+      return {
+        merge_base_commit: { sha: originalSha },
+        files: [
+          { filename: 'package.json', status: 'modified' },
+          { filename: 'apps/web/src/components/ui/solar-data.ts', status: 'modified' },
+        ],
+      };
+    }
+    if (path === `contents/package.json?ref=${originalSha}`) {
+      return manifest({ devDependencies: { turbo: '2.11.12' } });
+    }
+    if (path === `contents/package.json?ref=${updateSha}`) {
+      return manifest({ devDependencies: { turbo: '2.11.13' } });
+    }
+    throw new Error(`Unexpected path ${path}`);
+  });
+  assert.equal(extraFileBlocked.autoMergeEligible, false);
+  assert.equal(extraFileBlocked.autoMergeReason, 'non-manifest-files-changed');
+});
+
+test('autoMergeDependabotPr squash-merges verified minor/patch PRs and deletes head branch, while blocking unsafe PRs', async () => {
+  const env = {
+    GITHUB_TOKEN: 'ghs_test_token',
+    GITHUB_REPOSITORY: repository,
+  };
+
+  // 1. Fails closed when workflow conclusion is not success
+  const failedRun = await autoMergeDependabotPr({
+    env,
+    eventPayload: {
+      workflow_run: { id: 801, event: 'pull_request', conclusion: 'failure', head_sha: updateSha },
+    },
+    fetchImpl: async () => {
+      throw new Error('Must not call GitHub API when workflow failed');
+    },
+  });
+  assert.deepEqual(failedRun, { ok: true, skipped: 'workflow-not-succeeded', results: [] });
+
+  // 2. Fails closed when PR Gate did not pass
+  const failedGate = await autoMergeDependabotPr({
+    env,
+    eventPayload: {
+      workflow_run: {
+        id: 802,
+        event: 'pull_request',
+        conclusion: 'success',
+        head_sha: updateSha,
+        pull_requests: [{ number: 31 }],
+      },
+    },
+    fetchImpl: async (url) => {
+      if (String(url).endsWith('/actions/runs/802/jobs?per_page=100')) {
+        return Response.json({
+          jobs: [{ name: 'Validate workspace / checks', conclusion: 'success' }],
+        });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    },
+  });
+  assert.deepEqual(failedGate, { ok: true, skipped: 'pr-gate-not-passed', results: [] });
+
+  // 3. Merges eligible minor/patch Dependabot PR and deletes its branch
+  const calls = [];
+  const merged = await autoMergeDependabotPr({
+    env,
+    eventPayload: {
+      workflow_run: {
+        id: 803,
+        event: 'pull_request',
+        conclusion: 'success',
+        head_sha: updateSha,
+        pull_requests: [],
+      },
+    },
+    fetchImpl: async (url, options = {}) => {
+      const target = String(url);
+      const method = options.method || 'GET';
+      calls.push({ method, target, body: options.body ? JSON.parse(options.body) : null });
+
+      if (target.endsWith('/actions/runs/803/jobs?per_page=100')) {
+        return Response.json({
+          jobs: [
+            { name: 'Validate workspace / checks', conclusion: 'success' },
+            { name: 'Security gates / secrets', conclusion: 'success' },
+            { name: 'PR Gate', conclusion: 'success' },
+          ],
+        });
+      }
+      if (target.endsWith(`/commits/${updateSha}/pulls`)) {
+        return Response.json([
+          {
+            number: 32,
+            node_id: 'PR_kwDO32',
+            state: 'open',
+            draft: false,
+            user: { login: 'dependabot[bot]' },
+            base: { ref: 'main', sha: baseSha, repo: { full_name: repository, default_branch: 'main' } },
+            head: {
+              ref: 'dependabot/npm_and_yarn/packages-routine-xyz',
+              sha: updateSha,
+              repo: { full_name: repository },
+            },
+          },
+        ]);
+      }
+      if (target.endsWith(`/compare/${baseSha}...${updateSha}`)) {
+        return Response.json({
+          merge_base_commit: { sha: originalSha },
+          files: [
+            { filename: 'package.json', status: 'modified' },
+            { filename: 'pnpm-lock.yaml', status: 'modified' },
+          ],
+        });
+      }
+      if (target.endsWith(`/contents/package.json?ref=${originalSha}`)) {
+        return Response.json(manifest({ devDependencies: { turbo: '2.11.12' } }));
+      }
+      if (target.endsWith(`/contents/package.json?ref=${updateSha}`)) {
+        return Response.json(manifest({ devDependencies: { turbo: '2.11.13' } }));
+      }
+      if (method === 'PUT' && target.endsWith('/pulls/32/merge')) {
+        return Response.json({ merged: true, sha: 'mergedsha' }, { status: 200 });
+      }
+      if (method === 'GET' && target.includes('/pulls?state=open&head=')) {
+        return Response.json([]);
+      }
+      if (
+        method === 'DELETE' &&
+        target.endsWith('/git/refs/heads/dependabot/npm_and_yarn/packages-routine-xyz')
+      ) {
+        return new Response(null, { status: 204 });
+      }
+      throw new Error(`Unexpected request: ${method} ${target}`);
+    },
+  });
+
+  assert.deepEqual(merged, {
+    ok: true,
+    skipped: null,
+    results: [{ number: 32, action: 'merged', sha: updateSha, branchDeleted: true }],
+  });
+  const mergeCall = calls.find(c => c.method === 'PUT' && c.target.endsWith('/pulls/32/merge'));
+  assert.deepEqual(mergeCall?.body, { sha: updateSha, merge_method: 'squash' });
+
+  // 4. Skips major Dependabot PR without calling PUT /merge
+  const majorSkipped = await autoMergeDependabotPr({
+    env,
+    eventPayload: {
+      workflow_run: {
+        id: 804,
+        event: 'pull_request',
+        conclusion: 'success',
+        head_sha: updateSha,
+        pull_requests: [{ number: 33 }],
+      },
+    },
+    fetchImpl: async (url, options = {}) => {
+      const target = String(url);
+      if ((options.method || 'GET') === 'PUT') {
+        throw new Error('Must not merge major Dependabot PR');
+      }
+      if (target.endsWith('/actions/runs/804/jobs?per_page=100')) {
+        return Response.json({ jobs: [{ name: 'PR Gate', conclusion: 'success' }] });
+      }
+      if (target.endsWith('/pulls/33')) {
+        return Response.json({
+          number: 33,
+          state: 'open',
+          draft: false,
+          user: { login: 'dependabot[bot]' },
+          base: { ref: 'main', sha: baseSha, repo: { full_name: repository, default_branch: 'main' } },
+          head: {
+            ref: 'dependabot/npm_and_yarn/eslint-and-types-major-abc',
+            sha: updateSha,
+            repo: { full_name: repository },
+          },
+        });
+      }
+      if (target.endsWith(`/compare/${baseSha}...${updateSha}`)) {
+        return Response.json({
+          merge_base_commit: { sha: originalSha },
+          files: [{ filename: 'package.json', status: 'modified' }],
+        });
+      }
+      if (target.endsWith(`/contents/package.json?ref=${originalSha}`)) {
+        return Response.json(manifest({ devDependencies: { eslint: '^9.0.0' } }));
+      }
+      if (target.endsWith(`/contents/package.json?ref=${updateSha}`)) {
+        return Response.json(manifest({ devDependencies: { eslint: '^10.0.0' } }));
+      }
+      throw new Error(`Unexpected URL: ${target}`);
+    },
+  });
+  assert.deepEqual(majorSkipped, {
+    ok: true,
+    skipped: null,
+    results: [{ number: 33, action: 'skipped', reason: 'major-or-non-routine-change' }],
+  });
+
+  // 5. Falls back gracefully when branch protection returns 405 and enables GitHub native auto-merge
+  const protectedFallback = await autoMergeDependabotPr({
+    env,
+    eventPayload: {
+      workflow_run: {
+        id: 805,
+        event: 'pull_request',
+        conclusion: 'success',
+        head_sha: updateSha,
+        pull_requests: [{ number: 34 }],
+      },
+    },
+    fetchImpl: async (url, options = {}) => {
+      const target = String(url);
+      const method = options.method || 'GET';
+      if (target.endsWith('/actions/runs/805/jobs?per_page=100')) {
+        return Response.json({ jobs: [{ name: 'PR Gate', conclusion: 'success' }] });
+      }
+      if (target.endsWith('/pulls/34')) {
+        return Response.json({
+          number: 34,
+          node_id: 'PR_kwDO34',
+          state: 'open',
+          draft: false,
+          user: { login: 'dependabot[bot]' },
+          base: { ref: 'main', sha: baseSha, repo: { full_name: repository, default_branch: 'main' } },
+          head: {
+            ref: 'dependabot/npm_and_yarn/packages-routine-34',
+            sha: updateSha,
+            repo: { full_name: repository },
+          },
+        });
+      }
+      if (target.endsWith(`/compare/${baseSha}...${updateSha}`)) {
+        return Response.json({
+          merge_base_commit: { sha: originalSha },
+          files: [{ filename: 'package.json', status: 'modified' }],
+        });
+      }
+      if (target.endsWith(`/contents/package.json?ref=${originalSha}`)) {
+        return Response.json(manifest({ devDependencies: { turbo: '2.11.12' } }));
+      }
+      if (target.endsWith(`/contents/package.json?ref=${updateSha}`)) {
+        return Response.json(manifest({ devDependencies: { turbo: '2.11.13' } }));
+      }
+      if (method === 'PUT' && target.endsWith('/pulls/34/merge')) {
+        return Response.json({ message: 'Required review missing' }, { status: 405 });
+      }
+      if (method === 'POST' && target === 'https://api.github.com/graphql') {
+        return Response.json({
+          data: {
+            enablePullRequestAutoMerge: {
+              pullRequest: { autoMergeRequest: { enabledAt: '2026-12-08T10:00:00Z' } },
+            },
+          },
+        });
+      }
+      throw new Error(`Unexpected request: ${method} ${target}`);
+    },
+  });
+  assert.deepEqual(protectedFallback, {
+    ok: true,
+    skipped: null,
+    results: [{ number: 34, action: 'auto-merge-enabled', sha: updateSha }],
+  });
 });
 
 test('pruneClosedDependabotBranches deletes superseded closed Dependabot branches and keeps open or brand-new branches', async () => {

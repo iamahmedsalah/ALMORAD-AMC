@@ -1,3 +1,11 @@
+# Dependabot Solar ignore rule and routine minor/patch auto-merge — 08 December 2026
+
+- Added `@iconify-json/solar` routine version updates (`version-update:semver-major`, `version-update:semver-minor`, `version-update:semver-patch`) to `ignore:` in `.github/dependabot.yml` so weekly `packages-routine` PRs no longer fail the `pnpm icons:generate` diff gate on `apps/web/src/components/ui/solar-data.ts` (security updates remain enabled; Solar updates are applied manually with `pnpm icons:generate`).
+- Added fail-closed Dependabot auto-merge for verified routine `minor`/`patch` npm PRs targeting `main`:
+  - `scripts/ci/dependency-pr-review.mjs` now exports `analyzeDependencyPr` to evaluate eligibility strictly from immutable merge-base vs PR-head manifests (allows only verified `Minor`/`Patch` dependency version updates in `package.json` + `pnpm-lock.yaml`; rejects `Major`, `0.x minor`, `Range changed`, `Added`/`Removed`, `.github/workflows/*`, `pnpm-workspace.yaml`, non-manifest files, and other manifest settings) and reports the auto-merge eligibility status in the sticky PR comment.
+  - `scripts/ci/pr-lifecycle.mjs` adds `autoMergeDependabotPr` (`auto-merge` CLI subcommand), invoked by the new least-privilege `dependabot-automerge` job in `.github/workflows/pr-lifecycle.yml` strictly after `CI/CD - Vercel monorepo` completes with `conclusion == 'success'` and `PR Gate` succeeds. Eligible PRs are squash-merged at the exact verified `head_sha` and their `dependabot/*` head branch is deleted safely; if branch protection returns `405`/`409`/`422`, it falls back gracefully to GraphQL `enablePullRequestAutoMerge` without failing the workflow.
+- Actual local verification: `node --test scripts/ci/pr-lifecycle.test.mjs` PASS (`11/11` tests); `pnpm.cmd ci:release:test` + `node scripts/ci/migrations.mjs policy` PASS (`72/72` tests, `16` reviewed migrations); YAML parse check on `.github/dependabot.yml` and `.github/workflows/pr-lifecycle.yml` PASS; `pnpm.cmd lint` PASS (`exit code 0`); `git diff --check` PASS. Local `actionlint` binary was not installed on this Windows host (will run in GitHub Actions `validate.yml`). No commit or push executed.
+
 # Dependabot PR audit, fixes, and merges — 07 December 2026
 
 - Audited all 8 open Dependabot PRs (`#22`–`#29`) against `main` (`fdb450a`):

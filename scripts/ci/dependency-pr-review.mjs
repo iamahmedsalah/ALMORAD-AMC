@@ -53,10 +53,47 @@ async function readManifest(read, path, sha) {
   return manifest;
 }
 
-export async function dependencyPrReview(pr, repository, read) {
+function evaluateAutoMerge({
+  baseRef,
+  files,
+  manifests,
+  changes,
+  workflows,
+  otherFiles,
+  hasOtherSettings,
+}) {
+  if (baseRef && baseRef !== 'main') {
+    return { eligible: false, reason: 'non-main-base' };
+  }
+  if (files.length === 0 || files.length >= 300) {
+    return { eligible: false, reason: 'unverified-diff' };
+  }
+  if (workflows.length > 0) {
+    return { eligible: false, reason: 'workflow-files-changed' };
+  }
+  if (files.includes('pnpm-workspace.yaml')) {
+    return { eligible: false, reason: 'workspace-config-changed' };
+  }
+  if (otherFiles.length > 0) {
+    return { eligible: false, reason: 'non-manifest-files-changed' };
+  }
+  if (manifests.length === 0 || hasOtherSettings) {
+    return { eligible: false, reason: 'manifest-settings-changed' };
+  }
+  if (changes.length === 0) {
+    return { eligible: false, reason: 'no-direct-manifest-changes' };
+  }
+  if (changes.some(change => change.kind !== 'Patch' && change.kind !== 'Minor')) {
+    return { eligible: false, reason: 'major-or-non-routine-change' };
+  }
+  return { eligible: true, reason: 'eligible-minor-patch-npm' };
+}
+
+export async function analyzeDependencyPr(pr, repository, read) {
   if (pr.user?.login !== 'dependabot[bot]' || pr.head?.repo?.full_name !== repository) return null;
   const prFiles = `https://github.com/${repository}/pull/${pr.number}/files`;
-  const fallback = ['#### Dependency review', '', `Dependency details could not be verified. Review [Files changed](${prFiles}) and the Dependabot release notes before merging.`];
+  const fallbackLines = ['#### Dependency review', '', `Dependency details could not be verified. Review [Files changed](${prFiles}) and the Dependabot release notes before merging.`];
+  const fallback = { lines: fallbackLines, autoMergeEligible: false, autoMergeReason: 'unverified-diff' };
 
   try {
     const base = pr.base?.sha;
@@ -74,19 +111,33 @@ export async function dependencyPrReview(pr, repository, read) {
       return manifestChanges(filename, before, after);
     }));
     const changes = comparisons.flatMap(comparison => comparison.changes);
+    const hasOtherSettings = comparisons.some(comparison => comparison.otherSettings.length > 0);
     const areas = new Set(changes.map(change => affectedArea(change.name)).filter(Boolean));
     const workflows = files.filter(path => workflowPath.test(path));
     if (workflows.length) areas.add('GitHub Actions runners, permissions and release checks');
-    if (comparisons.some(comparison => comparison.otherSettings.length)) areas.add('Other package manifest settings');
+    if (hasOtherSettings) areas.add('Other package manifest settings');
     const comparedPaths = new Set(manifests.map(file => file.filename));
     const otherFiles = files.filter(path => !comparedPaths.has(path) && !packageLockFiles.has(path) && !workflowPath.test(path));
     if (otherFiles.length) areas.add('Files outside package manifests, locks and Actions');
     if (files.includes('pnpm-workspace.yaml')) areas.add('Workspace configuration and dependency policy');
 
+    const autoMerge = evaluateAutoMerge({
+      baseRef: pr.base?.ref,
+      files,
+      manifests,
+      changes,
+      workflows,
+      otherFiles,
+      hasOtherSettings,
+    });
+
     const unknownDiff = files.length === 0 || files.length >= 300 || changes.length === 0;
     const extended = unknownDiff || areas.size > 0 || changes.some(change => !['Patch', 'Minor'].includes(change.kind));
     const lines = ['#### Dependency review', '',
       `- **Review level** ${extended ? 'Extended review' : 'Routine dependency review'}`,
+      autoMerge.eligible
+        ? '- **Auto-merge** Eligible (routine minor/patch npm update; squash-merges automatically after `PR Gate` passes).'
+        : `- **Auto-merge** Disabled — manual owner review required (${code(autoMerge.reason)}).`,
       `- **Changes** [Files changed](${prFiles}) · review Dependabot release notes. Passing CI covers the checks above.`,
     ];
     if (areas.size) lines.push(`- **Check** ${[...areas].join('; ')}`);
@@ -103,8 +154,17 @@ export async function dependencyPrReview(pr, repository, read) {
       lines.push('- No direct package version changes were verified. Review the lockfile or Actions revisions in the diff.');
     }
     if (otherFiles.length) lines.push('', `Other files to review: ${otherFiles.slice(0, 8).map(code).join(', ')}${otherFiles.length > 8 ? ', and more' : ''}.`);
-    return lines;
+    return {
+      lines,
+      autoMergeEligible: autoMerge.eligible,
+      autoMergeReason: autoMerge.reason,
+    };
   } catch {
     return fallback;
   }
+}
+
+export async function dependencyPrReview(pr, repository, read) {
+  const analysis = await analyzeDependencyPr(pr, repository, read);
+  return analysis ? analysis.lines : null;
 }

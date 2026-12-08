@@ -45,6 +45,12 @@ updates:
       - dependency-name: "@fullcalendar/*"
         versions:
           - "7.x"
+      # @iconify-json/solar requires regenerating apps/web/src/components/ui/solar-data.ts via `pnpm icons:generate`.
+      - dependency-name: "@iconify-json/solar"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
     groups:
       packages-routine:
         patterns:
