@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test';
 
 test.describe.configure({timeout: 90_000});
 
-test('Bob blinks, follows the pointer, and greets visitors in the corner', async ({page}) => {
+test('Mora blinks, follows the pointer, and greets visitors in the corner', async ({page}) => {
   await page.setViewportSize({width: 1280, height: 800});
   await page.emulateMedia({reducedMotion: 'no-preference'});
   await page.addInitScript(() => {
@@ -20,7 +20,7 @@ test('Bob blinks, follows the pointer, and greets visitors in the corner', async
   await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled: true}}));
   await page.goto('/en/faq', {waitUntil: 'domcontentloaded'});
   const root = page.locator('.mc');
-  const launcher = page.getByRole('button', {name: 'Chat with Bob'});
+  const launcher = page.getByRole('button', {name: 'Chat with Mora'});
   const mascot = launcher.locator('.mascot');
   await expect(launcher).toBeVisible();
   await page.mouse.move(600, 320);
@@ -35,7 +35,7 @@ test('Bob blinks, follows the pointer, and greets visitors in the corner', async
 });
 
 for (const locale of ['ar', 'en'] as const) {
-  test(`Bob performs local chat gestures in ${locale}`, async ({page}) => {
+  test(`Mora performs local chat gestures in ${locale}`, async ({page}) => {
     const ar = locale === 'ar';
     await page.setViewportSize(ar ? {width: 360, height: 800} : {width: 834, height: 980});
     await page.emulateMedia({reducedMotion: 'no-preference'});
@@ -48,11 +48,15 @@ for (const locale of ['ar', 'en'] as const) {
       return route.fulfill({json: {text: 'Public branding information'}});
     });
     await page.goto(`/${locale}/faq`, {waitUntil: 'domcontentloaded'});
-    await page.getByRole('button', {name: ar ? 'تحدث مع بوب' : 'Chat with Bob'}).click();
+    await page.getByRole('button', {name: ar ? 'تحدث مع مورا' : 'Chat with Mora'}).click();
     const dialog = page.getByRole('dialog');
     const input = dialog.getByRole('textbox');
     const root = page.locator('.mc');
     const launcher = root.locator('.mc-launcher');
+    const mascotFill = ar ? 'rgb(6, 34, 71)' : 'rgb(247, 118, 30)';
+    await expect(root).toHaveAttribute('data-variant', ar ? 'navy' : 'orange');
+    await expect(launcher.locator('.mascot .mc-1').first()).toHaveCSS('fill', mascotFill);
+    await expect(dialog.locator('.mc-title')).toHaveText(ar ? 'مورا' : 'Mora');
     const ask = async (message: string) => {
       await input.fill(message);
       await input.press('Enter');
@@ -62,7 +66,7 @@ for (const locale of ['ar', 'en'] as const) {
     await expect(root).toHaveAttribute('data-act', 'dance');
     await expect(launcher.locator('.mc-wrap')).toHaveCSS('animation-name', 'mc-action-groove');
     await expect(launcher.locator('.mc-tilt')).toHaveCSS('transform', `matrix(1, 0, 0, 1, ${ar ? 20 : -20}, 0)`);
-    const danceReply = dialog.getByText(ar ? 'دي رقصة بوب!' : 'Here’s Bob’s dance!');
+    const danceReply = dialog.getByText(ar ? 'دي رقصة مورا!' : 'Here’s Mora’s dance!');
     await expect(danceReply).toBeVisible();
     await expect(danceReply.locator('..')).toHaveCSS('opacity', '1');
     await test.info().attach('bob-dance', {body: await page.screenshot(), contentType: 'image/png'});
@@ -95,7 +99,7 @@ for (const locale of ['ar', 'en'] as const) {
   });
 }
 
-test('Arabic Bob accepts Enter and renders service media, sources and the workflow', async ({page}) => {
+test('Arabic Mora accepts Enter and renders service media, sources and the workflow', async ({page}) => {
   await page.setViewportSize({width: 390, height: 844});
   await page.emulateMedia({reducedMotion: 'reduce'});
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
@@ -127,8 +131,8 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
     }});
   });
   await page.goto('/ar/faq', {waitUntil: 'domcontentloaded'});
-  await page.getByRole('button', {name: 'تحدث مع بوب'}).click();
-  const dialog = page.getByRole('dialog', {name: 'محادثة مع بوب'});
+  await page.getByRole('button', {name: 'تحدث مع مورا'}).click();
+  const dialog = page.getByRole('dialog', {name: 'محادثة مع مورا'});
   const input = dialog.getByRole('textbox', {name: 'اكتب رسالتك'});
   await expect(input).toBeFocused();
   await expect(input).toHaveCSS('direction', 'rtl');
@@ -143,7 +147,7 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
   await dialog.getByRole('button', {name: 'إرسال'}).click();
   const loading = dialog.locator('.mc-reply-status');
   try {
-    await expect(loading.locator('.mc-typing-label')).toHaveText('بوب بيحضّر الرد…');
+    await expect(loading.locator('.mc-typing-label')).toHaveText('مورا بتحضّر الرد…');
     await expect(loading.locator('.mc-reply-mascot svg')).toBeVisible();
     await expect(loading.locator('.mc-reply-mascot')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(loading.locator('.mc-reply-loading')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -164,10 +168,10 @@ test('Arabic Bob accepts Enter and renders service media, sources and the workfl
   expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   await input.press('Escape');
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('button', {name: 'تحدث مع بوب'})).toBeFocused();
+  await expect(page.getByRole('button', {name: 'تحدث مع مورا'})).toBeFocused();
 });
 
-test('Bob tracks published state on an open English page', async ({page}) => {
+test('Mora tracks published state on an open English page', async ({page}) => {
   let enabled = false;
   await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled}}));
   await page.route('**/api/chatbot/reply', route => enabled ? route.fulfill({json: {
@@ -178,13 +182,13 @@ test('Bob tracks published state on an open English page', async ({page}) => {
   const firstStatus = page.waitForResponse('**/api/chatbot/status');
   await page.goto('/en/faq', {waitUntil: 'domcontentloaded'});
   await (await firstStatus).finished();
-  const launcher = page.getByRole('button', {name: 'Chat with Bob'});
+  const launcher = page.getByRole('button', {name: 'Chat with Mora'});
   await expect(launcher).toHaveCount(0);
   enabled = true;
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(launcher).toBeVisible();
   await launcher.click();
-  const dialog = page.getByRole('dialog', {name: 'Chat with Bob'});
+  const dialog = page.getByRole('dialog', {name: 'Chat with Mora'});
   await expect(dialog).toBeVisible();
   const input = dialog.getByRole('textbox', {name: 'Type your message'});
   await input.fill('Company website');
@@ -199,7 +203,7 @@ test('Bob tracks published state on an open English page', async ({page}) => {
 });
 
 for (const locale of ['ar', 'en'] as const) {
-  test(`Bob verifies appointment access and keeps booking details private in ${locale}`, async ({page}) => {
+  test(`Mora verifies appointment access and keeps booking details private in ${locale}`, async ({page}) => {
     test.skip(process.env.NEXT_PUBLIC_BOB_IN_CHAT_BOOKING === 'true', 'Verifies the original lookup when inline booking is disabled');
     const ar = locale === 'ar';
     await page.setViewportSize(ar ? {width: 360, height: 800} : {width: 834, height: 980});
@@ -228,7 +232,7 @@ for (const locale of ['ar', 'en'] as const) {
     });
 
     await page.goto(`/${locale}/faq`, {waitUntil: 'domcontentloaded'});
-    await page.getByRole('button', {name: ar ? 'تحدث مع بوب' : 'Chat with Bob'}).click();
+    await page.getByRole('button', {name: ar ? 'تحدث مع مورا' : 'Chat with Mora'}).click();
     const dialog = page.getByRole('dialog');
     const input = dialog.getByRole('textbox');
     const ask = async (text: string) => {
@@ -265,7 +269,8 @@ for (const locale of ['ar', 'en'] as const) {
   });
 }
 
-test('Bob shows pending feedback and retries without duplicating the visitor message', async ({page}) => {
+test('Mora shows pending feedback and retries without duplicating the visitor message', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('theme', 'light'));
   await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled: true}}));
   let calls = 0;
   let completeFirstRequest: () => void = () => {};
@@ -279,18 +284,19 @@ test('Bob shows pending feedback and retries without duplicating the visitor mes
     return route.fulfill({json: {text: 'Which service are you interested in?'}});
   });
   await page.goto('/en/faq', {waitUntil: 'domcontentloaded'});
-  await page.getByRole('button', {name: 'Chat with Bob'}).click();
-  const dialog = page.getByRole('dialog', {name: 'Chat with Bob'});
+  await page.getByRole('button', {name: 'Chat with Mora'}).click();
+  const dialog = page.getByRole('dialog', {name: 'Chat with Mora'});
   const input = dialog.getByRole('textbox');
   await input.fill('Show me the steps');
   await input.press('Enter');
   const loading = dialog.locator('.mc-reply-status');
   try {
-    await expect(loading.locator('.mc-typing-label')).toHaveText('Bob is preparing a reply…');
+    await expect(loading.locator('.mc-typing-label')).toHaveText('Mora is preparing a reply…');
     await expect(loading.locator('.mc-reply-mascot svg')).toHaveCSS('animation-name', 'mc-reply-hop');
+    await expect(loading.locator('.mc-reply-mascot .mc-1').first()).toHaveCSS('fill', 'rgb(247, 118, 30)');
     await expect(loading.locator('.mc-reply-dots > span')).toHaveCount(3);
     await expect(loading.locator('.mc-reply-dots > span').first()).toHaveCSS('animation-name', 'mc-dot');
-    await expect(loading.locator('.mc-typing-label')).toHaveText('Bob is still working on your reply…');
+    await expect(loading.locator('.mc-typing-label')).toHaveText('Mora is still working on your reply…');
     await expect(dialog.getByRole('button', {name: 'Send message'})).toHaveAttribute('aria-busy', 'true');
   } finally {
     completeFirstRequest();
@@ -304,7 +310,7 @@ test('Bob shows pending feedback and retries without duplicating the visitor mes
   await expect(dialog.getByText('Show me the steps', {exact: true})).toHaveCount(1);
 });
 
-test('Bob waits for the rate limit to clear before sending or retrying', async ({page}) => {
+test('Mora waits for the rate limit to clear before sending or retrying', async ({page}) => {
   await page.clock.install();
   await page.route('**/api/chatbot/status', route => route.fulfill({json: {enabled: true}}));
   const original = 'Tell me about your services';
@@ -317,8 +323,8 @@ test('Bob waits for the rate limit to clear before sending or retrying', async (
     return route.fulfill({json: {text: 'Which service are you interested in?'}});
   });
   await page.goto('/en/faq', {waitUntil: 'domcontentloaded'});
-  await page.getByRole('button', {name: 'Chat with Bob'}).click();
-  const dialog = page.getByRole('dialog', {name: 'Chat with Bob'});
+  await page.getByRole('button', {name: 'Chat with Mora'}).click();
+  const dialog = page.getByRole('dialog', {name: 'Chat with Mora'});
   const input = dialog.getByRole('textbox');
   const retry = dialog.locator('.mc-retry');
   await input.fill(original);
@@ -350,7 +356,7 @@ test('the admin switch saves independently of booking settings', async ({page}) 
     return route.fulfill({json: {enabled}});
   });
   await page.goto('/en/staff/settings', {waitUntil: 'domcontentloaded'});
-  const toggle = page.getByRole('switch', {name: 'Show Bob on the public website'});
+  const toggle = page.getByRole('switch', {name: 'Show Mora on the public website'});
   await expect(toggle).toBeChecked();
   await toggle.click();
   await expect(toggle).not.toBeChecked();

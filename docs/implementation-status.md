@@ -1,3 +1,11 @@
+# Mora assistant name and light palette — 13 December 2026
+
+- The public chat, booking form, Admin setting and Gemini persona now use Mora in English and مورا in Arabic. Gesture commands accept the new and previous names. Rate-limit keys and the booking rollout flag retain their existing identifiers.
+- The launcher and reply-loading mascot use the site’s `--amc-orange-500` token in light mode, with navy eyebrows and outline. This uses the implemented navy and orange site palette. The historical design specification describes the previous black and gold palette.
+- All 61 focused Vitest cases passed, covering SSR in both languages, animation commands, the Gemini persona payload and existing moderated replies.
+- Scoped ESLint passed. Three component scenarios in locally installed Chrome passed, covering the 360px Arabic dark launcher, the 834px English light launcher, reduced motion, and the orange mascot during reply loading. Both screenshots were visually reviewed. Graphify was refreshed locally in its Git-ignored directory.
+- The production web build with in-chat booking enabled passed TypeScript and generated 77 pages. The local `metadataBase` fallback warning was present. Seven Playwright scenarios against that build in local Chrome passed with mocked HTTP responses. They covered booking and animation in both languages, the orange reply-loading mascot, live visibility, and saving the renamed Admin switch.
+
 # Dependabot Solar ignore rule, routine minor/patch auto-merge, and Vitest 5 DB suite fix — 08 December 2026
 
 - Fixed `TypeError: describe.sequential is not a function` in `apps/api/src/modules/bookings/bookings.db.test.ts` under Vitest `5.1.2` (which removed `describe.sequential`; tests inside `describe(...)` run sequentially by default in `vitest.db.config.ts`). Audited all `*.test.ts`/`*.test.tsx` files and confirmed no other `.sequential` calls exist.

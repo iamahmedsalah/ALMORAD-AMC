@@ -22,7 +22,7 @@ import './mascot-actions.css';
 
 export type MascotState = 'idle' | 'listening' | 'typing' | 'thinking' | 'talking' | 'happy';
 export type MascotThemeMode = 'auto' | 'light' | 'dark';
-export type MascotVariant = 'cream' | 'navy';
+export type MascotVariant = 'orange' | 'cream' | 'navy';
 type MascotReply = ChatReply & {excludeFromHistory?: boolean; content?: ReactNode};
 type LocalReply = MascotReply & {onStart?: () => void};
 
@@ -78,7 +78,7 @@ interface ChatMessage {
 }
 
 const DEFAULT_VARIANTS: { light: MascotVariant; dark: MascotVariant } = {
-  light: 'cream',
+  light: 'orange',
   dark: 'navy',
 };
 
@@ -149,9 +149,9 @@ function prefersReducedMotion(): boolean {
 
 export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function MascotChat(
   {
-    botName = 'بوب',
     side = 'right',
     dir,
+    botName = dir === 'ltr' ? 'Mora' : 'مورا',
     greeting,
     teaser,
     placeholder,

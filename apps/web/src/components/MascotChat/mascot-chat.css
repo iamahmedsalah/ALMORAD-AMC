@@ -877,17 +877,21 @@ html body .mc .mc-send {
 }
 
 /* ---------- Variants & Theme ---------- */
-.mc[data-variant='cream'] {
-  --c-body: #f6edd7;
-  --c-ink: #062247;
+.mc:is([data-variant='cream'], [data-variant='orange']) {
+  --c-body: var(--cream);
+  --c-ink: var(--navy);
   --c-paper: #fffaf0;
-  --c-brow: #062247;
-  --c-rim: #062247;
+  --c-brow: var(--navy);
+  --c-rim: var(--navy);
   --c-rim-w: 30px;
 }
 
 .mc[data-variant='cream'] .mascot {
   filter: drop-shadow(0 8px 8px rgba(6, 34, 71, 0.16));
+}
+
+.mc[data-variant='orange'] {
+  --c-body: var(--amc-orange-500);
 }
 
 .mc[data-theme='dark'] .mascot {

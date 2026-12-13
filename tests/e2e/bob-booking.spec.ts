@@ -46,7 +46,7 @@ for (const locale of ['ar', 'en'] as const) {
       });
 
       await page.goto(`/${locale}/faq`, {waitUntil: 'domcontentloaded'});
-      const launcher = page.getByRole('button', {name: ar ? 'تحدث مع بوب' : 'Chat with Bob'});
+      const launcher = page.getByRole('button', {name: ar ? 'تحدث مع مورا' : 'Chat with Mora'});
       if (ar) await launcher.tap(); else await launcher.click();
       const dialog = page.getByRole('dialog');
       const composer = dialog.getByRole('textbox', {name: ar ? 'اكتب رسالتك' : 'Type your message'});
@@ -107,7 +107,7 @@ test.describe('touch booking controls', () => {
     }}}));
     await page.route('**/api/booking/slots?*', route => route.fulfill({json: {slots: [], timezone: 'Africa/Cairo'}}));
     await page.goto('/ar/faq', {waitUntil: 'domcontentloaded'});
-    await page.getByRole('button', {name: 'تحدث مع بوب'}).tap();
+    await page.getByRole('button', {name: 'تحدث مع مورا'}).tap();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', {name: 'حجز اجتماع', exact: true}).tap();
     const service = dialog.getByRole('combobox', {name: 'الخدمة', exact: true});
@@ -161,7 +161,7 @@ test.describe('touch booking controls', () => {
 });
 
 for (const locale of ['ar', 'en'] as const) {
-  test(`Bob books a meeting inside chat in ${locale}`, async ({page}) => {
+  test(`Mora books a meeting inside chat in ${locale}`, async ({page}) => {
     test.skip(!bookingEnabled, 'Requires a web build with NEXT_PUBLIC_BOB_IN_CHAT_BOOKING=true');
     const ar = locale === 'ar';
     await page.setViewportSize({width: ar ? 360 : 834, height: ar ? 800 : 980});
@@ -199,7 +199,7 @@ for (const locale of ['ar', 'en'] as const) {
     });
 
     await page.goto(`/${locale}/faq`, {waitUntil: 'domcontentloaded'});
-    const launcher = page.getByRole('button', {name: ar ? 'تحدث مع بوب' : 'Chat with Bob'});
+    const launcher = page.getByRole('button', {name: ar ? 'تحدث مع مورا' : 'Chat with Mora'});
     await launcher.click();
     const dialog = page.getByRole('dialog');
     const composer = dialog.getByRole('textbox', {name: ar ? 'اكتب رسالتك' : 'Type your message'});

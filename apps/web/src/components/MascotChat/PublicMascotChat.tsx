@@ -18,7 +18,7 @@ class ChatReplyError extends Error {
     readonly retryAfterSeconds?: number,
     readonly dailyLimit = false,
   ) {
-    super('Bob’s reply is unavailable');
+    super('Mora’s reply is unavailable');
   }
 }
 
@@ -60,10 +60,10 @@ export function PublicMascotChat({locale}: {locale: Locale}) {
     };
   }, []);
 
-  return enabled ? <BobChat key={locale} locale={locale} onDisabled={hideChat}/> : null;
+  return enabled ? <MoraChat key={locale} locale={locale} onDisabled={hideChat}/> : null;
 }
 
-function BobChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void}) {
+function MoraChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void}) {
   const ar = locale === 'ar';
   const bookingEnabled = process.env.NEXT_PUBLIC_BOB_IN_CHAT_BOOKING === 'true';
   const [bookingActive, setBookingActive] = useState(false);
@@ -129,12 +129,12 @@ function BobChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void})
   const errorReply = useCallback((error: unknown) => {
     const rateLimit = error instanceof ChatReplyError && error.rateLimited ? error : undefined;
     const rateLimitText = rateLimit?.dailyLimit
-      ? ar ? 'وصلنا لحد رسائل بوب لليوم. تقدر تكمل من الروابط.' : 'Bob has reached today’s message limit. You can continue using these links.'
+      ? ar ? 'وصلنا لحد رسائل مورا لليوم. تقدر تكمل من الروابط.' : 'Mora has reached today’s message limit. You can continue using these links.'
       : ar ? 'الرسائل اتبعت بسرعة. استنى شوية أو كمل من الروابط.' : 'Messages were sent too quickly. Wait a moment or continue using these links.';
     return {
       text: rateLimit
         ? rateLimitText
-        : ar ? 'بوب مش قادر يرد دلوقتي. جرّب تاني أو استخدم أحد الروابط.' : 'Bob can’t reply right now. Try again or use one of these links.',
+        : ar ? 'مورا مش قادرة ترد دلوقتي. جرّب تاني أو استخدم أحد الروابط.' : 'Mora can’t reply right now. Try again or use one of these links.',
       links: Object.values(chatNavigation(locale)),
       retryAfterSeconds: rateLimit?.retryAfterSeconds,
     };
@@ -142,19 +142,19 @@ function BobChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void})
 
   return (
     <MascotChat
-      botName={ar ? 'بوب' : 'Bob'}
+      botName={ar ? 'مورا' : 'Mora'}
       dir={ar ? 'rtl' : 'ltr'}
       side={ar ? 'left' : 'right'}
       greeting={ar
-        ? bookingEnabled ? 'أهلًا، أنا بوب! اسألني عن خدمات المراد أو احجز اجتماع معايا هنا.' : 'أهلًا، أنا بوب! اسألني عن خدمات المراد أو خطوات الشغل، أو افتح صفحة الحجز.'
-        : bookingEnabled ? 'Hi, I’m Bob! Ask about ALMORAD’s services or book a meeting here.' : 'Hi, I’m Bob! Ask about ALMORAD’s services, how they work, or how to book a meeting.'}
-      teaser={ar ? 'أهلًا، أنا بوب! محتاج مساعدة؟' : 'Hi, I’m Bob! Need help?'}
-      placeholder={ar ? 'اكتب رسالتك لبوب…' : 'Message Bob…'}
+        ? bookingEnabled ? 'أهلًا، أنا مورا! اسألني عن خدمات المراد أو احجز اجتماع معايا هنا.' : 'أهلًا، أنا مورا! اسألني عن خدمات المراد أو خطوات الشغل، أو افتح صفحة الحجز.'
+        : bookingEnabled ? 'Hi, I’m Mora! Ask about ALMORAD’s services or book a meeting here.' : 'Hi, I’m Mora! Ask about ALMORAD’s services, how they work, or how to book a meeting.'}
+      teaser={ar ? 'أهلًا، أنا مورا! محتاج مساعدة؟' : 'Hi, I’m Mora! Need help?'}
+      placeholder={ar ? 'اكتب رسالتك لمورا…' : 'Message Mora…'}
       chips={ar ? ['خدمات المراد AMC', bookingLabel, statusLabel, 'تواصل معنا', 'وريني حركة'] : ['Our 11 services', bookingLabel, statusLabel, 'Contact & office', 'Show me a move']}
       labels={{
         statusOnline: ar ? 'مساعد المراد AMC' : 'ALMORAD AMC assistant',
-        statusThinking: ar ? 'بوب بيحضّر الرد…' : 'Bob is preparing a reply…',
-        statusWaiting: ar ? 'بوب لسه بيحضّر الرد…' : 'Bob is still working on your reply…',
+        statusThinking: ar ? 'مورا بتحضّر الرد…' : 'Mora is preparing a reply…',
+        statusWaiting: ar ? 'مورا لسه بتحضّر الرد…' : 'Mora is still working on your reply…',
       }}
       getErrorReply={errorReply}
       getLocalReply={getLocalReply}

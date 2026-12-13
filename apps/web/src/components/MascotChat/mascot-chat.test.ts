@@ -18,12 +18,13 @@ afterEach(() => {
 });
 
 it.each([
-  ['يا بوب، ارمش!', 'blink'], ['Blink your eyes', 'blink'],
-  ['ممكن تلوّحلي؟', 'wave'], ['Could you please wave at me, Bob?', 'wave'],
+  ['يا مورا، ارمش!', 'blink'], ['Blink your eyes', 'blink'],
+  ['ممكن تلوّحلي؟', 'wave'], ['Could you please wave at me, Mora?', 'wave'],
   ['لوّح بالإيدين الاتنين', 'wave2'], ['Wave with both hands', 'wave2'],
-  ['بوب، نط شوية', 'jump'], ['Hop up, please!', 'jump'],
-  ['ارقص يا بوب', 'dance'], ['ممكن ترقص؟', 'dance'], ['Show me a move', 'dance'],
-  ['خد لفة', 'walk'], ['Bob, take a walk', 'walk'],
+  ['مورا، نط شوية', 'jump'], ['Hop up, please!', 'jump'],
+  ['ارقص يا مورا', 'dance'], ['ممكن ترقص؟', 'dance'], ['Show me a move', 'dance'],
+  ['خد لفة', 'walk'], ['Mora, take a walk', 'walk'],
+  ['يا بوب، ارمش!', 'blink'], ['Wave at me, Bob', 'wave'],
   ['احتفل معايا', 'cheer'], ['Celebrate with me', 'cheer'],
   ['اتمطّى', 'stretch'], ['Can you stretch your arms?', 'stretch'],
   ['هز كتافك', 'shrug'], ['Shrug your shoulders', 'shrug'],
@@ -35,24 +36,25 @@ it.each([
   expect(requestedMascotAction(message)).toBe(action);
 });
 
-describe('MascotChat ("بوب" / "Bob") and light-mode eyebrow theming', () => {
-  it('renders SSR-safely in Arabic ("بوب") and English ("Bob") with unique clipPath IDs and mc-brow eyebrows', () => {
+describe('MascotChat ("مورا" / "Mora") and light-mode eyebrow theming', () => {
+  it('renders SSR-safely in Arabic ("مورا") and English ("Mora") with unique clipPath IDs and mc-brow eyebrows', () => {
     const htmlAr = renderToStaticMarkup(createElement(MascotChat, {dir: 'rtl', side: 'left', onSend: async () => 'ok'}));
-    const htmlEn = renderToStaticMarkup(createElement(MascotChat, {dir: 'ltr', botName: 'Bob', onSend: async () => 'ok'}));
+    const htmlEn = renderToStaticMarkup(createElement(MascotChat, {dir: 'ltr', theme: 'dark', onSend: async () => 'ok'}));
     expect(renderToStaticMarkup(createElement(PublicMascotChat, {locale: 'ar'}))).toBe('');
 
-    expect(htmlAr).toContain('>بوب<');
+    expect(htmlAr).toContain('>مورا<');
     expect(htmlAr).toContain('data-side="left"');
     expect(htmlAr).toContain('data-theme="light"');
-    expect(htmlAr).toContain('data-variant="cream"');
+    expect(htmlAr).toContain('data-variant="orange"');
     expect(htmlAr).toContain('aria-hidden="true"');
     expect(htmlAr).toContain('inert=""');
     expect(htmlAr).toContain('class="brow brow-l"');
     expect(htmlAr).toContain('class="brow brow-r"');
     expect(htmlAr).toContain('class="mc-brow"');
 
-    expect(htmlEn).toContain('>Bob<');
+    expect(htmlEn).toContain('>Mora<');
     expect(htmlEn).toContain('data-side="right"');
+    expect(htmlEn).toContain('data-variant="navy"');
 
     const dualHtml = renderToStaticMarkup(
       createElement(
@@ -67,13 +69,14 @@ describe('MascotChat ("بوب" / "Bob") and light-mode eyebrow theming', () => {
     expect(new Set(clipIds).size).toBe(6);
   });
 
-  it('defines high-contrast navy eyebrows (--c-brow: #062247) in cream/light mode', () => {
+  it('uses the brand orange and navy details in the light mascot variant', () => {
     const css = readFileSync(
       resolve(REPO_ROOT, 'apps/web/src/components/MascotChat/mascot-chat.css'),
       'utf8'
     );
     expect(css).toMatch(/--c-brow:\s*#f6edd7/);
-    expect(css).toMatch(/\.mc\[data-variant='cream'\][\s\S]*?--c-brow:\s*#062247/);
+    expect(css).toMatch(/\.mc\[data-variant='orange'\]\s*\{\s*--c-body:\s*var\(--amc-orange-500\)/);
+    expect(css).toMatch(/\.mc:is\(\[data-variant='cream'\], \[data-variant='orange'\]\)\s*\{[^}]*--c-brow:\s*var\(--navy\)/);
     expect(css).toMatch(/\.mc\s+\.mc-brow\s*\{[\s\S]*?fill:\s*var\(--c-brow\)/);
   });
 

@@ -29,6 +29,7 @@ it('sends one structured request to Gemini with bounded reasoning and redacted i
   expect(String(url)).toMatch(/\/models\/gemini-3\.5-flash-lite:generateContent$/);
   expect(options.body).not.toContain('qa@example.invalid');
   expect(options.body).not.toContain('synthetic-test-key');
+  expect(JSON.parse(options.body).systemInstruction.parts[0].text).toContain('You are Mora (مورا in Arabic)');
   expect(JSON.parse(options.body).generationConfig).toMatchObject({
     responseMimeType: 'application/json', thinkingConfig: {thinkingLevel: 'MEDIUM'},
   });

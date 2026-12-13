@@ -135,7 +135,7 @@ export function ChatBooking({locale, hint, onFinish}: {locale: Locale; hint: Boo
   }
 
   if (step === 'cancelled') return <h3 ref={heading} tabIndex={-1} role="status">{ar ? 'اتقفل الحجز.' : 'Booking form closed.'}</h3>;
-  const title = step === 'options' ? ar ? 'احجز مع بوب' : 'Book with Bob'
+  const title = step === 'options' ? ar ? 'احجز مع مورا' : 'Book with Mora'
     : step === 'slots' ? c.choose : step === 'details' ? c.details : step === 'review' ? c.review : c.saved;
   const currentStep = steps.indexOf(step);
   const stepLabels = ar ? ['الخدمة', 'الموعد', 'البيانات', 'المراجعة', 'التأكيد'] : ['Service', 'Time', 'Details', 'Review', 'Saved'];

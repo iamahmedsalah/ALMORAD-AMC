@@ -41,12 +41,12 @@ export function ChatbotSettings({locale, csrfToken}: {locale: Locale; csrfToken:
 
   return (
     <section className="staff-panel" aria-busy={pending || (enabled === undefined && !feedback)}>
-      <h2 className="dash-card-heading"><SolarIcon name="chat-round-line-linear"/>{ar ? 'شات بوب' : 'Bob chatbot'}</h2>
-      <p id={id} className="staff-note">{ar ? 'تحكّم في ظهور بوب لزوار الموقع. الصفحات المفتوحة تتحدّث خلال دقيقة.' : 'Control whether visitors can see Bob. Open pages update within a minute.'}</p>
+      <h2 className="dash-card-heading"><SolarIcon name="chat-round-line-linear"/>{ar ? 'شات مورا' : 'Mora chatbot'}</h2>
+      <p id={id} className="staff-note">{ar ? 'تحكّم في ظهور مورا لزوار الموقع. الصفحات المفتوحة تتحدّث خلال دقيقة.' : 'Control whether visitors can see Mora. Open pages update within a minute.'}</p>
       {enabled !== undefined && (
         <label className="booking-check">
           <Switch checked={enabled} disabled={pending} aria-describedby={id} onCheckedChange={next => void save(next)}/>
-          <span>{ar ? 'إظهار شات بوب على الموقع' : 'Show Bob on the public website'}</span>
+          <span>{ar ? 'إظهار شات مورا على الموقع' : 'Show Mora on the public website'}</span>
         </label>
       )}
       {(pending || (enabled === undefined && !feedback)) && <p role="status">{pending ? (ar ? 'جارٍ الحفظ…' : 'Saving…') : (ar ? 'جارٍ تحميل إعداد الشات…' : 'Loading chat settings…')}</p>}

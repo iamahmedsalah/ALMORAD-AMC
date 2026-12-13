@@ -21,15 +21,15 @@ const commands = {
 } as const;
 
 const descriptions: Record<MascotAction, {ar: string; en: string}> = {
-  blink: {ar: 'رمشة صغيرة من بوب.', en: 'A quick blink from Bob.'},
+  blink: {ar: 'رمشة صغيرة من مورا.', en: 'A quick blink from Mora.'},
   wave: {ar: 'أهو بسلّم عليك!', en: 'A little wave for you!'},
   wave2: {ar: 'سلام بالإيدين الاتنين!', en: 'A two-handed hello!'},
   jump: {ar: 'دي نطّة مخصوص ليك!', en: 'A little hop, just for you!'},
   walk: {ar: 'هاخد لفة صغيرة وأرجع.', en: 'A quick stroll and I’ll be back.'},
   cheer: {ar: 'يلا نحتفل!', en: 'Let’s celebrate!'},
-  dance: {ar: 'دي رقصة بوب!', en: 'Here’s Bob’s dance!'},
+  dance: {ar: 'دي رقصة مورا!', en: 'Here’s Mora’s dance!'},
   stretch: {ar: 'تمطيطة صغيرة ونرجع للشغل.', en: 'A quick stretch and I’m ready.'},
-  shrug: {ar: 'هزّة كتف من بوب.', en: 'A little shrug from Bob.'},
+  shrug: {ar: 'هزّة كتف من مورا.', en: 'A little shrug from Mora.'},
   peek: {ar: 'هستخبّى ثانية… أهو أنا رجعت!', en: 'I’ll hide for a second… peekaboo!'},
   look: {ar: 'ببص يمين وشمال!', en: 'Looking left and right!'},
 };
@@ -37,8 +37,8 @@ const descriptions: Record<MascotAction, {ar: string; en: string}> = {
 export function requestedMascotAction(message: string) {
   const command = message.toLowerCase().normalize('NFKD').replace(/\p{M}|ـ/gu, '')
     .replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-    .replace(/^(?:(?:bob|can you|could you|would you|please|show me how you|يا بوب|بوب|ممكن|ينفع|لو سمحت|من فضلك|وريني ازاي) )+/u, '')
-    .replace(/(?: (?:bob|please|يا بوب|لو سمحت|من فضلك))+$/u, '');
+    .replace(/^(?:(?:mora|bob|can you|could you|would you|please|show me how you|(?:يا )?(?:مورا|بوب)|ممكن|ينفع|لو سمحت|من فضلك|وريني ازاي) )+/u, '')
+    .replace(/(?: (?:mora|bob|please|(?:يا )?(?:مورا|بوب)|لو سمحت|من فضلك))+$/u, '');
 
   if (/^(?:show me a move|do (?:a move|something fun)|اعمل (?:اي )?حركه|اعمل حركه من حركاتك|وريني حركه)$/u.test(command)) return 'dance';
   return (Object.keys(commands) as (keyof typeof commands)[]).find(action => commands[action].some(pattern => pattern.test(command)));
