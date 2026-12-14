@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,8 +7,6 @@ import { MascotChat } from './MascotChat';
 import { ChatAttachments } from './ChatAttachments';
 import { PublicMascotChat } from './PublicMascotChat';
 import {requestedMascotAction} from './mascot-actions';
-
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..');
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -36,8 +31,8 @@ it.each([
   expect(requestedMascotAction(message)).toBe(action);
 });
 
-describe('MascotChat ("مورا" / "Mora") and light-mode eyebrow theming', () => {
-  it('renders SSR-safely in Arabic ("مورا") and English ("Mora") with unique clipPath IDs and mc-brow eyebrows', () => {
+describe('MascotChat ("مورا" / "Mora") theme and artwork', () => {
+  it('renders SSR-safely in Arabic ("مورا") and English ("Mora") with isolated SVG definitions', () => {
     const htmlAr = renderToStaticMarkup(createElement(MascotChat, {dir: 'rtl', side: 'left', onSend: async () => 'ok'}));
     const htmlEn = renderToStaticMarkup(createElement(MascotChat, {dir: 'ltr', theme: 'dark', onSend: async () => 'ok'}));
     expect(renderToStaticMarkup(createElement(PublicMascotChat, {locale: 'ar'}))).toBe('');
@@ -45,16 +40,16 @@ describe('MascotChat ("مورا" / "Mora") and light-mode eyebrow theming', () =
     expect(htmlAr).toContain('>مورا<');
     expect(htmlAr).toContain('data-side="left"');
     expect(htmlAr).toContain('data-theme="light"');
-    expect(htmlAr).toContain('data-variant="orange"');
+    expect(htmlAr).toContain('data-variant="navy"');
     expect(htmlAr).toContain('aria-hidden="true"');
     expect(htmlAr).toContain('inert=""');
     expect(htmlAr).toContain('class="brow brow-l"');
     expect(htmlAr).toContain('class="brow brow-r"');
-    expect(htmlAr).toContain('class="mc-brow"');
+    expect(htmlAr).toContain('class="pupil"');
 
     expect(htmlEn).toContain('>Mora<');
     expect(htmlEn).toContain('data-side="right"');
-    expect(htmlEn).toContain('data-variant="navy"');
+    expect(htmlEn).toContain('data-variant="orange"');
 
     const dualHtml = renderToStaticMarkup(
       createElement(
@@ -64,20 +59,12 @@ describe('MascotChat ("مورا" / "Mora") and light-mode eyebrow theming', () =
         createElement(MascotChat, { onSend: async () => 'ok' })
       )
     );
-    const clipIds = [...dualHtml.matchAll(/<clipPath id="([^"]+)"/g)].map((m) => m[1]);
-    expect(clipIds.length).toBe(6);
-    expect(new Set(clipIds).size).toBe(6);
-  });
-
-  it('uses the brand orange and navy details in the light mascot variant', () => {
-    const css = readFileSync(
-      resolve(REPO_ROOT, 'apps/web/src/components/MascotChat/mascot-chat.css'),
-      'utf8'
-    );
-    expect(css).toMatch(/--c-brow:\s*#f6edd7/);
-    expect(css).toMatch(/\.mc\[data-variant='orange'\]\s*\{\s*--c-body:\s*var\(--amc-orange-500\)/);
-    expect(css).toMatch(/\.mc:is\(\[data-variant='cream'\], \[data-variant='orange'\]\)\s*\{[^}]*--c-brow:\s*var\(--navy\)/);
-    expect(css).toMatch(/\.mc\s+\.mc-brow\s*\{[\s\S]*?fill:\s*var\(--c-brow\)/);
+    const ids = [...dualHtml.matchAll(/<(?:clipPath|radialGradient|g) id="([^"]+)"/g)].map(m => m[1]);
+    expect(ids).toHaveLength(10);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) {
+      expect(dualHtml).toContain(`#${id}`);
+    }
   });
 
   it('renders accessible new-tab attachments and a text alternative for the workflow', () => {

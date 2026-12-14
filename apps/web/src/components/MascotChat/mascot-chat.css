@@ -11,12 +11,11 @@
   --paper: #fbf7ec;
   --amber: #f2b134;
   --ink: #0b1b33;
-  --c-body: #062247;
-  --c-ink: #062449;
-  --c-paper: #f6edd7;
-  --c-brow: #f6edd7;
-  --c-rim: transparent;
-  --c-rim-w: 0px;
+  --c-body: var(--amc-navy-900);
+  --c-edge: var(--amc-navy-950);
+  --c-ink: #112548;
+  --c-paper: var(--cream);
+  --c-brow: var(--c-paper);
   --mw: 116px;
   --lx: -1;
   position: fixed;
@@ -87,36 +86,12 @@ html body .mc .mc-launcher {
   transform-box: fill-box;
 }
 
-.mc .mc-1 {
-  fill: var(--c-body);
+.mc .mascot stop {
+  transition: stop-color 0.35s;
+}
+
+.mc .mascot [fill] {
   transition: fill 0.35s;
-}
-
-.mc .mc-3 {
-  fill: var(--c-ink);
-  transition: fill 0.35s;
-}
-
-.mc .mc-4 {
-  fill: var(--c-paper);
-  transition: fill 0.35s;
-}
-
-.mc .mc-brow {
-  fill: var(--c-brow);
-  transition: fill 0.35s;
-}
-
-.mc .mc-2 {
-  fill: none;
-}
-
-.mc .mc-rim {
-  fill: var(--c-rim);
-  stroke: var(--c-rim);
-  stroke-width: var(--c-rim-w);
-  stroke-linejoin: round;
-  transition: fill 0.35s, stroke 0.35s;
 }
 
 .mc .mascot .torso {
@@ -877,21 +852,18 @@ html body .mc .mc-send {
 }
 
 /* ---------- Variants & Theme ---------- */
-.mc:is([data-variant='cream'], [data-variant='orange']) {
+/* Preserve the supplied Illustrator colors on dark backgrounds. */
+.mc[data-variant='orange'] {
+  --c-body: #f47621;
+  --c-edge: #da5a26;
+  --c-brow: var(--c-ink);
+}
+
+.mc[data-variant='cream'] {
   --c-body: var(--cream);
-  --c-ink: var(--navy);
+  --c-edge: var(--navy);
   --c-paper: #fffaf0;
   --c-brow: var(--navy);
-  --c-rim: var(--navy);
-  --c-rim-w: 30px;
-}
-
-.mc[data-variant='cream'] .mascot {
-  filter: drop-shadow(0 8px 8px rgba(6, 34, 71, 0.16));
-}
-
-.mc[data-variant='orange'] {
-  --c-body: var(--amc-orange-500);
 }
 
 .mc[data-theme='dark'] .mascot {
@@ -929,11 +901,6 @@ html body .mc .mc-send {
 
 .mc[data-theme='dark'] .mc-reply-loading {
   --mc-reply-accent: var(--amber);
-}
-
-.mc[data-theme='dark'] .mc-reply-mascot {
-  --c-rim: color-mix(in srgb, var(--cream) 75%, var(--navy));
-  --c-rim-w: 16px;
 }
 
 .mc[data-theme='dark'] .mc-chip {

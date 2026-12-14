@@ -30,6 +30,7 @@ it('escapes closing-tag characters when serializing JSON-LD', () => {
 });
 
 it('builds factual Organization JSON-LD with verified address, logo, and social profiles', () => {
+  vi.stubEnv('NEXT_PUBLIC_CONTACT_PHONE', undefined);
   const org = organizationJsonLd('en', 'https://almorad-amc.com');
   expect(org['@type']).toBe('Organization');
   expect(org.name).toBe('ALMORAD AMC');
@@ -58,16 +59,18 @@ it('builds factual Organization JSON-LD with verified address, logo, and social 
   expect(Array.isArray(org.areaServed)).toBe(true);
   expect(Array.isArray(org.sameAs)).toBe(true);
   expect(org.sameAs?.length).toBeGreaterThan(0);
-  expect(org.contactPoint).toBeUndefined();
+  expect(org.contactPoint.telephone).toBe('+201132857306');
 });
 
-it('includes ContactPoint only when public contact env vars are configured', () => {
+it('publishes the configured phone and email together when overridden', () => {
+  vi.stubEnv('NEXT_PUBLIC_CONTACT_PHONE', '+20 100 000 0000');
   vi.stubEnv('NEXT_PUBLIC_CONTACT_EMAIL', 'hello@almorad-amc.com');
   const org = organizationJsonLd('ar', 'https://almorad-amc.com');
   expect(org.contactPoint).toEqual({
     '@type': 'ContactPoint',
     contactType: 'customer service',
     email: 'hello@almorad-amc.com',
+    telephone: '+201000000000',
     availableLanguage: ['English', 'Arabic'],
   });
 });

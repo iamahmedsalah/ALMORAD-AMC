@@ -97,7 +97,7 @@ export async function Footer() {
           <div className="footer-identity">
             <Link href="/" aria-label="ALMORAD AMC"><LogoLockup locale={locale} /></Link>
             <p>{c.footer}</p>
-            <address className="footer-contact"><p><SolarIcon name="map-point-linear"/>{officeAddress[locale]}</p>{contact.phone&&<a href={'tel:'+contact.phone.replace(/[^+0-9]/g,'')}><SolarIcon name="phone-linear"/><bdi>{contact.phone}</bdi></a>}{contact.email&&<a href={'mailto:'+contact.email}><SolarIcon name="letter-linear"/><bdi>{contact.email}</bdi></a>}</address>
+            <address className="footer-contact"><p><SolarIcon name="map-point-linear"/>{officeAddress[locale]}</p><a href={'tel:'+contact.dialPhone}><SolarIcon name="phone-linear"/><bdi dir="ltr">{contact.phone}</bdi></a>{contact.email&&<a href={'mailto:'+contact.email}><SolarIcon name="letter-linear"/><bdi>{contact.email}</bdi></a>}</address>
           </div>
           <div className="footer-quick-actions">
             <Link href="/booking" className="button button-primary rounded-squircle-md">{b.title}<span aria-hidden="true">&#8599;</span></Link>

@@ -78,8 +78,8 @@ interface ChatMessage {
 }
 
 const DEFAULT_VARIANTS: { light: MascotVariant; dark: MascotVariant } = {
-  light: 'orange',
-  dark: 'navy',
+  light: 'navy',
+  dark: 'orange',
 };
 
 const DEFAULT_AR_CHIPS = ['خدماتكم', 'حجز اجتماع', 'تواصل معنا'];

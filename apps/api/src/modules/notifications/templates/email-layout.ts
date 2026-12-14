@@ -1,4 +1,4 @@
-import {officeAddress, meetingUrlInput} from '@amc/shared';
+import {officeAddress, officePhone, meetingUrlInput} from '@amc/shared';
 
 export type EmailIconName =
   | 'reference'
@@ -157,7 +157,7 @@ function siteOrigin(): string {
 export function footerContact(): {email?: string; phone?: string} {
   return {
     email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || undefined,
-    phone: process.env.NEXT_PUBLIC_CONTACT_PHONE || undefined
+    phone: process.env.NEXT_PUBLIC_CONTACT_PHONE?.trim() || officePhone
   };
 }
 

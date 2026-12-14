@@ -50,16 +50,14 @@ export default async function Contact({ params }: { params: Promise<{ locale: st
                 </dd>
               </div>
             )}
-            {contact.phone && (
-              <div>
-                <dt>{c.contactPage.phone}</dt>
-                <dd>
-                  <a dir="ltr" href={`tel:${contact.phone}`}>
-                    {contact.phone}
-                  </a>
-                </dd>
-              </div>
-            )}
+            <div>
+              <dt>{c.contactPage.phone}</dt>
+              <dd>
+                <a dir="ltr" href={`tel:${contact.dialPhone}`}>
+                  {contact.phone}
+                </a>
+              </dd>
+            </div>
             <div>
               <dt>{c.contactPage.office}</dt>
               <dd>{address}</dd>

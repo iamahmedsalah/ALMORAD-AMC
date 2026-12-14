@@ -1,3 +1,10 @@
+# Mora artwork and office phone — 14 December 2026
+
+- The launcher and pending reply use the new owner-supplied Mascot AMC SVG geometry. The dark theme retains its orange gradients. The light theme uses the site's navy 900 and 950 tokens with cream eyebrows. Both retain the existing gesture controls and reduced-motion behavior. The supplied file and earlier exports remain intact. Chrome decoded the separate 825 × 891 transparent navy export in `docs/assets/mascot-chatbot-pack/mora-light-navy.svg`.
+- The shared office number is `01132857306`. The contact page and footer display it in both languages, with `+201132857306` used in dial links and homepage Organization data. Local rendering confirmed the number in Arabic and English email footers. The existing `NEXT_PUBLIC_CONTACT_PHONE` override still takes precedence.
+- Scoped ESLint passed. The initial unit run timed out during two API setup hooks while webpack was compiling. An unchanged `pnpm.cmd test` rerun passed all 383 tests across 53 suites. The production web build passed TypeScript and generated 77 pages with the existing local metadataBase warning.
+- Eight applicable Playwright chat tests passed against the local build with mocked responses. The two legacy lookup cases for disabled inline booking were excluded. Chrome checked both contact links and launcher bounds in English and Arabic, light and dark, across nine widths from 320 to 1440 px with reduced motion. Visual review included the resting and waving poses, the navy export, and phone, tablet and desktop screenshots. The existing fixed launcher can overlap address text at 834 px. Positioning was left unchanged.
+
 # Mora assistant name and light palette — 13 December 2026
 
 - The public chat, booking form, Admin setting and Gemini persona now use Mora in English and مورا in Arabic. Gesture commands accept the new and previous names. Rate-limit keys and the booking rollout flag retain their existing identifiers.
@@ -5,6 +12,7 @@
 - All 61 focused Vitest cases passed, covering SSR in both languages, animation commands, the Gemini persona payload and existing moderated replies.
 - Scoped ESLint passed. Three component scenarios in locally installed Chrome passed, covering the 360px Arabic dark launcher, the 834px English light launcher, reduced motion, and the orange mascot during reply loading. Both screenshots were visually reviewed. Graphify was refreshed locally in its Git-ignored directory.
 - The production web build with in-chat booking enabled passed TypeScript and generated 77 pages. The local `metadataBase` fallback warning was present. Seven Playwright scenarios against that build in local Chrome passed with mocked HTTP responses. They covered booking and animation in both languages, the orange reply-loading mascot, live visibility, and saving the renamed Admin switch.
+- Exported the original mascot pose in two standalone transparent SVGs under `docs/assets/mascot-chatbot-pack/`. Chrome decoded both 800 × 780 SVGs and verified their body colors, internal clipping references, transparency and unclipped edges. Both exports were visually reviewed.
 
 # Dependabot Solar ignore rule, routine minor/patch auto-merge, and Vitest 5 DB suite fix — 08 December 2026
 

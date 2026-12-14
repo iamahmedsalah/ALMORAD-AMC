@@ -29,16 +29,13 @@ export function organizationJsonLd(locale: Locale, origin: string | null) {
     .filter((profile) => profile.href && !profile.demo)
     .map((profile) => profile.href as string);
 
-  const contactPoint =
-    contact.email || contact.phone
-      ? {
-          '@type': 'ContactPoint',
-          contactType: 'customer service',
-          ...(contact.email ? { email: contact.email } : {}),
-          ...(contact.phone ? { telephone: contact.phone } : {}),
-          availableLanguage: ['English', 'Arabic'],
-        }
-      : undefined;
+  const contactPoint = {
+    '@type': 'ContactPoint',
+    contactType: 'customer service',
+    ...(contact.email ? { email: contact.email } : {}),
+    telephone: contact.dialPhone,
+    availableLanguage: ['English', 'Arabic'],
+  };
 
   const catalogItems = origin
     ? [
@@ -124,7 +121,7 @@ export function organizationJsonLd(locale: Locale, origin: string | null) {
     },
     hasMap: officeLocation.directionsUrl,
     ...(sameAs.length > 0 ? { sameAs } : {}),
-    ...(contactPoint ? { contactPoint } : {}),
+    contactPoint,
   };
 }
 

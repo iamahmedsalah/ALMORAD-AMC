@@ -53,9 +53,10 @@ for (const locale of ['ar', 'en'] as const) {
     const input = dialog.getByRole('textbox');
     const root = page.locator('.mc');
     const launcher = root.locator('.mc-launcher');
-    const mascotFill = ar ? 'rgb(6, 34, 71)' : 'rgb(247, 118, 30)';
-    await expect(root).toHaveAttribute('data-variant', ar ? 'navy' : 'orange');
-    await expect(launcher.locator('.mascot .mc-1').first()).toHaveCSS('fill', mascotFill);
+    const mascot = launcher.locator('.mascot');
+    await expect(root).toHaveAttribute('data-variant', ar ? 'orange' : 'navy');
+    await expect(mascot.locator('radialGradient stop').first()).toHaveCSS('stop-color', ar ? 'rgb(244, 118, 33)' : 'rgb(11, 31, 68)');
+    await expect(mascot.locator('.brow-l path')).toHaveCSS('fill', ar ? 'rgb(17, 37, 72)' : 'rgb(246, 237, 215)');
     await expect(dialog.locator('.mc-title')).toHaveText(ar ? 'مورا' : 'Mora');
     const ask = async (message: string) => {
       await input.fill(message);
@@ -293,7 +294,7 @@ test('Mora shows pending feedback and retries without duplicating the visitor me
   try {
     await expect(loading.locator('.mc-typing-label')).toHaveText('Mora is preparing a reply…');
     await expect(loading.locator('.mc-reply-mascot svg')).toHaveCSS('animation-name', 'mc-reply-hop');
-    await expect(loading.locator('.mc-reply-mascot .mc-1').first()).toHaveCSS('fill', 'rgb(247, 118, 30)');
+    await expect(loading.locator('.mc-reply-mascot radialGradient stop').first()).toHaveCSS('stop-color', 'rgb(11, 31, 68)');
     await expect(loading.locator('.mc-reply-dots > span')).toHaveCount(3);
     await expect(loading.locator('.mc-reply-dots > span').first()).toHaveCSS('animation-name', 'mc-dot');
     await expect(loading.locator('.mc-typing-label')).toHaveText('Mora is still working on your reply…');
