@@ -56,6 +56,8 @@ model StaffUser {
   googleEmail String? @db.VarChar(254)
   googleLinkedAt DateTime? @db.Timestamptz(3)
   assignedBookingsMulti BookingAssignee[]
+  blogPosts BlogPost[]
+  blogMedia BlogMedia[]
 }
 
 model StaffSession {
@@ -270,4 +272,78 @@ model BookingAssignee {
  staff StaffUser @relation(fields:[staffId],references:[id],onDelete:Cascade)
  @@id([bookingId,staffId])
  @@index([staffId])
+}
+
+enum BlogStatus {
+  DRAFT
+  REVIEW
+  CHANGES
+  READY
+  PUBLISHED
+  ARCHIVED
+}
+
+model BlogPost {
+  id String @id @default(uuid()) @db.Uuid
+  authorId String @db.Uuid
+  author StaffUser @relation(fields: [authorId], references: [id])
+  translations BlogTranslation[]
+  @@index([authorId])
+}
+
+model BlogTranslation {
+  id String @id @default(uuid()) @db.Uuid
+  idempotencyKey String @unique @db.Uuid
+  creatorId String @db.Uuid
+  postId String @db.Uuid
+  post BlogPost @relation(fields: [postId], references: [id])
+  locale String @db.VarChar(2)
+  status BlogStatus @default(DRAFT)
+  version Int @default(1)
+  draft Json
+  note String @default("")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  publishedAt DateTime? @db.Timestamptz(3)
+  featured Boolean @default(false)
+  liveId String? @unique @db.Uuid
+  live BlogRevision? @relation("published", fields:[liveId], references:[id])
+  revisions BlogRevision[] @relation("revisions")
+  slugs BlogSlug[]
+  media BlogMedia[]
+  @@unique([postId, locale])
+  @@index([locale, featured, publishedAt])
+  @@index([status, updatedAt])
+}
+
+model BlogRevision {
+  id String @id @default(uuid()) @db.Uuid
+  translationId String @db.Uuid
+  translation BlogTranslation @relation("revisions", fields:[translationId],references:[id])
+  publishedBy BlogTranslation? @relation("published")
+  actorId String @db.Uuid
+  data Json
+  mediaIds String[] @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([translationId, createdAt])
+  @@index([mediaIds], type: Gin)
+}
+
+model BlogSlug {
+  locale String @db.VarChar(2)
+  slug String @db.VarChar(120)
+  translationId String @db.Uuid
+  translation BlogTranslation @relation(fields:[translationId],references:[id])
+  @@id([locale, slug])
+  @@index([translationId])
+}
+
+model BlogMedia {
+  id String @id @default(uuid()) @db.Uuid
+  translationId String @db.Uuid
+  translation BlogTranslation @relation(fields:[translationId],references:[id])
+  uploaderId String @db.Uuid
+  uploader StaffUser @relation(fields:[uploaderId],references:[id])
+  path String @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([translationId])
 }

@@ -9,7 +9,16 @@ import {MenuToggle} from '@/components/ui/animated-icon';
 import { SolarIcon, type SolarName } from '@/components/ui/solar-icon';
 
 const subscribeMount = () => () => {};
-const navigationIcons: SolarName[] = ['widget-2-linear', 'users-group-rounded-linear', 'case-round-linear', 'users-group-rounded-linear', 'chat-round-line-linear', 'chat-round-line-linear', 'calendar-linear'];
+const navigationIcons: Record<string, SolarName> = {
+  '/services': 'widget-2-linear',
+  '/about': 'users-group-rounded-linear',
+  '/work': 'case-round-linear',
+  '/team': 'users-group-rounded-linear',
+  '/insights': 'document-text-linear',
+  '/contact': 'chat-round-line-linear',
+  '/faq': 'chat-round-line-linear',
+  '/booking': 'calendar-linear',
+};
 
 interface NavItem {
   href: string;
@@ -123,7 +132,7 @@ function SideNavbarContent({
                 onClick={() => setOpen(false)}
               >
                 <span className="side-drawer-link-content">
-                  <SolarIcon name={navigationIcons[idx] ?? 'widget-2-linear'} />
+                  <SolarIcon name={navigationIcons[item.href] ?? 'widget-2-linear'} />
                   <span className="side-drawer-link-label">{item.label}</span>
                 </span>
                 <SolarIcon name="arrow-right-linear" className="directional-icon"/>

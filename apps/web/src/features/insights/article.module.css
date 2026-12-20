@@ -1,0 +1,255 @@
+.page {
+  padding-block: clamp(2rem, 5vw, 5rem);
+  overflow-wrap: anywhere;
+}
+
+.intro,
+.reading,
+.next {
+  width: min(100%, 68rem);
+  margin-inline: auto;
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.intro h1 {
+  max-inline-size: 26ch;
+  font-size: clamp(2rem, 5vw, 4.25rem);
+  line-height: 1.2;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+.intro > p {
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  max-inline-size: 62ch;
+  color: var(--muted-foreground);
+}
+
+.back,
+.byline,
+.share,
+.share button,
+.next,
+.next nav a {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.back {
+  justify-self: start;
+  color: var(--accent-text);
+  font-weight: 600;
+  min-height: 44px;
+}
+
+.byline,
+.share,
+.next {
+  flex-wrap: wrap;
+}
+
+.byline,
+.next {
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--border);
+  padding-block-start: 1rem;
+}
+
+.byline > span {
+  font-weight: 600;
+}
+
+.share {
+  max-inline-size: 100%;
+}
+
+.share :is(button, input) {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--foreground);
+  padding-inline: 1rem;
+  min-block-size: 44px;
+  border-radius: var(--radius-control);
+}
+
+.share input {
+  width: 100%;
+}
+
+.share span:empty {
+  display: none;
+}
+
+.share svg,
+.next svg,
+.back svg {
+  width: 1.25rem;
+  flex: none;
+}
+
+.reading {
+  margin-block: clamp(2rem, 5vw, 4rem);
+  display: grid;
+  grid-template-columns: minmax(0, 44rem);
+  justify-content: center;
+  align-items: start;
+  gap: 2rem;
+}
+
+.toc {
+  border-block-start: 2px solid var(--accent);
+  padding-block-start: 1rem;
+}
+
+.toc h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.toc ol {
+  list-style: none;
+  margin: .5rem 0 0;
+  padding: 0;
+}
+
+.toc li[data-level="3"] {
+  padding-inline-start: 1rem;
+}
+
+.toc a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--muted-foreground);
+  line-height: 1.65;
+}
+
+.body {
+  min-inline-size: 0;
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  line-height: 1.8;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.body:lang(ar) {
+  line-height: 2;
+}
+
+.body :is(p, ul, ol, blockquote) {
+  margin-block: 0 1.25rem;
+}
+
+.body :is(h2, h3) {
+  margin-block: 2.5rem 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+  scroll-margin-block-start: 1rem;
+}
+
+.body h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.body h3 {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+}
+
+.body > :first-child {
+  margin-block-start: 0;
+}
+
+.body :is(ol, ul) {
+  padding-inline-start: 1.5rem;
+  list-style: revert;
+}
+
+.body li > p {
+  margin-block-end: .5rem;
+}
+
+.body blockquote {
+  margin-inline: 0;
+  padding-inline-start: 1.5rem;
+  border-inline-start: 4px solid var(--accent);
+  font-size: 1.25rem;
+}
+
+.body hr {
+  margin-block: 2rem;
+  border-color: var(--border-strong);
+}
+
+.body img {
+  display: block;
+  margin-block: 2rem;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius-lg);
+}
+
+.body a,
+.page :is(.back, .toc a, .next nav a):is(:focus-visible, :hover) {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.share button:is(:focus-visible, :hover) {
+  border-color: var(--accent-text);
+}
+
+.next {
+  padding-block: 2rem;
+}
+
+.next nav {
+  display: grid;
+  gap: .5rem;
+  min-inline-size: 0;
+}
+
+.next nav a {
+  min-height: 44px;
+}
+
+.next h2,
+.related h2 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.related {
+  margin-block-start: 2rem;
+}
+
+.related h2 {
+  margin-block-end: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .reading:has(.toc) {
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 44rem);
+    gap: clamp(2rem, 6vw, 6rem);
+  }
+
+  .toc {
+    position: sticky;
+    inset-block-start: 8rem;
+    max-block-size: calc(100dvh - 10rem);
+    overflow-y: auto;
+    padding-inline: .5rem;
+  }
+}

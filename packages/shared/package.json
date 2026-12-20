@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./blog": {
+      "types": "./src/blog.ts",
+      "default": "./dist/blog.js"
+    },
     ".": {
       "types": "./src/index.ts",
       "default": "./dist/index.js"

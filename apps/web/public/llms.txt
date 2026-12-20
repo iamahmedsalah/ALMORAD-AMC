@@ -17,6 +17,8 @@
 - **Google Maps:** https://www.google.com/maps/search/?api=1&query=31.2075855,29.9365845&query_place_id=ChIJPSldNk_Y7kkRBxgjOErbf5E
 
 ## Core Pages
+- [Insights and articles (EN)](https://almorad-amc.com/en/insights)
+- [مدونة المراد (AR)](https://almorad-amc.com/ar/insights)
 - [Homepage (EN)](https://almorad-amc.com/en)
 - [Homepage (AR)](https://almorad-amc.com/ar)
 - [All Services (EN)](https://almorad-amc.com/en/services)

@@ -5,6 +5,8 @@ import {ServiceMotionStage} from '@/components/landing/service-motion-stage';
 import {disciplineCopy,disciplineFor} from '@amc/shared/service-content';
 import { FaqAccordion } from '@/components/ui/faq-accordion';
 import { pillars, services, type Locale } from '@amc/shared';
+import type { BlogCard } from '@amc/shared/blog';
+import { LatestInsights } from '@/features/insights/cards';
 import { Link } from '@/i18n/navigation';
 import { Container } from '@/components/layout/shell';
 import { SolarIcon } from '@/components/ui/solar-icon';
@@ -21,7 +23,7 @@ const heroFramePhotos = ['/studio/studio-01.svg', '/studio/studio-02.svg', '/stu
 const pillarPhotos = ['/studio/studio-01.svg', '/studio/studio-02.svg', '/studio/studio-04.svg', '/studio/studio-03.svg'] as const;
 const galleryAspectClasses = ['lp-gallery-art-tall', 'lp-gallery-art-wide', 'lp-gallery-art-square'] as const;
 
-export function Landing({ locale }: { locale: Locale }) {
+export function Landing({ locale, insights }: { locale: Locale; insights: BlogCard[] }) {
   const c = copyFor(locale);
   const dc = disciplineCopy(locale);
   const web = disciplineFor('web-development',locale);
@@ -424,8 +426,9 @@ export function Landing({ locale }: { locale: Locale }) {
 
             </div>
 
-            {/* Section H: Leadership & Studio Team Showcase (Replacing 06 — Engagement) */}
           </section>
+
+          <LatestInsights locale={locale} items={insights} />
 
           {/* Section I (Chapter 06): Final CTA & FAQ */}
           <section

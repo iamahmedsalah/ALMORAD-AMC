@@ -88,7 +88,7 @@ describe('MascotChat ("مورا" / "Mora") theme and artwork', () => {
 });
 
 describe('Google Search Console robots and sitemap rules', () => {
-  it('disallows /ops and /health in robots.txt and includes /en/booking and /ar/booking in sitemap.xml when published', () => {
+  it('disallows /ops and /health in robots.txt and includes /en/booking and /ar/booking in sitemap.xml when published', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://almorad-amc.com');
     vi.stubEnv('NEXT_PUBLIC_CONTENT_APPROVED', 'true');
 
@@ -104,7 +104,7 @@ describe('Google Search Console robots and sitemap rules', () => {
       '/health',
     ]);
 
-    const entries = sitemap();
+    const entries = await sitemap();
     const urls = entries.map((e) => e.url);
     expect(urls).toContain('https://almorad-amc.com/en/booking');
     expect(urls).toContain('https://almorad-amc.com/ar/booking');

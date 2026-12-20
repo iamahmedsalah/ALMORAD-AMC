@@ -1,0 +1,30 @@
+import type {BlogAction,BlogStatus} from '@amc/shared/blog';
+import {BookingError} from '@/features/booking/helpers';
+
+export const statusLabels = (ar:boolean): Record<BlogStatus,string> => ({
+  PUBLISHED:ar?'منشورة':'Published', DRAFT:ar?'مسودات':'Drafts', REVIEW:ar?'قيد المراجعة':'In review',
+  CHANGES:ar?'بحاجة لتعديل':'Changes requested', READY:ar?'جاهزة للنشر':'Ready to publish',
+  ARCHIVED:ar?'المحذوفات':'Trash'
+});
+
+export const actionLabels = (ar:boolean): Record<BlogAction,string> => ({
+  SUBMIT:ar?'إرسال للمراجعة':'Submit for review', REQUEST_CHANGES:ar?'طلب تعديلات':'Request changes',
+  APPROVE:ar?'اعتماد للنشر':'Approve', PUBLISH:ar?'نشر المقال':'Publish article',
+  UNPUBLISH:ar?'إلغاء النشر':'Unpublish', ARCHIVE:ar?'نقل للمحذوفات':'Move to trash',
+  RESTORE:ar?'استعادة كمسودة':'Restore as draft', PIN:ar?'تثبيت في الرئيسية':'Feature on homepage',
+  UNPIN:ar?'إلغاء التثبيت':'Remove from featured'
+});
+
+export function errorMessage(ar:boolean, error:unknown) {
+  if (error instanceof BookingError) {
+    if (error.code==='SLUG_TAKEN') return ar?'رابط المقال مستخدم بالفعل. اختر رابطًا آخر.':'This article URL is taken. Choose another.';
+    if (error.status===409) return ar?'تغيّرت هذه النسخة. انسخ تعديلاتك قبل تحميل أحدث نسخة.':'This version changed. Copy any unsaved edits before loading the latest version.';
+    if (error.status===401) return ar?'انتهت الجلسة. انسخ تعديلاتك ثم سجّل الدخول.':'Session expired. Copy your changes and sign in again.';
+    if (error.status===403) return ar?'لا تملك صلاحية تنفيذ هذا الإجراء.':'You do not have permission for this action.';
+    if (error.status===413) return ar?'حجم المحتوى يتجاوز الحد المسموح.':'The content exceeds the upload limit.';
+    if (error.status===400) return ar?'راجع العنوان والرابط والملخص والتصنيف ونص المقال ووصف الصور.':'Check title, URL, summary, category, body and image descriptions.';
+  }
+  return ar?'تعذر إكمال الطلب. حاول مرة أخرى.':'Could not complete the request. Please try again.';
+}
+
+export const staffImage = (id:string) => '/api/staff/insights/image?id='+encodeURIComponent(id);

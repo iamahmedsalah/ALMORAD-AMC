@@ -1,3 +1,7 @@
+import {StaffBlogController, PublicBlogController} from './modules/insights/blog.controller.js';
+import {StaffBlogService} from './modules/insights/staff-blog.service.js';
+import {PublicBlogService} from './modules/insights/public-blog.service.js';
+import {BlogMediaService} from './modules/insights/blog-media.service.js';
 import {InquiriesController} from './modules/contact/inquiries.controller.js';
 import {BookingsService} from './modules/bookings/bookings.service.js';
 import {PublicBookingController,StaffBookingsController,BookingSettingsController,BookingAnalyticsController,BookingOriginGuard} from './modules/bookings/bookings.controller.js';
@@ -30,8 +34,9 @@ import {GeminiChatProvider} from './modules/chatbot/gemini-chat.provider.js';
     NotificationsModule,
     ThrottlerModule.forRoot([{ttl: 60000, limit: 60, getTracker:req=>(req as ProxyRequest).trustedClient||String(req.ip||'unknown')}])
   ],
-  controllers: [InquiriesController,ContactController,PublicBookingController,StaffBookingsController,BookingSettingsController,BookingAnalyticsController,HealthController, StaffController, StaffAccountsController, AuthController, SecurityController, OperationsController, PublicChatbotController, ChatbotSettingsController],
+  controllers: [StaffBlogController,PublicBlogController,InquiriesController,ContactController,PublicBookingController,StaffBookingsController,BookingSettingsController,BookingAnalyticsController,HealthController, StaffController, StaffAccountsController, AuthController, SecurityController, OperationsController, PublicChatbotController, ChatbotSettingsController],
   providers: [
+    StaffBlogService, PublicBlogService, BlogMediaService,
     ChatReplyService, GeminiChatProvider,
     ContactService, HubSpotClient, GoogleCalendarService, BookingsService, BookingOriginGuard, PrismaService, SessionGuard, PermissionGuard, Reflector, AuthService, StaffAccountsService, CsrfService, CsrfGuard, ProxyGuard,
     {provide:APP_GUARD,useExisting:ProxyGuard},

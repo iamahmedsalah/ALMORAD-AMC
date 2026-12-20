@@ -5,10 +5,12 @@ export const localeSchema = z.enum(locales);
 export const chatbotSettingsInput = z.object({enabled: z.boolean()}).strict();
 export const roles = ['RECEPTIONIST', 'MANAGER', 'ADMIN'] as const;
 export type StaffRole = (typeof roles)[number];
-export const permissions = ['appointments:read', 'appointments:write', 'appointments:assign', 'appointments:delete', 'inquiries:read', 'analytics:read', 'settings:write', 'staff:manage'] as const;
+export const permissions = ['appointments:read', 'appointments:write', 'appointments:assign', 'appointments:delete', 'inquiries:read', 'analytics:read', 'settings:write', 'staff:manage', 'blog:write', 'blog:review', 'blog:publish', 'blog:delete'] as const;
 export type Permission = (typeof permissions)[number];
 export function can(role: StaffRole, permission: Permission): boolean {
   if(role==='ADMIN')return true;
+  if(permission==='blog:write')return role==='MANAGER'||role==='RECEPTIONIST';
+  if(permission==='blog:review')return role==='MANAGER';
   if(role==='MANAGER')return permission==='appointments:read'||permission==='appointments:write';
   return role==='RECEPTIONIST'&&['appointments:read','appointments:write','appointments:assign','inquiries:read'].includes(permission);
 }

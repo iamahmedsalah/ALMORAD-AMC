@@ -2,13 +2,16 @@ import type { MetadataRoute } from 'next';
 import { pillars, services } from '@amc/shared';
 import { siteOrigin } from '../lib/seo/metadata';
 
+import {getInsightMap} from '../lib/server/insights';
+import {articleUrls} from '../lib/seo/insights';
+
 interface SitemapRoute {
   path: string;
   changeFrequency: 'weekly' | 'monthly';
   priority: number;
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteOrigin();
   if (!origin || process.env.NEXT_PUBLIC_CONTENT_APPROVED !== 'true') return [];
 
@@ -33,7 +36,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 
-  return routes.flatMap(({ path, changeFrequency, priority }) =>
+  const articles = await getInsightMap();
+  const result: MetadataRoute.Sitemap = routes.flatMap(({ path, changeFrequency, priority }) =>
     (['en', 'ar'] as const).map((locale) => ({
       url: `${origin}/${locale}${path}`,
       changeFrequency,
@@ -47,4 +51,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       },
     }))
   );
+  const languages: Record<string,string> = {};
+  for(const {locale} of articles) languages[locale] = origin+'/'+locale+'/insights';
+  for(const url of Object.values(languages)) result.push({url,changeFrequency:'weekly',priority:0.8,alternates:{languages}});
+  for(const entry of articles){
+    const {url,languages}=articleUrls(origin,entry);
+    result.push({url,alternates:{languages},lastModified:new Date(entry.updatedAt)});
+  }
+  return result;
 }

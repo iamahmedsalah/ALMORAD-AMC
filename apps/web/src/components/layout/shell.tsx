@@ -42,6 +42,7 @@ export async function Header() {
     { href: '/about', label: c.nav.about },
     { href: '/work', label: c.nav.work },
     { href: '/team', label: locale === 'ar' ? 'تعرّف على الفريق' : 'Meet the team' },
+    { href: '/insights', label: locale === 'ar' ? 'المدونة' : 'Insights' },
     { href: '/contact', label: c.nav.contact },
     { href: '/faq', label: t('faq') },
     { href: '/booking', label: bCopy.title },
@@ -111,6 +112,7 @@ export async function Footer() {
             <Link href="/about">{c.nav.about}</Link>
             <Link href="/work">{c.nav.work}</Link>
             <Link href="/team">{locale === 'ar' ? 'الفريق' : 'Team'}</Link>
+            <Link href="/insights">{locale === 'ar' ? 'المدونة' : 'Insights'}</Link>
             <Link href="/contact">{c.nav.contact}</Link>
             <Link href="/booking/manage" rel="nofollow">{locale==='ar'?'موعدك':'Your appointment'}</Link>
             <Link href="/faq">{t('faq')}</Link>

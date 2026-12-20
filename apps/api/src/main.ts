@@ -1,3 +1,5 @@
+import type {NestExpressApplication} from '@nestjs/platform-express';
+import {blogSaveLimit,blogUploadLimit} from '@amc/shared/blog';
 import { SafeExceptionFilter } from './safe-exception.filter.js';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
@@ -18,13 +20,18 @@ if (env.NODE_ENV === 'production') {
   const invalid = ['STAFF_PROXY_SECRET', 'STAFF_CSRF_SECRET'].filter(key => (process.env[key]?.length ?? 0) < 64);
   if (invalid.length) throw new Error(`Invalid API configuration: ${invalid.join(', ')}`);
 }
-const app = await NestFactory.create(AppModule, { rawBody: true, abortOnError: false }).catch((error: unknown) => {
+const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true, abortOnError: false }).catch((error: unknown) => {
   console.error(JSON.stringify({event: 'api_startup_failed', stage: 'container_creation', error: error instanceof Error ? error.name : 'UnknownError'}));
   throw new Error('API container initialization failed');
 });
 startup('container_created');
 
 app.use(helmet());
+// Match only the two larger signed editor requests, retaining the usual JSON limit elsewhere.
+for (const [path,limit] of [['/staff/insights/save',blogSaveLimit],['/staff/insights/upload',blogUploadLimit]] as const) {
+  app.useBodyParser('json',{limit,type:req=>req.url===path&&req.headers['content-type']?.split(';')[0]==='application/json'});
+}
+app.useBodyParser('json');
 app.useGlobalFilters(new SafeExceptionFilter());
 app.use(createHttpLoggerMiddleware({ environment: env.NODE_ENV }));
 app.use(

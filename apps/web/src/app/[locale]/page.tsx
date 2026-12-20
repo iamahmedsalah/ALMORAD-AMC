@@ -3,6 +3,7 @@ import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { Landing } from '@/features/marketing/landing';
+import { getInsights } from '@/lib/server/insights';
 import { copyFor } from '@/features/marketing/copy';
 import { pageMetadata, siteOrigin } from '@/lib/seo/metadata';
 import { routeSeo } from '@/lib/seo/keywords';
@@ -12,6 +13,8 @@ import {
   serializeJsonLd,
   websiteJsonLd,
 } from '@/lib/seo/jsonld';
+
+export const revalidate = 120;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -31,6 +34,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const c = copyFor(locale);
   const org = organizationJsonLd(locale, origin);
   const faq = faqPageJsonLd(c.faq.items);
+  const insights = await getInsights(locale, { limit: 3 });
 
   return (
     <>
@@ -42,7 +46,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         />
       )}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faq) }} />
-      <Landing locale={locale} />
+      <Landing locale={locale} insights={insights?.items ?? []} />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {cp,mkdir,readFile,realpath,writeFile} from 'node:fs/promises';
 import {dirname,join,resolve,relative,sep} from 'node:path';
@@ -32,6 +33,19 @@ async function materialize(name,fromRequire,parentOutput){
   await cp(source,target,{recursive:true,dereference:true,filter:path=>!relative(source,path).split(sep).includes('node_modules')});
   const require=createRequire(packagePath);
   for(const dependency of Object.keys(manifest.dependencies||{}))await materialize(dependency,require,join(target,'node_modules'));
+  // Sharp loads a platform-specific binary and, on Linux, libvips via optional packages.
+  if (name === 'sharp') {
+    for (const dependency of Object.keys(manifest.optionalDependencies || {})) {
+      if (!dependency.startsWith('@img/sharp-')) continue;
+      // These native packages only export binary subpaths, not their manifest or ".".
+      const directory = require.resolve.paths(dependency)?.map(base=>join(base,dependency))
+        .find(path=>existsSync(join(path,'package.json')));
+      if (directory) {
+        await cp(await realpath(directory),join(output,dependency),{recursive:true,dereference:true});
+        count++;
+      }
+    }
+  }
   count++;
 }
 const apiManifest=JSON.parse(await readFile(join(apiRoot,'package.json'),'utf8'));

@@ -20,7 +20,7 @@ export type StaffIdentity={
  csrfToken:string;
 };
 
-type NavView='calendar'|'inquiries'|'analytics'|'settings'|'account';
+type NavView='calendar'|'inquiries'|'analytics'|'settings'|'account'|'insights';
 
 function subscribeSidebar(callback:()=>void){
  window.addEventListener('storage',callback);
@@ -39,6 +39,12 @@ export function OperationsNavigation({locale,role,view,collapsed=false,inquiries
     {href:'/'+locale+'/staff/calendar',key:'calendar',icon:'calendar-linear',label:c.agenda,visible:true},
     {href:'/'+locale+'/staff/inquiries',key:'inquiries',icon:'chat-round-line-linear',label:locale==='ar'?'الاستفسارات':'Contact inquiries',badge:inquiriesCount,visible:Boolean(role&&can(role,'inquiries:read'))},
     {href:'/'+locale+'/staff/analytics',key:'analytics',icon:'chart-2-linear',label:c.analytics,visible:Boolean(role&&can(role,'analytics:read'))},
+   ]
+  },
+  {
+   section:locale==='ar'?'المحتوى':'Content',
+   items:[
+    {href:'/'+locale+'/staff/insights',key:'insights',icon:'document-text-linear',label:locale==='ar'?'المقالات':'Articles',visible:Boolean(role&&can(role,'blog:write'))},
    ]
   },
   {
@@ -149,11 +155,12 @@ export function StaffWorkspaceShell({locale,view,children}:{locale:Locale;view:N
   window.dispatchEvent(new Event('amc-sidebar-change'));
  }
 
- const pageTitle=view==='inquiries'?(locale==='ar'?'الاستفسارات':'Contact inquiries'):view==='calendar'?c.title:view==='analytics'?c.analytics:view==='settings'?c.settings:c.account;
+ const pageTitle=view==='insights'?(locale==='ar'?'المقالات':'Articles'):view==='inquiries'?(locale==='ar'?'الاستفسارات':'Contact inquiries'):view==='calendar'?c.title:view==='analytics'?c.analytics:view==='settings'?c.settings:c.account;
  const collapseLabel=collapsed?(locale==='ar'?'توسيع القائمة الجانبية':'Expand sidebar'):(locale==='ar'?'طي القائمة الجانبية':'Collapse sidebar');
  const menuLabel=mobileOpen?(locale==='ar'?'إغلاق القائمة':'Close menu'):(locale==='ar'?'فتح القائمة':'Open menu');
 
  const permissionDenied=identity&&(
+  (view==='insights'&&!can(identity.staff.role,'blog:write'))||
   (view==='inquiries'&&!can(identity.staff.role,'inquiries:read'))||
   (view==='analytics'&&!can(identity.staff.role,'analytics:read'))||
   (view==='settings'&&!can(identity.staff.role,'settings:write'))
@@ -197,10 +204,10 @@ export function StaffWorkspaceShell({locale,view,children}:{locale:Locale;view:N
       <h1 className="dash-topbar-title">{pageTitle}</h1>
      </div>
      <div className="dash-topbar-right">
-      <form className="dash-topbar-search" onSubmit={e=>{e.preventDefault();const q=topSearch.trim();router.push(`/${locale}/staff/${view==='inquiries'?'inquiries':'calendar'}${q?'?search='+encodeURIComponent(q):''}`);}}>
+      {view!=='insights'&&<form className="dash-topbar-search" onSubmit={e=>{e.preventDefault();const q=topSearch.trim();router.push(`/${locale}/staff/${view==='inquiries'?'inquiries':'calendar'}${q?'?search='+encodeURIComponent(q):''}`);}}>
        <SolarIcon name="filter-linear"/>
        <input type="search" value={topSearch} onChange={e=>setTopSearch(e.target.value)} placeholder={locale==='ar'?'بحث سريع…':'Quick search…'} aria-label={c.search}/>
-      </form>
+      </form>}
       <Tooltip label={locale==='ar'?'الاستفسارات':'Contact inquiries'} locale={locale}>
        <a href={'/'+locale+'/staff/inquiries'} className="button button-secondary dash-topbar-icon" aria-label={locale==='ar'?'الاستفسارات':'Contact inquiries'}>
         <SolarIcon name="chat-round-line-linear"/>
