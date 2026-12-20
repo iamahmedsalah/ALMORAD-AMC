@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import {randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it,vi} from 'vitest';
+import {v2 as cloudinary} from 'cloudinary';
+import sharp from 'sharp';
 import {PrismaPg} from '@prisma/adapter-pg';
 import {pillars,type Locale,type StaffRole} from '@amc/shared';
 import type {BlogAction,BlogDetail,BlogDraft} from '@amc/shared/blog';
@@ -11,10 +13,12 @@ import {StaffBlogService} from './staff-blog.service.js';
 import {BlogMediaService} from './blog-media.service.js';
 import {emptyDraft,type Actor} from './validation.js';
 
-vi.mock('@vercel/blob',()=>({
-  get:vi.fn(async()=>({statusCode:200,stream:new Response('private fixture').body})),
-  put:vi.fn(),del:vi.fn()
-}));
+vi.mock('cloudinary',()=>({v2:{
+  uploader:{upload:vi.fn(async(_bytes:Buffer,options:{public_id:string})=>({
+    public_id:options.public_id,type:'authenticated',format:'webp'
+  }))},
+  url:vi.fn(()=> 'https://images.example.invalid/fixture.webp')
+}}));
 const value=process.env.TEST_DATABASE_URL;
 if(!value)throw new Error('TEST_DATABASE_URL required');
 const url=new URL(value);
@@ -30,11 +34,15 @@ const writer=user('RECEPTIONIST'),other=user('RECEPTIONIST'),manager=user('MANAG
 const users=[writer,other,manager,admin];
 const ids=users.map(u=>u.id);
 beforeAll(async()=>{
-  vi.stubEnv('BLOG_BLOB_READ_WRITE_TOKEN','fixture');
+  vi.stubEnv('CLOUDINARY_CLOUD_NAME','fixture');
+  vi.stubEnv('CLOUDINARY_API_KEY','fixture');
+  vi.stubEnv('CLOUDINARY_API_SECRET','fixture');
+  vi.stubGlobal('fetch',vi.fn(async()=>new Response('fixture',{headers:{'content-type':'image/webp'}})));
   await db.staffUser.createMany({data:users.map(u=>({...u,email:u.id+'@example.invalid'}))});
 });
 afterAll(async()=>{
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   const own={creatorId:{in:ids}};
   const owned={translation:own};
   await db.blogTranslation.updateMany({where:own,data:{liveId:null,featured:false}});
@@ -91,11 +99,19 @@ it('scopes staff access, prevents duplicate creation and rejects stale writes an
 it('keeps revisions private, resolves translated slugs and removes public media and links on archive',async()=>{
   const original=await create();
   const slug=randomUUID(),query={locale:'en',slug};
-  const {id:coverId}=await db.blogMedia.create({data:{translationId:original.id,uploaderId:writer.id,path:randomUUID()}});
+  const png=await sharp({create:{width:32,height:32,channels:3,background:'white'}}).png().toBuffer();
+  const upload={id:original.id,data:'data:image/png;base64,'+png.toString('base64')};
+  await expect(images.upload(other,upload)).rejects.toMatchObject({status:404});
+  expect(cloudinary.uploader.upload).not.toHaveBeenCalled();
+  const {id:coverId}=await images.upload(writer,upload);
+  const media=await db.blogMedia.findUniqueOrThrow({where:{id:coverId}});
+  expect(media).toMatchObject({uploaderId:writer.id,translationId:original.id,path:'insights/'+coverId});
   const draft={...content(slug),coverId,coverAlt:'Sample cover'};
   const saved=await save(original,draft);
   await expect(images.image({id:coverId})).rejects.toMatchObject({status:404});
   await expect(images.image({id:coverId},other)).rejects.toMatchObject({status:404});
+  expect(cloudinary.url).not.toHaveBeenCalled();
+  expect(await images.image({id:coverId},writer)).toBeTruthy();
   await expect(publicSite.article(query)).rejects.toMatchObject({status:404});
   const live=await publish(saved);
   expect(await images.image({id:coverId})).toBeTruthy();
@@ -126,5 +142,6 @@ it('keeps revisions private, resolves translated slugs and removes public media 
   const archived=await act(current,'ARCHIVE',admin,'Test removal');
   await expect(publicSite.resolve(query)).rejects.toMatchObject({status:404});
   await expect(images.image({id:coverId})).rejects.toMatchObject({status:404});
+  expect(cloudinary.url).toHaveBeenCalledTimes(2);
   expect(await act(archived,'RESTORE')).toMatchObject({status:'DRAFT',live:false});
 });

@@ -118,7 +118,7 @@ test('WebGL context loss replaces the canvas with SVG', async ({page}) => {
 test('System default and one theme button follow OS, explicit choice and locale navigation', async ({page}) => {
  await page.emulateMedia({colorScheme:'light',reducedMotion:'reduce'});
  await page.goto('/en');
- const icons=page.locator('link[rel="icon"]');
+ const icons=page.locator('link[rel="icon"][data-amc-favicon]');
  const control=page.locator('.site-header .theme-cycle-button');
  await expect(control).toHaveCount(1);
  await expect(control).toHaveAttribute('data-theme-choice','system');
@@ -141,4 +141,35 @@ test('System default and one theme button follow OS, explicit choice and locale 
  await expect(icons).toHaveAttribute('href','/favicon-navy.svg');
  await chooseTheme(page,'light');
  await expect(icons).toHaveAttribute('href','/favicon-light.svg');
+});
+
+test.describe('public search icons', () => {
+  test.use({ javaScriptEnabled: false });
+  test('both locales expose the same accessible ICO and PNG before hydration', async ({ page, request }) => {
+    for (const locale of ['en', 'ar']) {
+      await page.goto('/' + locale, { waitUntil: 'domcontentloaded' });
+      const icons = page.locator('link[rel~="icon"]');
+      await expect(icons).toHaveCount(2);
+      await expect(icons.first()).toHaveAttribute('href', '/favicon.ico');
+      await expect(icons.first()).toHaveAttribute('sizes', '16x16 32x32 48x48');
+      await expect(icons.last()).toHaveAttribute('href', '/favicon-96.png');
+      await expect(icons.last()).toHaveAttribute('sizes', '96x96');
+    }
+
+    const ico = await request.get('/favicon.ico', { maxRedirects: 0 });
+    expect(ico.status()).toBe(200);
+    expect(ico.headers()['content-type']).toMatch(/^image\/(x-icon|vnd\.microsoft\.icon)/);
+    const bytes = await ico.body();
+    expect(bytes.readUInt16LE(2)).toBe(1);
+    const sizes = Array.from({ length: bytes.readUInt16LE(4) }, (_, i) =>
+      [bytes[6 + i * 16], bytes[7 + i * 16]]
+    );
+    expect(sizes).toEqual([[16, 16], [32, 32], [48, 48]]);
+
+    const png = await request.get('/favicon-96.png', { maxRedirects: 0 });
+    expect(png.status()).toBe(200);
+    expect(png.headers()['content-type']).toContain('image/png');
+    const data = await png.body();
+    expect([data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual([96, 96]);
+  });
 });

@@ -11,8 +11,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const title = locale === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy';
   const description =
     locale === 'ar'
-      ? 'سياسة الخصوصية لاستوديو المراد AMC: كيف نجمع بيانات التواصل وحجز المواعيد وتسجيل الدخول بحساب Google ونستخدمها ونحميها.'
-      : 'ALMORAD AMC Privacy Policy: how we collect, use, store, and protect contact, consultation booking, and Google Sign-In information.';
+      ? 'اعرف كيف تجمع المراد AMC بياناتك وتستخدمها وتحفظها عند إرسال استفسار أو حجز استشارة أو تسجيل الدخول بحساب جوجل، وكيف تتواصل معنا بشأن خصوصية بياناتك وحقوقك.'
+      : 'Learn how ALMORAD AMC collects, uses and stores data when you send an inquiry, book a consultation or sign in with Google, and how to contact us about privacy.';
   return pageMetadata(locale, '/privacy', title, description);
 }
 

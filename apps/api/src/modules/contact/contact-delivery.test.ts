@@ -20,6 +20,22 @@ function setup(stored = row(), env: Record<string, string> = {CONTACT_INBOX_EMAI
 afterEach(() => vi.unstubAllEnvs());
 
 describe('contact delivery', () => {
+  it.each(['hello@almorad-amc.com', ' Studio <Hello@Almorad-AMC.com> ', '"hello@almorad-amc.com"', 'info@almorad-amc.com'])(
+    'routes %s to one group alert and keeps the visitor receipt separate', async inbox => {
+      const {notifications,service}=setup(row(),{
+        CONTACT_INBOX_EMAIL:inbox, REPLY_TO_EMAIL:'hello@almorad-amc.com',
+        RESEND_FROM_EMAIL:'ALMORAD AMC <info@almorad-amc.com>',
+        RESEND_BOOKING_FROM_EMAIL:'ALMORAD AMC <bookings@almorad-amc.com>'
+      });
+      await service.deliver('row-1');
+      expect(notifications.sendEmail.mock.calls.map(([message])=>message)).toMatchObject([
+        {from:'ALMORAD AMC <bookings@almorad-amc.com>',to:'info@almorad-amc.com',
+          replyTo:'sara@example.invalid',idempotencyKey:'contact-row-1-owner'},
+        {to:'sara@example.invalid',replyTo:'info@almorad-amc.com',idempotencyKey:'contact-row-1-visitor'}
+      ]);
+    }
+  );
+
   it('uses the other configured sender only for a studio alert addressed to its own group', async () => {
     const {notifications, service} = setup(row(), {
       CONTACT_INBOX_EMAIL: ' info@example.invalid ',

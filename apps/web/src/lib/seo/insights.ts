@@ -5,11 +5,21 @@ import {pageMetadata,siteOrigin} from './metadata';
 import {breadcrumbJsonLd} from './jsonld';
 
 export function insightsMetadata(locale:Locale,page:number,filtered:boolean):Metadata {
-  const ar=locale==='ar';
-  const title=(ar?'مدونة المراد':'Insights')+(page>1?' · '+page:'');
-  const meta=pageMetadata(locale,'/insights'+(page>1?'?page='+page:''),title,ar?
-    'مقالات فريق المراد عن التسويق والإعلان والاستشارات وتطوير المواقع.':
-    'Read the ALMORAD AMC team’s articles on marketing, advertising, consulting and web development.');
+  const ar = locale === 'ar';
+  const title = ar ? 'مدونة المراد عن التسويق والإعلان والأعمال' : 'Marketing, Advertising & Business Insights';
+  const introduction = ar
+    ? page > 1 ? `تصفح الصفحة ${page} من مقالات فريق المراد` : 'اقرأ مقالات فريق المراد AMC'
+    : page > 1 ? `Explore page ${page} of articles` : 'Explore articles';
+  const description = ar
+    ? `${introduction} عن التسويق والإعلان واستشارات الأعمال وتطوير المواقع، وتابع أحدث ما يكتبه الفريق لأصحاب الشركات والمتاجر الإلكترونية في مصر.`
+    : `${introduction} by the ALMORAD AMC team on marketing, advertising, business consulting and web development for businesses and online stores in Egypt.`;
+  const pageLabel = ar ? 'الصفحة ' + page : 'Page ' + page;
+  const meta = pageMetadata(
+    locale,
+    page > 1 ? '/insights?page=' + page : '/insights',
+    page > 1 ? title + ' · ' + pageLabel : title,
+    description
+  );
   if(filtered)meta.robots={index:false,follow:true};
   if(page>1&&meta.alternates)delete meta.alternates.languages;
   return meta;

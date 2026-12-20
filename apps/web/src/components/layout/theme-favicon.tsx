@@ -21,11 +21,6 @@ export function ThemeFavicon() {
         document.head.appendChild(link);
       }
       if (link.getAttribute('href') !== href) link.setAttribute('href', href);
-      document.head.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="shortcut icon"]').forEach(other => {
-        // Keep PNG/ICO declarations active for search crawlers after hydration.
-        // Only supersede theme SVGs; keep Next-owned nodes attached for navigation.
-        if (other !== link && other.type === 'image/svg+xml') other.rel = 'amc-inactive-icon';
-      });
     };
     synchronize();
     const observer = new MutationObserver(synchronize);

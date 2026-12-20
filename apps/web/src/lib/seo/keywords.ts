@@ -46,9 +46,9 @@ const coreRoutes: Record<CoreRouteKey, Record<Locale, SeoEntry>> = {
   },
   services: {
     en: {
-      title: 'Marketing, Advertising, Consulting & Web Services in Egypt',
+      title: 'Marketing, Advertising, Consulting & Web Services',
       description:
-        'Explore ALMORAD AMC’s 11 services across Marketing, Advertising, Business Consulting, and Web Development in Alexandria and across Egypt.',
+        'Compare 11 services from ALMORAD AMC in Alexandria, Egypt, from market research and advertising campaigns to business consulting, websites and online stores.',
       keywords: [
         'ALMORAD AMC services',
         'marketing services Egypt',
@@ -59,9 +59,9 @@ const coreRoutes: Record<CoreRouteKey, Record<Locale, SeoEntry>> = {
       ],
     },
     ar: {
-      title: 'خدمات التسويق والإعلان والاستشارات وتطوير المواقع في مصر',
+      title: 'خدمات التسويق والإعلان والاستشارات وتطوير المواقع',
       description:
-        'اكتشف خدمات المراد AMC الـ 11 في التسويق الرقمي، الدعاية والإعلان، الاستشارات الإدارية والتجارة الإلكترونية، وتطوير المواقع في الإسكندرية ومصر.',
+        'قارن بين 11 خدمة تقدمها المراد AMC في مصر، من أبحاث السوق وبناء الهوية وإدارة الحملات الإعلانية إلى الاستشارات الإدارية وتطوير مواقع الشركات والمتاجر.',
       keywords: [
         'خدمات المراد AMC',
         'خدمات التسويق الرقمي في مصر',
@@ -74,7 +74,7 @@ const coreRoutes: Record<CoreRouteKey, Record<Locale, SeoEntry>> = {
   },
   about: {
     en: {
-      title: 'About Us — Advertising, Marketing & Consulting Agency',
+      title: 'About Our Agency in Alexandria, Egypt',
       description:
         'ALMORAD AMC is an advertising, marketing & consulting agency in Smouha, Alexandria bringing branding, campaigns, consulting, and web development together.',
       keywords: [
@@ -86,9 +86,9 @@ const coreRoutes: Record<CoreRouteKey, Record<Locale, SeoEntry>> = {
       ],
     },
     ar: {
-      title: 'من نحن — وكالة دعاية وإعلان وتسويق واستشارات في الإسكندرية',
+      title: 'عن وكالة المراد في سموحة بالإسكندرية',
       description:
-        'تعرّف على المراد AMC: وكالة دعاية وإعلان وتسويق واستشارات في سموحة بالإسكندرية تجمع بناء الهوية والحملات الإعلانية وتطوير المواقع.',
+        'تعرّف على وكالة المراد AMC في سموحة بالإسكندرية، وكيف يجمع فريقها بين أبحاث السوق وتصميم الهوية وتخطيط الحملات الإعلانية وتطوير المواقع لخدمة أهداف مشروعك.',
       keywords: [
         'عن المراد AMC',
         'وكالة تسويق في سموحة الإسكندرية',
@@ -112,9 +112,9 @@ const coreRoutes: Record<CoreRouteKey, Record<Locale, SeoEntry>> = {
       ],
     },
     ar: {
-      title: 'تواصل مع وكالة المراد AMC في سموحة، الإسكندرية',
+      title: 'تواصل معنا في سموحة بالإسكندرية',
       description:
-        'تواصل مع المراد AMC في سموحة بالإسكندرية لمناقشة التسويق والإعلان وبناء الهوية والاستشارات وتطوير المواقع، واعرف عنوان المكتب واتجاهات الوصول.',
+        'أرسل استفسارك إلى فريق المراد AMC عن خدمات التسويق والإعلان والاستشارات وتطوير المواقع، أو تواصل معنا بالهاتف أو البريد واعرف طريقك إلى مكتب سموحة بالإسكندرية.',
       keywords: [
         'تواصل مع المراد AMC',
         'عنوان المراد AMC سموحة الإسكندرية',
@@ -126,7 +126,7 @@ const coreRoutes: Record<CoreRouteKey, Record<Locale, SeoEntry>> = {
   },
   booking: {
     en: {
-      title: 'Book a Consultation — Advertising, Marketing & Consulting',
+      title: 'Book a Consultation Online or in Alexandria',
       description:
         'Schedule an online or in-office consultation with ALMORAD AMC in Smouha, Alexandria to discuss marketing, branding, advertising, consulting, or web development.',
       keywords: [
@@ -138,9 +138,9 @@ const coreRoutes: Record<CoreRouteKey, Record<Locale, SeoEntry>> = {
       ],
     },
     ar: {
-      title: 'احجز استشارة — وكالة دعاية وإعلان وتسويق واستشارات',
+      title: 'احجز استشارة عبر الإنترنت أو في الإسكندرية',
       description:
-        'احجز استشارة أونلاين أو في مقر المراد AMC بسموحة، الإسكندرية لمناقشة التسويق الرقمي، الهوية التجارية، الإعلان، الاستشارات، أو تطوير المواقع والمتاجر.',
+        'اختر الخدمة والموعد المناسبين لطلب استشارة عبر الإنترنت أو في مكتب المراد AMC بسموحة في الإسكندرية، وشارك تفاصيل مشروعك مع فريقنا لمناقشة أهدافك واحتياجاتك.',
       keywords: [
         'حجز استشارة المراد AMC',
         'حجز موعد وكالة تسويق الإسكندرية',
@@ -154,7 +154,7 @@ const coreRoutes: Record<CoreRouteKey, Record<Locale, SeoEntry>> = {
     en: {
       title: 'Frequently Asked Questions — Services, Scope & Booking',
       description:
-        'Clear answers about ALMORAD AMC’s marketing, advertising, consulting, and web development services, project scope, and how to book a consultation.',
+        'Find answers to common questions about ALMORAD AMC services, how we define the scope of a project and what to expect when you book a consultation with our team.',
       keywords: [
         'ALMORAD AMC FAQ',
         'marketing agency FAQ Egypt',
@@ -166,7 +166,7 @@ const coreRoutes: Record<CoreRouteKey, Record<Locale, SeoEntry>> = {
     ar: {
       title: 'الأسئلة الشائعة — الخدمات ونطاق العمل وحجز الاجتماعات',
       description:
-        'إجابات واضحة حول خدمات المراد AMC في التسويق والإعلان والاستشارات وتطوير المواقع والمتاجر الإلكترونية، وطريقة تحديد نطاق العمل وحجز موعد.',
+        'اعرف كيف تختار الخدمة المناسبة لمشروعك، وكيف يحدد فريق المراد AMC نطاق العمل في التسويق والإعلان والاستشارات وتطوير المواقع، وما خطوات حجز استشارة مع الفريق.',
       keywords: [
         'الأسئلة الشائعة المراد AMC',
         'خدمات التسويق والإعلان مصر',
@@ -184,7 +184,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     en: {
       title: 'Marketing Agency Services in Alexandria & Egypt',
       description:
-        'Strategic marketing services by ALMORAD AMC: social media management, personal branding, market research, and brand identity systems in Egypt.',
+        'Explore marketing services from ALMORAD AMC in Alexandria, Egypt. See how market research informs brand identity, personal branding and social media planning.',
       keywords: [
         'marketing agency Alexandria',
         'digital marketing agency Egypt',
@@ -196,7 +196,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     ar: {
       title: 'خدمات التسويق الرقمي وبناء العلامات في الإسكندرية ومصر',
       description:
-        'خدمات التسويق من المراد AMC في الإسكندرية ومصر: إدارة السوشيال ميديا، العلامة الشخصية، أبحاث السوق، وبناء الهوية التجارية المتكاملة.',
+        'تعرّف على خدمات التسويق من المراد AMC في الإسكندرية ومصر، وكيف تساعد دراسة السوق والمنافسين في بناء هوية شركتك وعلامتك الشخصية وتخطيط محتوى التواصل الاجتماعي.',
       keywords: [
         'شركة تسويق إلكتروني الإسكندرية',
         'خدمات التسويق الرقمي في مصر',
@@ -208,9 +208,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
   },
   advertising: {
     en: {
-      title: 'Advertising Agency Services — Media Buying, Billboards & Events',
+      title: 'Advertising in Egypt – Media, Billboards & Events',
       description:
-        'Full-service advertising by ALMORAD AMC in Alexandria and Egypt: paid media buying, outdoor billboards, and corporate events production.',
+        'Plan an ad campaign in Egypt with ALMORAD AMC. Compare paid media buying, outdoor billboards and corporate events to find the right fit for your audience.',
       keywords: [
         'advertising agency Alexandria',
         'advertising agency Egypt',
@@ -220,9 +220,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
       ],
     },
     ar: {
-      title: 'خدمات الدعاية والإعلان في الإسكندرية ومصر — الحملات واللوحات والفعاليات',
+      title: 'خدمات الإعلان في مصر من الحملات إلى الفعاليات',
       description:
-        'خدمات الإعلان المتكاملة من المراد AMC: شراء المساحات الإعلانية، اللوحات والإعلانات الخارجية، وتنظيم فعاليات الشركات في الإسكندرية ومصر.',
+        'اختر وسيلة الإعلان المناسبة لجمهورك مع المراد AMC في الإسكندرية ومصر، وقارن بين الحملات الممولة على المنصات ولوحات الطرق وفعاليات الشركات وإطلاق المنتجات.',
       keywords: [
         'وكالة دعاية وإعلان الإسكندرية',
         'شركة دعاية وإعلان في مصر',
@@ -246,9 +246,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
       ],
     },
     ar: {
-      title: 'الاستشارات الإدارية واستشارات التجارة الإلكترونية في مصر',
+      title: 'استشارات الإدارة والتجارة الإلكترونية في مصر',
       description:
-        'استشارات إدارية وتجارة إلكترونية عملية من المراد AMC في الإسكندرية ومصر لتحسين العمليات ورفع كفاءة الأداء ونمو المبيعات.',
+        'استكشف خدمات الاستشارات الإدارية والتجارة الإلكترونية من المراد AMC في مصر لتحديد أولويات تطوير العمليات، ومراجعة تجربة الشراء في متجرك وقياس أداء فريق العمل.',
       keywords: [
         'استشارات إدارية في مصر',
         'استشارات تجارة إلكترونية الإسكندرية',
@@ -260,9 +260,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
   },
   'web-development': {
     en: {
-      title: 'Web Development Agency — Company Websites & E-commerce in Egypt',
+      title: 'Web Development for Companies & Online Stores in Egypt',
       description:
-        'Bilingual web development by ALMORAD AMC: fast company websites, high-converting landing pages, and scalable e-commerce stores built for SEO.',
+        'Explore bilingual web development by ALMORAD AMC in Egypt, from company websites and campaign landing pages to online stores with payment and shipping options.',
       keywords: [
         'web development agency Alexandria',
         'website design Egypt',
@@ -274,7 +274,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     ar: {
       title: 'تطوير المواقع والمتاجر الإلكترونية في الإسكندرية ومصر',
       description:
-        'خدمات تطوير المواقع من المراد AMC: تصميم مواقع شركات احترافية، صفحات هبوط عالية التحويل، ومتاجر إلكترونية سريعة ومهيأة لمحركات البحث.',
+        'قارن بين تطوير موقع لشركتك وصفحة هبوط لحملتك الإعلانية ومتجر إلكتروني لبيع منتجاتك مع المراد AMC في مصر، وتعرّف على خيارات التصميم بالعربية والإنجليزية.',
       keywords: [
         'شركة تصميم مواقع في الإسكندرية',
         'تطوير مواقع إلكترونية في مصر',
@@ -290,7 +290,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     en: {
       title: 'Social Media Management Agency in Alexandria & Egypt',
       description:
-        'Strategic social media management in Egypt: platform strategy, content calendars, creative design, publishing workflows, and community management.',
+        'Plan your social media presence with ALMORAD AMC in Egypt. Explore platform selection, content calendars, creative design, publishing and community management.',
       keywords: [
         'social media management Alexandria',
         'social media agency Egypt',
@@ -302,7 +302,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     ar: {
       title: 'إدارة حسابات السوشيال ميديا في الإسكندرية ومصر',
       description:
-        'إدارة منصات التواصل الاجتماعي مع المراد AMC: خطط محتوى مدروسة، تصميمات إبداعية، جدولة النشر، إدارة المجتمع، وتقارير أداء دورية.',
+        'نظّم حضور شركتك على منصات التواصل الاجتماعي مع المراد AMC، من اختيار المنصات لجمهورك وإعداد خطة المحتوى والتصميمات إلى جدولة النشر ومتابعة التفاعل والأداء.',
       keywords: [
         'إدارة صفحات السوشيال ميديا الإسكندرية',
         'شركة إدارة سوشيال ميديا في مصر',
@@ -314,9 +314,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
   },
   'personal-branding': {
     en: {
-      title: 'Personal Branding Services for Founders & Executives in Egypt',
+      title: 'Personal Branding for Founders & Executives in Egypt',
       description:
-        'Executive and founder personal branding by ALMORAD AMC: positioning, narrative, visual direction, LinkedIn strategy, and thought-leadership content.',
+        'Build a personal brand as a founder or executive in Egypt with ALMORAD AMC. Define your message, visual style and LinkedIn content around your career goals.',
       keywords: [
         'personal branding agency Egypt',
         'founder personal branding Alexandria',
@@ -328,7 +328,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     ar: {
       title: 'بناء العلامة الشخصية للقادة ورواد الأعمال في مصر',
       description:
-        'خدمات بناء العلامة الشخصية من المراد AMC: صياغة التموضع والرسالة المهنية، الاتجاه البصري، ومحتوى القيادة الفكرية على لينكدإن والمنصات الرقمية.',
+        'ابنِ علامتك الشخصية كرائد أعمال أو مدير تنفيذي مع المراد AMC في مصر، وحدد رسالتك المهنية وأسلوبك البصري وطريقة عرض خبرتك على لينكدإن ومنصات التواصل الاجتماعي.',
       keywords: [
         'بناء العلامة الشخصية في مصر',
         'البراند الشخصي لرواد الأعمال',
@@ -342,7 +342,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     en: {
       title: 'Market Research & Competitor Analysis Services in Egypt',
       description:
-        'Actionable market research by ALMORAD AMC in Alexandria and Egypt: audience insights, competitor audits, demand analysis, and opportunity mapping.',
+        'Understand your market in Egypt with research from ALMORAD AMC. Explore customer needs, compare competitors and assess demand before choosing your next move.',
       keywords: [
         'market research agency Egypt',
         'competitor analysis Alexandria',
@@ -354,7 +354,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     ar: {
       title: 'أبحاث السوق وتحليل المنافسين في الإسكندرية ومصر',
       description:
-        'أبحاث سوق وتحليل منافسين عملية من المراد AMC: دراسة الجمهور المستهدف، تحليل الفئة والطلب، واستخلاص فرص وتوصيات قابلة للتنفيذ.',
+        'ادرس السوق المصري مع فريق المراد AMC لفهم احتياجات جمهورك ومقارنة عروض المنافسين وتقدير حجم الطلب على منتجاتك وتحديد فرص التوسع قبل وضع خطتك التسويقية.',
       keywords: [
         'أبحاث السوق في مصر',
         'تحليل المنافسين ودراسة السوق',
@@ -366,9 +366,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
   },
   branding: {
     en: {
-      title: 'Branding & Visual Identity Design Agency in Alexandria, Egypt',
+      title: 'Branding & Visual Identity Design in Alexandria',
       description:
-        'Complete branding and visual identity systems by ALMORAD AMC: positioning, naming, logo design, typography, verbal identity, and brand guidelines.',
+        'Develop a brand identity for a business in Egypt with ALMORAD AMC, from naming and logo design to typography, tone of voice and guidelines for consistent use.',
       keywords: [
         'branding agency Alexandria',
         'visual identity design Egypt',
@@ -378,9 +378,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
       ],
     },
     ar: {
-      title: 'تصميم الهوية البصرية وبناء العلامة التجارية في الإسكندرية ومصر',
+      title: 'تصميم الهوية البصرية وبناء العلامة التجارية في مصر',
       description:
-        'بناء هوية تجارية متكاملة مع المراد AMC: استراتيجية العلامة، التسمية، تصميم الشعار ونظام الهوية البصرية، ودليل الاستخدام الكامل.',
+        'صمّم هوية علامتك التجارية مع المراد AMC في مصر، بدءًا من تحديد موقعها في السوق واختيار الاسم والشعار إلى تنسيق الألوان والخطوط وإعداد دليل استخدام الهوية.',
       keywords: [
         'تصميم هوية بصرية في الإسكندرية',
         'شركة بناء علامة تجارية في مصر',
@@ -394,7 +394,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     en: {
       title: 'Media Buying & Paid Advertising Agency in Egypt',
       description:
-        'Data-driven media buying by ALMORAD AMC in Alexandria and Egypt: Meta, Google, and multi-channel campaign planning, tracking, and optimization.',
+        'Plan paid advertising on Meta and Google with ALMORAD AMC in Egypt. Choose channels, set audience targets and track conversions to guide your campaign budget.',
       keywords: [
         'media buying agency Egypt',
         'paid ads management Alexandria',
@@ -406,7 +406,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     ar: {
       title: 'شراء المساحات الإعلانية وإدارة الحملات الممولة في مصر',
       description:
-        'خدمات الميديا باينج وإدارة الإعلانات المدفوعة من المراد AMC: تخطيط القنوات، استهداف الجمهور، تتبع التحويلات، وتحسين عائد الحملات.',
+        'خطط لحملاتك الممولة على جوجل وميتا مع المراد AMC في مصر، من اختيار القنوات وتحديد الجمهور وتوزيع الميزانية إلى تتبع التحويلات ومراجعة أداء الإعلانات لتحسينها.',
       keywords: [
         'شركة ميديا باينج في مصر',
         'إدارة الحملات الإعلانية الممولة الإسكندرية',
@@ -418,7 +418,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
   },
   'outdoor-advertising': {
     en: {
-      title: 'Billboards & Outdoor Advertising Agency in Alexandria & Egypt',
+      title: 'Billboards & Outdoor Advertising in Alexandria',
       description:
         'Outdoor advertising & billboard campaigns by ALMORAD AMC: high-impact outdoor creative, location planning, print production, and installation coordination.',
       keywords: [
@@ -430,9 +430,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
       ],
     },
     ar: {
-      title: 'اللوحات والإعلانات الخارجية وإعلانات الطرق في الإسكندرية ومصر',
+      title: 'لوحات الطرق والإعلانات الخارجية في الإسكندرية',
       description:
-        'حملات اللوحات والإعلانات الخارجية من المراد AMC: التصميم الإعلاني للطرق، تخطيط المواقع والمساحات، وتنسيق الطباعة والتركيب والمتابعة.',
+        'خطط لحملة إعلانات خارجية مع المراد AMC في الإسكندرية ومصر، من اختيار مواقع اللوحات ومساحاتها وتصميم رسالة واضحة على الطريق إلى تنسيق الطباعة والتركيب والمتابعة.',
       keywords: [
         'إعلانات الطرق في الإسكندرية',
         'شركة لوحات إعلانية خارجية مصر',
@@ -444,7 +444,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
   },
   'corporate-events': {
     en: {
-      title: 'Corporate Events & Brand Activations Agency in Alexandria, Egypt',
+      title: 'Corporate Events & Brand Activations in Egypt',
       description:
         'End-to-end corporate event management by ALMORAD AMC: event concepts, visual branding, staging, supplier coordination, and on-site execution in Egypt.',
       keywords: [
@@ -456,9 +456,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
       ],
     },
     ar: {
-      title: 'تنظيم فعاليات الشركات وإطلاق المنتجات في الإسكندرية ومصر',
+      title: 'تنظيم فعاليات الشركات وإطلاق المنتجات في مصر',
       description:
-        'تنظيم فعاليات الشركات والمؤتمرات مع المراد AMC: ابتكار الفكرة، هوية الفعالية، تجهيز المسرح، تنسيق الموردين، وإدارة تجربة الحضور.',
+        'نظّم مؤتمر شركتك أو فعالية إطلاق منتجك مع المراد AMC في مصر، من تطوير الفكرة وتصميم هوية الفعالية إلى تجهيز المسرح وتنسيق الموردين وإدارة تجربة الحضور.',
       keywords: [
         'تنظيم فعاليات شركات في الإسكندرية',
         'شركة تنظيم مؤتمرات وفعاليات مصر',
@@ -484,7 +484,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     ar: {
       title: 'استشارات التجارة الإلكترونية ونمو المتاجر في مصر',
       description:
-        'استشارات التجارة الإلكترونية من المراد AMC: مراجعة نموذج العمل والمنصة، تحسين رحلة الدفع والشحن، رفع معدل التحويل، وزيادة تكرار الشراء.',
+        'راجع تجربة الشراء في متجرك الإلكتروني مع مستشاري المراد AMC في مصر، من عرض المنتجات والتسعير إلى خطوات الدفع والشحن، وحدد أولويات تحسين التحويل وتكرار الشراء.',
       keywords: [
         'استشارات تجارة إلكترونية في مصر',
         'زيادة مبيعات المتاجر الإلكترونية',
@@ -496,7 +496,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
   },
   'management-consulting': {
     en: {
-      title: 'Management Consulting & Operational Strategy in Alexandria, Egypt',
+      title: 'Management Consulting & Operations in Alexandria',
       description:
         'Management consulting by ALMORAD AMC: organizational roles, process mapping, KPI frameworks, and practical implementation priorities for growing companies.',
       keywords: [
@@ -508,9 +508,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
       ],
     },
     ar: {
-      title: 'الاستشارات الإدارية وتطوير العمليات للشركات في الإسكندرية ومصر',
+      title: 'الاستشارات الإدارية وتطوير العمليات في الإسكندرية',
       description:
-        'استشارات إدارية عملية من المراد AMC: توضيح الأدوار والمسؤوليات، رسم وتحسين العمليات التشغيلية، بناء مؤشرات الأداء، وترتيب أولويات التنفيذ.',
+        'راجع طريقة العمل في شركتك مع مستشاري الإدارة في المراد AMC، وحدد مسؤوليات الفرق ومراحل العمليات ومؤشرات قياس الأداء لترتيب أولويات التنفيذ ومتابعة التقدم.',
       keywords: [
         'استشارات إدارية في الإسكندرية',
         'شركة استشارات إدارية في مصر',
@@ -522,9 +522,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
   },
   'ecommerce-website-development': {
     en: {
-      title: 'E-commerce Website Development Agency in Alexandria & Egypt',
+      title: 'E-commerce Website Development in Egypt',
       description:
-        'Custom e-commerce websites by ALMORAD AMC: mobile-first online stores, product catalog architecture, payment & shipping flows, and technical SEO.',
+        'Build an online store with ALMORAD AMC in Egypt. Organize your catalog, connect payment and shipping options and make checkout easier for mobile shoppers.',
       keywords: [
         'e-commerce website development Egypt',
         'online store design Alexandria',
@@ -534,9 +534,9 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
       ],
     },
     ar: {
-      title: 'تصميم وتطوير متاجر إلكترونية احترافية في الإسكندرية ومصر',
+      title: 'تصميم وتطوير المتاجر الإلكترونية في مصر',
       description:
-        'إنشاء وتطوير مواقع التجارة الإلكترونية مع المراد AMC: متاجر سريعة ومتجاوبة، تجربة سلة ودفع سلسة، ربط الشحن، وتهيئة تقنية لمحركات البحث.',
+        'طوّر متجرك الإلكتروني مع المراد AMC في مصر، من تنظيم أقسام المنتجات وتصميم صفحاتها لشاشات الهاتف إلى ربط وسائل الدفع والشحن وتهيئة صفحات المتجر لمحركات البحث.',
       keywords: [
         'تصميم متجر إلكتروني في مصر',
         'شركة تطوير متاجر إلكترونية الإسكندرية',
@@ -550,7 +550,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     en: {
       title: 'Company Websites & Landing Pages Development in Egypt',
       description:
-        'Bilingual corporate websites & high-conversion landing pages by ALMORAD AMC in Alexandria, Egypt — built for speed, accessibility, and technical SEO.',
+        'Create a bilingual company website or campaign landing page with ALMORAD AMC in Alexandria, Egypt, with a focus on speed, accessibility and technical SEO.',
       keywords: [
         'company website development Egypt',
         'corporate web design Alexandria',
@@ -562,7 +562,7 @@ const offerings: Record<string, Record<Locale, SeoEntry>> = {
     ar: {
       title: 'تصميم مواقع الشركات وصفحات الهبوط في الإسكندرية ومصر',
       description:
-        'تطوير مواقع الشركات وصفحات الهبوط من المراد AMC: تصميم عصري ثنائي اللغة، سرعة تحميل عالية، تجربة مستخدم واضحة، وتهيئة كاملة لـ SEO.',
+        'اعرض خدمات شركتك بالعربية والإنجليزية على موقع متجاوب أو أنشئ صفحة هبوط لحملتك مع المراد AMC في مصر، مع مراعاة سرعة التحميل وسهولة التصفح وتهيئة محركات البحث.',
       keywords: [
         'تصميم موقع شركة في مصر',
         'شركة تصميم مواقع شركات الإسكندرية',

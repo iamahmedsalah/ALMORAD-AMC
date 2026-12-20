@@ -102,24 +102,24 @@ it('attaches bilingual SEO keywords and covers all core routes, pillars, and ser
   const expectedSlugs = [...pillars.map((p) => p.id), ...services.map((s) => s.slug)];
   expect(allOfferingSeoSlugs.sort()).toEqual(expectedSlugs.sort());
 
+  const titles = new Set<string>();
+  const descriptions = new Set<string>();
+  const core = ['home', 'services', 'about', 'contact', 'booking', 'faq'] as const;
   for (const locale of ['en', 'ar'] as const) {
-    const titles = new Set<string>();
-    for (const key of ['home', 'services', 'about', 'contact', 'booking', 'faq'] as const) {
-      const entry = routeSeo(key, locale);
+    const entries = [
+      ...core.map((key) => routeSeo(key, locale)),
+      ...expectedSlugs.map((slug) => offeringSeo(slug, locale)),
+    ];
+    for (const entry of entries) {
+      if (!entry) throw new Error('Missing service metadata');
       expect(entry.title.length).toBeGreaterThan(10);
-      expect(entry.description.length).toBeGreaterThan(40);
+      expect(entry.description.length, entry.title).toBeGreaterThanOrEqual(150);
+      expect(entry.description.length, entry.title).toBeLessThanOrEqual(160);
       expect(entry.keywords.length).toBeGreaterThanOrEqual(5);
-      expect(titles.has(entry.title)).toBe(false);
+      expect(titles).not.toContain(entry.title);
+      expect(descriptions).not.toContain(entry.description);
       titles.add(entry.title);
-    }
-    for (const slug of expectedSlugs) {
-      const entry = offeringSeo(slug, locale);
-      expect(entry).not.toBeNull();
-      expect(entry!.title.length).toBeGreaterThan(10);
-      expect(entry!.description.length).toBeGreaterThan(40);
-      expect(entry!.keywords.length).toBeGreaterThanOrEqual(5);
-      expect(titles.has(entry!.title)).toBe(false);
-      titles.add(entry!.title);
+      descriptions.add(entry.description);
     }
   }
 });

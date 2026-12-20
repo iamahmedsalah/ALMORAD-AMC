@@ -19,7 +19,7 @@ export function profileEnvironment(profile,root=workspace,inherited=process.env)
 const privateKeys = [
  'DATABASE_URL','DIRECT_URL','STAFF_PROXY_SECRET','STAFF_CSRF_SECRET','STAFF_OTP_SECRET',
  'BOOKING_TOKEN_SECRET','CRON_SECRET','STAFF_API_BYPASS_TOKEN','RESEND_API_KEY',
- 'HUBSPOT_ACCESS_TOKEN','GEMINI_API_KEY','GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY'
+ 'HUBSPOT_ACCESS_TOKEN','GEMINI_API_KEY','GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY','CLOUDINARY_API_SECRET'
 ];
 export function auditEnvironment(env,{production=false,developmentProfiles=[]}={}){
  const missing=[],invalid=[],warnings=[];
@@ -34,9 +34,18 @@ export function auditEnvironment(env,{production=false,developmentProfiles=[]}={
  for(const key of ['DATABASE_URL','DIRECT_URL'])if(env[key]){try{const url=new URL(env[key]);if(!['postgres:','postgresql:'].includes(url.protocol)||url.pathname.length<2||url.hostname.endsWith('.invalid')||['USER','PASSWORD'].some(value=>decodeURIComponent(url.username)===value||decodeURIComponent(url.password)===value))invalid.push(key);else if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname)&&url.searchParams.get('sslmode')!=='verify-full')warnings.push(`${key}: confirm provider TLS certificate verification`);}catch{invalid.push(key);}}
  for(const key of ['WEB_ORIGIN','EMAIL_SITE_URL','NEXT_PUBLIC_SITE_URL','STAFF_API_ORIGIN'])if(env[key]){try{const url=new URL(env[key]);if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.pathname!=='/'||url.search||url.hash||(production&&key!=='STAFF_API_ORIGIN'&&url.protocol!=='https:'))invalid.push(key);}catch{invalid.push(key);}}
  if(!production&&!env.STAFF_API_ORIGIN)missing.push('STAFF_API_ORIGIN');
+ const mediaKeys=['CLOUDINARY_CLOUD_NAME','CLOUDINARY_API_KEY','CLOUDINARY_API_SECRET'];
+ if(mediaKeys.some(key=>env[key]?.trim())) {
+  for(const key of mediaKeys)if(!env[key]?.trim())missing.push(key);
+ }
  if(production&&!env.STAFF_API_ORIGIN)warnings.push('STAFF_API_ORIGIN: supplied by the Vercel web-to-API service binding; local HTTPS preview supplies its own');
  if(env.RESEND_API_KEY){for(const key of ['RESEND_FROM_EMAIL','RESEND_BOOKING_FROM_EMAIL','CONTACT_INBOX_EMAIL','BOOKING_INBOX_EMAIL','REPLY_TO_EMAIL']){if(!env[key])missing.push(key);else if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(env[key].match(/<([^<>]+)>$/)?.[1]||env[key]))invalid.push(key);}if(production&&[env.RESEND_FROM_EMAIL,env.RESEND_BOOKING_FROM_EMAIL].some(value=>/@resend\.dev(?:>|$)/i.test(value||'')))invalid.push('RESEND_FROM_EMAIL / RESEND_BOOKING_FROM_EMAIL');}
  if(env.HUBSPOT_ACCESS_TOKEN){if(!env.HUBSPOT_PORTAL_ID)missing.push('HUBSPOT_PORTAL_ID');else if(!/^\d+$/.test(env.HUBSPOT_PORTAL_ID))invalid.push('HUBSPOT_PORTAL_ID');if(!env.HUBSPOT_CONTACT_MESSAGE_PROPERTY)warnings.push('HUBSPOT_CONTACT_MESSAGE_PROPERTY: defaults to message');}
+ if(production&&env.CONTACT_INBOX_EMAIL){
+  const inbox=env.CONTACT_INBOX_EMAIL.trim().toLowerCase();
+  if((inbox.match(/<([^<>]+)>$/)?.[1]||inbox)!=='info@almorad-amc.com')
+   warnings.push('CONTACT_INBOX_EMAIL: check the production destination against the approved Google Group.');
+ }
  if(production&&env.BOOKING_APPROVED!=='true')warnings.push('BOOKING_APPROVED: production booking remains disabled until approved');
  if(production&&!env.NEXT_PUBLIC_SITE_URL)warnings.push('NEXT_PUBLIC_SITE_URL: public indexing remains disabled until a verified origin is supplied');
  return {ok:!missing.length&&!invalid.length,missing:[...new Set(missing)],invalid:[...new Set(invalid)],warnings};

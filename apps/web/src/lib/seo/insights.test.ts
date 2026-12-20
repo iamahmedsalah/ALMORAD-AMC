@@ -24,3 +24,16 @@ it('uses article markup and keeps search results out of the index',()=>{
   expect(articleMetadata(article).openGraph).toMatchObject({type:'article'});
   expect(insightsMetadata('ar',1,true).robots).toMatchObject({index:false});
 });
+
+it('distinguishes paginated article lists in both languages', () => {
+  vi.stubEnv('NEXT_PUBLIC_SITE_URL', origin);
+  for (const locale of ['en', 'ar'] as const) {
+    const first = insightsMetadata(locale, 1, false);
+    const second = insightsMetadata(locale, 2, false);
+    expect(first.description?.length).toBeGreaterThanOrEqual(150);
+    expect(first.description?.length).toBeLessThanOrEqual(160);
+    expect(second.title).not.toEqual(first.title);
+    expect(second.description).not.toEqual(first.description);
+    expect(second.alternates?.canonical).toBe(origin + '/' + locale + '/insights?page=2');
+  }
+});

@@ -9,8 +9,8 @@ for(const locale of ['en','ar']) for(const theme of ['dark','light']) for(const 
   await page.goto(`/${locale}`);
   await expect(page.locator('.desktop-nav a[href$="/about"]')).toHaveText(locale==='ar'?'\u0645\u0646 \u0646\u062d\u0646':'About us');
   await expect(page.locator('a[href$="/credits"]')).toHaveCount(0);
-  await expect(page.locator('link[rel="icon"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href',theme==='dark'?'/favicon-navy.svg':'/favicon-light.svg');
+  await expect(page.locator('link[rel="icon"][data-amc-favicon]')).toHaveCount(1);
+  await expect(page.locator('link[rel="icon"][data-amc-favicon]')).toHaveAttribute('href',theme==='dark'?'/favicon-navy.svg':'/favicon-light.svg');
   await expect(page.locator('.amc-preloader')).toBeHidden();
   await page.locator('.approach-journey').scrollIntoViewIfNeeded();
   await expect(page.locator('.approach-card')).toHaveCount(4);

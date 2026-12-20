@@ -10,6 +10,15 @@ import {HubSpotClient, HubSpotRateLimitError} from './hubspot.client.js';
 
 const MAX_ATTEMPTS = 5;
 const open = ['PENDING', 'FAILED', 'UNCONFIGURED'];
+const studioGroup = 'info@almorad-amc.com';
+
+// Older deployments still point at the suppressed hello mailbox. Keep empty
+// inboxes disabled and leave explicitly configured test destinations alone.
+function contactMailbox(value: string | undefined) {
+  const address = value?.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+  const mailbox = address?.match(/^[^<>\r\n]*<([^<>]+)>$/)?.[1]?.trim() ?? address;
+  return mailbox?.toLowerCase() === 'hello@almorad-amc.com' ? studioGroup : mailbox;
+}
 
 @Injectable()
 export class ContactService {
@@ -66,7 +75,7 @@ export class ContactService {
     const mail = {locale: row.locale, name: row.name, email: row.email, phone: row.phone, message: row.message};
 
     if (open.includes(row.ownerEmailStatus)) {
-      const inbox = process.env.CONTACT_INBOX_EMAIL?.trim();
+      const inbox = contactMailbox(process.env.CONTACT_INBOX_EMAIL);
       if (!inbox) {
         patch.ownerEmailStatus = 'SKIPPED';
         this.logger.warn('CONTACT_INBOX_EMAIL is not set: studio alert skipped');
@@ -95,7 +104,10 @@ export class ContactService {
     if (open.includes(row.visitorEmailStatus)) {
       try {
         const email = renderContactVisitorEmail(mail);
-        await notifications.sendEmail({to: row.email, subject: email.subject, text: email.text, html: email.html, idempotencyKey: `contact-${row.id}-visitor`});
+        await notifications.sendEmail({
+          to: row.email, ...email, replyTo: contactMailbox(process.env.REPLY_TO_EMAIL) || studioGroup,
+          idempotencyKey: `contact-${row.id}-visitor`
+        });
         patch.visitorEmailStatus = 'SENT';
       } catch (error) {
         const unconfigured=error instanceof Error&&error.message==='Email delivery is not configured';

@@ -11,8 +11,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const title = locale === 'ar' ? 'شروط الخدمة' : 'Terms of Service';
   const description =
     locale === 'ar'
-      ? 'شروط استخدام موقع وخدمات استوديو المراد AMC وحجز الاستشارات.'
-      : 'Terms of Service for using the ALMORAD AMC website, consultation booking, and studio services.';
+      ? 'تعرّف على شروط استخدام موقع المراد AMC وإرسال استفساراتك وحجز الاستشارات، وكيفية مراجعة طلبات تعديل الموعد أو إلغائه وحقوق استخدام محتوى الموقع وتصاميمه.'
+      : 'Read the ALMORAD AMC terms for using our website, submitting project inquiries, booking or changing a consultation and using the designs and content online.';
   return pageMetadata(locale, '/terms', title, description);
 }
 
