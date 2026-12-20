@@ -4,6 +4,7 @@ import {waitUntil} from '@vercel/functions';
 import {contactSubmissionSchema} from '@amc/shared';
 import {PrismaService} from '../../prisma/prisma.service.js';
 import {NotificationsService} from '../notifications/notifications.service.js';
+import {emailSender} from '../notifications/sender.js';
 import {renderContactOwnerEmail, renderContactVisitorEmail} from './contact-emails.js';
 import {HubSpotClient, HubSpotRateLimitError} from './hubspot.client.js';
 
@@ -65,14 +66,23 @@ export class ContactService {
     const mail = {locale: row.locale, name: row.name, email: row.email, phone: row.phone, message: row.message};
 
     if (open.includes(row.ownerEmailStatus)) {
-      const inbox = process.env.CONTACT_INBOX_EMAIL;
+      const inbox = process.env.CONTACT_INBOX_EMAIL?.trim();
       if (!inbox) {
         patch.ownerEmailStatus = 'SKIPPED';
         this.logger.warn('CONTACT_INBOX_EMAIL is not set: studio alert skipped');
       } else {
         try {
           const email = renderContactOwnerEmail({...mail, id: row.id});
-          await notifications.sendEmail({to: inbox, subject: email.subject, text: email.text, html: email.html, replyTo: row.email, idempotencyKey: `contact-${row.id}-owner`});
+          // Avoid posting to a Google Group as itself when the studio has a second sender.
+          const sender = emailSender(process.env.RESEND_FROM_EMAIL, 'contact');
+          const mailbox = sender.match(/<([^<>]+)>$/)?.[1] ?? sender;
+          const alternate = process.env.RESEND_BOOKING_FROM_EMAIL?.trim();
+          const from = mailbox.toLowerCase() === inbox.toLowerCase() && alternate
+            ? emailSender(alternate, 'booking') : sender;
+          const messageId = await notifications.sendEmail({
+            from, to: inbox, ...email, replyTo: row.email, idempotencyKey: `contact-${row.id}-owner`
+          });
+          this.logger.log(`Contact alert accepted for inquiry ${row.id}, provider message ${messageId}`);
           patch.ownerEmailStatus = 'SENT';
         } catch (error) {
           const unconfigured=error instanceof Error&&error.message==='Email delivery is not configured';

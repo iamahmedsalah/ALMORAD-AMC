@@ -123,8 +123,8 @@ export function OfficeMap({
             <p className="studio-location-subtitle">{subtitle}</p>
           </div>
 
-          <dl className="studio-location-facts">
-            <div className="studio-location-fact">
+          <div className="studio-location-facts">
+            <dl className="studio-location-fact">
               <dt>
                 <SolarIcon name="map-point-linear" />
                 <span>{ar ? 'العنوان' : 'Studio address'}</span>
@@ -133,9 +133,9 @@ export function OfficeMap({
                 <strong>{streetAddress}</strong>
                 {!address?.trim() && <span className="studio-location-locality">{locality}</span>}
               </dd>
-            </div>
+            </dl>
 
-            <div className="studio-location-fact-row">
+            <dl className="studio-location-fact-row">
               <div className="studio-location-fact studio-location-fact-compact">
                 <dt>
                   <SolarIcon name="compass-linear" />
@@ -155,8 +155,8 @@ export function OfficeMap({
                 </dt>
                 <dd>{ar ? 'أونلاين أو في المكتب' : 'Online or in-person'}</dd>
               </div>
-            </div>
-          </dl>
+            </dl>
+          </div>
         </div>
 
         <div className="studio-location-stage" data-loaded={mapLoaded}>

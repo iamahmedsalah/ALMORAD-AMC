@@ -1,4 +1,5 @@
 import {
+  brand,
   escapeHtml,
   renderEmailDetailGrid,
   renderEmailLayout,
@@ -27,23 +28,16 @@ export function renderContactVisitorEmail(input: ContactEmailInput): EmailConten
   const name = singleLine(input.name);
   const subject = ar ? 'استلمنا رسالتك | ALMORAD AMC' : 'We received your message | ALMORAD AMC';
   const heading = ar ? 'شكرًا لتواصلك معنا' : 'Thanks for getting in touch';
+  const receipt = ar ? 'استلمنا رسالتك' : 'Message received';
   const intro = ar
-    ? `مرحبًا ${escapeHtml(name)}، استلم فريق المراد رسالتك وسيرد عليك قريبًا على هذا البريد الإلكتروني.`
-    : `Hello ${escapeHtml(name)}, the ALMORAD AMC team received your message and will reply to this email address.`;
-  const checkSvg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F7761E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0 auto;"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>';
-  const bodyHtml = `<div style="width:52px;height:52px;margin:0 auto 16px;padding:12px;box-sizing:border-box;background:#FFF9F2;border:1px solid #E5D6C5;border-radius:14px;">${checkSvg}</div><p style="margin:0 0 14px;">${intro}</p><p style="margin:0;color:#465676;">${
-    ar
-      ? 'سنراجع استفسارك ونرد عليك قريبًا. شكرًا لاختيارك المراد AMC.'
-      : 'We will review your inquiry and reply soon. Thank you for choosing ALMORAD AMC.'
-  }</p>`;
+    ? `مرحبًا ${name}، سنراجع استفسارك ونرد عليك قريبًا على هذا البريد الإلكتروني.`
+    : `Hello ${name}, we will review your inquiry and reply soon to this email address.`;
+  const bodyHtml = `<p style="margin:0 0 14px;color:${brand.orangeText};font-weight:700;"><span aria-hidden="true" style="font-family:'Segoe UI Symbol',Arial,sans-serif;">&#10003;</span>&nbsp;${receipt}</p><p style="margin:0 0 14px;">${escapeHtml(intro)}</p>`;
   const footerNote = ar
     ? 'وصلتك هذه الرسالة لأن هذا البريد استُخدم في نموذج التواصل على almorad-amc.com. إذا لم تكن أنت، يمكنك تجاهلها.'
     : 'You received this email because this address was used in the contact form on almorad-amc.com. If that was not you, you can ignore it.';
   const html = renderEmailLayout({locale: input.locale, heading, bodyHtml, footerNote, preheader: intro});
-  const text = `${heading}\n\n${ar ? `مرحبًا ${name}،` : `Hello ${name},`}\n${
-    ar ? 'استلمنا رسالتك وسنرد عليك قريبًا.' : 'We received your message and will reply soon.'
-  }\n\nALMORAD AMC`;
+  const text = `${heading}\n\n${receipt}\n${intro}\n\nALMORAD AMC`;
   return {subject, text, html};
 }
 

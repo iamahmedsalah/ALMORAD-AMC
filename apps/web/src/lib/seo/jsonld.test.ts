@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
+import { publicContact } from '../public-contact';
 import {
   aboutPageJsonLd,
   breadcrumbJsonLd,
@@ -62,15 +64,20 @@ it('builds factual Organization JSON-LD with verified address, logo, and social 
   expect(org.contactPoint.telephone).toBe('+201132857306');
 });
 
-it('publishes the configured phone and email together when overridden', () => {
+it.each(['en', 'ar'] as const)('keeps the %s office, organization and llms.txt phone consistent even with a stale environment value', (locale) => {
   vi.stubEnv('NEXT_PUBLIC_CONTACT_PHONE', '+20 100 000 0000');
   vi.stubEnv('NEXT_PUBLIC_CONTACT_EMAIL', 'hello@almorad-amc.com');
-  const org = organizationJsonLd('ar', 'https://almorad-amc.com');
+  const org = organizationJsonLd(locale, 'https://almorad-amc.com');
+  const contact = publicContact(locale);
+  const llms = readFileSync(new URL('../../../public/llms.txt', import.meta.url), 'utf8');
+  expect(llms).toContain(contact.phone);
+  expect(llms).toContain(contact.dialPhone);
+  expect(org.telephone).toBe(contact.dialPhone);
   expect(org.contactPoint).toEqual({
     '@type': 'ContactPoint',
     contactType: 'customer service',
     email: 'hello@almorad-amc.com',
-    telephone: '+201000000000',
+    telephone: '+201132857306',
     availableLanguage: ['English', 'Arabic'],
   });
 });

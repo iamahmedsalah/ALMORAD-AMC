@@ -22,6 +22,17 @@ test('audit reports only key names, never values, and rejects malformed origins/
  const secret='sensitive-fixture-value';const report=auditEnvironment({DATABASE_URL:secret,WEB_ORIGIN:secret,EMAIL_SITE_URL:secret,STAFF_PROXY_SECRET:secret});
  assert.equal(report.ok,false);assert.ok(report.invalid.includes('EMAIL_SITE_URL'));assert.ok(report.missing.includes('CRON_SECRET'));assert.ok(!JSON.stringify(report).includes(secret));
 });
+test('production warns about shared credentials without disclosing values or matching empty settings',()=>{
+ const shared='private-test-value';
+ const env={GEMINI_API_KEY:shared,RESEND_API_KEY:'',HUBSPOT_ACCESS_TOKEN:'different',STAFF_OTP_SECRET:''};
+ const developmentProfiles=[{GEMINI_API_KEY:'other'},{...env,HUBSPOT_ACCESS_TOKEN:'other'}];
+ const {warnings}=auditEnvironment(env,{production:true,developmentProfiles});
+ const overlap=warnings.find(message=>message.includes('GEMINI_API_KEY'));
+ assert.ok(overlap);
+ assert.doesNotMatch(overlap,/RESEND_API_KEY|HUBSPOT_ACCESS_TOKEN|STAFF_OTP_SECRET/);
+ assert.ok(warnings.some(message=>message.includes('STAFF_OTP_SECRET')));
+ assert.ok(!JSON.stringify(warnings).includes(shared));
+});
 test('prod audits require valid sender configuration and retain explicit approval/indexing gates',()=>{
  const env={DATABASE_URL:'postgresql://fixture:fixture@127.0.0.1/amc_test',WEB_ORIGIN:'https://studio.example.invalid',STAFF_PROXY_SECRET:'p'.repeat(64),STAFF_CSRF_SECRET:'c'.repeat(64),BOOKING_TOKEN_SECRET:'b'.repeat(64),CRON_SECRET:'r'.repeat(64),RESEND_API_KEY:'fixture',RESEND_FROM_EMAIL:'Studio <onboarding@resend.dev>'};
  const report=auditEnvironment(env,{production:true});assert.equal(report.ok,false);assert.ok(report.invalid.includes('RESEND_FROM_EMAIL / RESEND_BOOKING_FROM_EMAIL'));assert.ok(report.warnings.some(value=>value.startsWith('BOOKING_APPROVED:')));

@@ -169,6 +169,10 @@
  margin:0;
 }
 
+.studio-location-facts > dl {
+ margin:0;
+}
+
 .studio-location-fact {
  min-width:0;
  padding:.95rem 1.05rem;

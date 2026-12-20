@@ -16,8 +16,18 @@ export function profileEnvironment(profile,root=workspace,inherited=process.env)
  const values=profile==='prod'?{...Object.fromEntries(Object.keys(base).map(key=>[key,''])),...read(root,'.env.prod')}:{...base,...(profile==='local'?read(root,'.env.local'):{})};
  return {...values,...inherited,...(profile==='base'?{}:{NODE_ENV:profile==='prod'?'production':'development'})};
 }
-export function auditEnvironment(env,{production=false}={}){
+const privateKeys = [
+ 'DATABASE_URL','DIRECT_URL','STAFF_PROXY_SECRET','STAFF_CSRF_SECRET','STAFF_OTP_SECRET',
+ 'BOOKING_TOKEN_SECRET','CRON_SECRET','STAFF_API_BYPASS_TOKEN','RESEND_API_KEY',
+ 'HUBSPOT_ACCESS_TOKEN','GEMINI_API_KEY','GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY'
+];
+export function auditEnvironment(env,{production=false,developmentProfiles=[]}={}){
  const missing=[],invalid=[],warnings=[];
+ if(production){
+  const shared=privateKeys.filter(key=>env[key]&&developmentProfiles.some(dev=>dev[key]===env[key]));
+  if(shared.length)warnings.push(`Same values in production and development profiles: ${shared.join(', ')}. Use separate databases and credentials.`);
+  if((env.STAFF_OTP_SECRET?.length??0)<32)warnings.push('STAFF_OTP_SECRET: staff password recovery requires at least 32 characters');
+ }
  for(const key of ['DATABASE_URL','WEB_ORIGIN','STAFF_PROXY_SECRET','STAFF_CSRF_SECRET','BOOKING_TOKEN_SECRET','CRON_SECRET'])if(!env[key])missing.push(key);
  for(const key of ['STAFF_PROXY_SECRET','STAFF_CSRF_SECRET','BOOKING_TOKEN_SECRET'])if(env[key]&&env[key].length<64)invalid.push(key);
  if(env.CRON_SECRET&&env.CRON_SECRET.length<32)invalid.push('CRON_SECRET');
@@ -37,7 +47,17 @@ async function main(){
   const selected=rest[0]==='--'?rest.slice(1):rest;
   const profiles=selected.length?selected:['base','local','prod'];let failed=false;
   if(profiles.some(profile=>!['base','local','prod'].includes(profile)))throw new Error('Select base, local or prod.');
-  for(const profile of profiles){try{const result=auditEnvironment(profileEnvironment(profile,workspace,{}),{production:profile==='prod'});console.log(JSON.stringify({profile,...result}));failed||=!result.ok;}catch{console.log(JSON.stringify({profile,ok:false,error:'Profile file missing or invalid; no values printed'}));failed=true;}}
+  const environments=new Map();
+  for(const profile of profiles){
+   try{environments.set(profile,profileEnvironment(profile,workspace,{}));}
+   catch{console.log(JSON.stringify({profile,ok:false,error:'Profile file missing or invalid; no values printed'}));failed=true;}
+  }
+  const developmentProfiles=[environments.get('base'),environments.get('local')].filter(Boolean);
+  for(const [profile,env] of environments){
+   const result=auditEnvironment(env,{production:profile==='prod',developmentProfiles});
+   console.log(JSON.stringify({profile,...result}));
+   failed||=!result.ok;
+  }
   if(failed)process.exitCode=1;return;
  }
  if(!['local','prod'].includes(mode))throw new Error('Use pnpm env:check, pnpm env:local -- <script>, or pnpm env:prod -- <script>.');

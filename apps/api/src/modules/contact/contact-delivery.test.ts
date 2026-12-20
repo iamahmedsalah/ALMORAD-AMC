@@ -1,4 +1,4 @@
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import {ContactService} from './contact.service.js';
 import {renderContactOwnerEmail, renderContactVisitorEmail} from './contact-emails.js';
 import {renderEmailLayout} from '../notifications/templates/email-layout.js';
@@ -17,7 +17,35 @@ function setup(stored = row(), env: Record<string, string> = {CONTACT_INBOX_EMAI
   return {prisma, notifications, hubspot, service};
 }
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe('contact delivery', () => {
+  it('uses the other configured sender only for a studio alert addressed to its own group', async () => {
+    const {notifications, service} = setup(row(), {
+      CONTACT_INBOX_EMAIL: ' info@example.invalid ',
+      RESEND_FROM_EMAIL: 'Studio <Info@example.invalid>',
+      RESEND_BOOKING_FROM_EMAIL: 'Studio <bookings@example.invalid>'
+    });
+    await service.deliver('row-1');
+    expect(notifications.sendEmail.mock.calls[0]?.[0]).toMatchObject({
+      from: 'Studio <bookings@example.invalid>', to: 'info@example.invalid',
+      replyTo: 'sara@example.invalid', idempotencyKey: 'contact-row-1-owner'
+    });
+    expect(notifications.sendEmail.mock.calls[1]?.[0]).not.toHaveProperty('from');
+  });
+
+  it('preserves a distinct sender and retries only the failed studio alert', async () => {
+    const {notifications, service} = setup(row({ownerEmailStatus:'FAILED', visitorEmailStatus:'SENT', hubspotStatus:'SENT'}), {
+      CONTACT_INBOX_EMAIL: 'studio@example.invalid',
+      RESEND_FROM_EMAIL: 'info@example.invalid',
+      RESEND_BOOKING_FROM_EMAIL: 'bookings@example.invalid'
+    });
+    await service.deliver('row-1');
+    expect(notifications.sendEmail).toHaveBeenCalledTimes(1);
+    expect(notifications.sendEmail).toHaveBeenCalledWith(expect.objectContaining({
+      from: 'info@example.invalid', to: 'studio@example.invalid', idempotencyKey: 'contact-row-1-owner'
+    }));
+  });
   it('syncs the inquiry phone to HubSpot even when both email deliveries are rejected',async()=>{
     const {service,notifications,hubspot,prisma}=setup(row({phone:'+1 202 555 0100'}));
     notifications.sendEmail.mockRejectedValue(new Error('Resend validation_error'));
@@ -92,6 +120,9 @@ describe('reusable email layout', () => {
     const en = renderContactVisitorEmail({locale: 'en', name: 'Sara', email: 's@example.invalid', message: 'Brand refresh please'});
     expect(ar.html).toContain('dir="rtl"');
     expect(en.html).toContain('dir="ltr"');
+    expect(ar.html).toContain('&#10003;</span>&nbsp;استلمنا رسالتك');
+    expect(en.html).toContain('&#10003;</span>&nbsp;Message received');
+    for (const mail of [ar, en]) expect(mail.html).not.toContain('width:52px;height:52px');
     for (const mail of [ar, en]) { expect(mail.html).toContain('#0B1F44'); expect(mail.html).toContain('#F7761E'); expect(mail.html).toContain('cid:almorad-logo'); }
   });
 

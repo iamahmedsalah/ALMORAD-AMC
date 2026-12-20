@@ -5,11 +5,15 @@ Bilingual Growth & Brand Studio website: Next.js public pages, official Three.js
 Requires Node 24 and pnpm 11.11.0. On Windows use `pnpm.cmd` if PowerShell blocks script entrypoints.
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 pnpm.cmd install --frozen-lockfile
 pnpm.cmd db:generate
 pnpm.cmd dev:web
 ```
+
+Plain commands use the private `.env` baseline. Put only local overrides in `.env.local` and run `pnpm env:local -- <script>` to use them. Keep `.env.prod` independent for `pnpm env:prod -- <script>`. The shell takes precedence over file settings. Only `.env.example` belongs in Git.
+
+Run `pnpm env:check` to check all three profiles offline. It reports missing or invalid keys and warns when development and production share database URLs or credentials. Use separate development settings before starting the API, since startup can apply migrations. Never put secrets in `NEXT_PUBLIC_*` variables.
 
 Open http://localhost:3000/en or http://localhost:3000/ar. Services include four category hubs and eleven offering pages. About us, Work and Contact support both locales. Dark/light/system themes and locale switching preserve the current route. Work/Contact show honest pending-content states until approved assets/details are supplied. No fictional projects, team members or offices are displayed.
 

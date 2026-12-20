@@ -120,6 +120,7 @@ export function organizationJsonLd(locale: Locale, origin: string | null) {
       longitude: officeLocation.coords.lng,
     },
     hasMap: officeLocation.directionsUrl,
+    telephone: contact.dialPhone,
     ...(sameAs.length > 0 ? { sameAs } : {}),
     contactPoint,
   };

@@ -157,7 +157,7 @@ function siteOrigin(): string {
 export function footerContact(): {email?: string; phone?: string} {
   return {
     email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || undefined,
-    phone: process.env.NEXT_PUBLIC_CONTACT_PHONE?.trim() || officePhone
+    phone: officePhone
   };
 }
 
