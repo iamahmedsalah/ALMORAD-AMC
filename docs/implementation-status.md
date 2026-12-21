@@ -1,3 +1,8 @@
+# Dependency audit — 21 December 2026
+
+- The initial pnpm audit found one critical Vite advisory (GHSA-p4f5-76q4-ffq7) through Vitest and @vitest/mocker. Updated the lockfile to Vite 8.3.7 and its required Rolldown 1.2.19 dependency. Both installed paths resolve to 8.3.7. No direct dependency or supply-chain policy changes.
+- Frozen installation passed under the existing policies. Both pnpm audit and pnpm audit --prod reported no known vulnerabilities. All 424 tests in 59 suites and pnpm lint passed. The existing ESLint 10 peer range warnings for the import, JSX accessibility and React plugins remain.
+
 # Staff agenda, article navigation and public office settings — 21 December 2026
 
 - Staff start on today's agenda with role-based navigation. Administrators can select a page or all matching results across pages, exclude specific rows and confirm a count and effects once. The API processes selected IDs in batches, checks record versions and reports outstanding items. Deletion reasons are optional for appointments, inquiries and articles. Staff account deletion and editorial change requests still require a reason. Managers and administrators review articles. Administrators publish and manage the trash.
