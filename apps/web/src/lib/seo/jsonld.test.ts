@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { llmsText } from '../llms';
 import { afterEach, expect, it, vi } from 'vitest';
 import { publicContact } from '../public-contact';
 import {
@@ -64,12 +64,12 @@ it('builds factual Organization JSON-LD with verified address, logo, and social 
   expect(org.contactPoint.telephone).toBe('+201132857306');
 });
 
-it.each(['en', 'ar'] as const)('keeps the %s office, organization and llms.txt phone consistent even with a stale environment value', (locale) => {
+it.each(['en', 'ar'] as const)('keeps the %s office, organization and llms.txt phone consistent with a configured number', (locale) => {
   vi.stubEnv('NEXT_PUBLIC_CONTACT_PHONE', '+20 100 000 0000');
   vi.stubEnv('NEXT_PUBLIC_CONTACT_EMAIL', 'hello@almorad-amc.com');
   const org = organizationJsonLd(locale, 'https://almorad-amc.com');
   const contact = publicContact(locale);
-  const llms = readFileSync(new URL('../../../public/llms.txt', import.meta.url), 'utf8');
+  const llms = llmsText();
   expect(llms).toContain(contact.phone);
   expect(llms).toContain(contact.dialPhone);
   expect(org.telephone).toBe(contact.dialPhone);
@@ -77,7 +77,7 @@ it.each(['en', 'ar'] as const)('keeps the %s office, organization and llms.txt p
     '@type': 'ContactPoint',
     contactType: 'customer service',
     email: 'hello@almorad-amc.com',
-    telephone: '+201132857306',
+    telephone: '+201000000000',
     availableLanguage: ['English', 'Arabic'],
   });
 });
@@ -122,4 +122,13 @@ it('builds FAQPage, Service, CollectionPage, AboutPage, and BreadcrumbList schem
     { name: 'Services', item: 'https://almorad-amc.com/en/services' },
   ]);
   expect(crumbs.itemListElement[1]?.position).toBe(2);
+});
+
+it('drops previous coordinates and uses the current address everywhere',()=>{
+  vi.stubEnv('NEXT_PUBLIC_OFFICE_ADDRESS_EN','Example office');
+  const org=organizationJsonLd('en',null);
+  expect(org.address.streetAddress).toBe('Example office');
+  expect(org.geo).toBeUndefined();
+  expect(llmsText()).toContain('Example office');
+  expect(llmsText()).not.toContain('Zaki Ragab');
 });

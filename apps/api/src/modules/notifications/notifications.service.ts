@@ -6,7 +6,7 @@ import {Injectable, Logger, Inject} from '@nestjs/common';
 import {createHmac, randomBytes} from 'node:crypto';
 import {Resend} from 'resend';
 import {PrismaService} from '../../prisma/prisma.service.js';
-import {generateIcs,services,officeAddress} from '@amc/shared';
+import {generateIcs,services,officeAddress,officeOverrides} from '@amc/shared';
 import {renderBookingConfirmationEmail} from './templates/booking-confirmation.template.js';
 import {renderBookingRescheduledEmail} from './templates/booking-rescheduled.template.js';
 import {renderBookingOwnerEmail} from './templates/booking-owner.template.js';
@@ -147,6 +147,7 @@ export class NotificationsService {
           continue;
         }
 
+        const calendar = {...booking.calendar,...officeOverrides};
         // Do not send an obsolete receipt after an admin has archived the meeting.
         if(booking.deletedAt&&item.kind.split(':')[0]!=='BOOKING_CANCELLED'){
           await this.prisma.bookingOutbox.update({where:{id:item.id},data:{status:'SKIPPED',lastError:null,nextRetryAt:null}});
@@ -193,9 +194,9 @@ export class NotificationsService {
         let attachments: {filename: string; content: Buffer;contentId?:string;contentType?:string}[] | undefined;
 
         if(ownerAlert){
-          emailContent=renderBookingOwnerEmail({meetAction,eventKind,reference:booking.reference,clientName:booking.clientName,clientTitle:booking.clientTitle,email:booking.email,phone:booking.phone,notes:booking.notes,company:booking.company,officeAddress:booking.calendar.officeAddressEn,directionsUrl:booking.calendar.directionsUrl||null,serviceTitle,meetingType:booking.meetingType,startsAt:booking.startsAt,endsAt:booking.endsAt,timezone:booking.timezone,meetingUrl:booking.meetingUrl,managerName,staffUrl:`${this.webOrigin}/en/staff/calendar`});
+          emailContent=renderBookingOwnerEmail({meetAction,eventKind,reference:booking.reference,clientName:booking.clientName,clientTitle:booking.clientTitle,email:booking.email,phone:booking.phone,notes:booking.notes,company:booking.company,officeAddress:calendar.officeAddressEn,directionsUrl:calendar.directionsUrl||null,serviceTitle,meetingType:booking.meetingType,startsAt:booking.startsAt,endsAt:booking.endsAt,timezone:booking.timezone,meetingUrl:booking.meetingUrl,managerName,staffUrl:`${this.webOrigin}/en/staff/calendar`});
         } else if (!['BOOKING_CREATED','BOOKING_RESCHEDULED','BOOKING_CANCELLED','BOOKING_ACCESS_RECOVERY'].includes(eventKind)) {
-          emailContent=renderBookingUpdateEmail({meetAction,managerName,kind:eventKind,proposedStartAt,reference:booking.reference,clientName:booking.clientName,clientTitle:booking.clientTitle,serviceTitle,locale:booking.locale,meetingType:booking.meetingType,startsAt:booking.startsAt,endsAt:booking.endsAt,timezone:booking.timezone,managementUrl,meetingUrl:booking.meetingUrl,officeAddress:booking.locale==='ar'?booking.calendar.officeAddressAr:booking.calendar.officeAddressEn});
+          emailContent=renderBookingUpdateEmail({meetAction,managerName,kind:eventKind,proposedStartAt,reference:booking.reference,clientName:booking.clientName,clientTitle:booking.clientTitle,serviceTitle,locale:booking.locale,meetingType:booking.meetingType,startsAt:booking.startsAt,endsAt:booking.endsAt,timezone:booking.timezone,managementUrl,meetingUrl:booking.meetingUrl,officeAddress:booking.locale==='ar'?calendar.officeAddressAr:calendar.officeAddressEn});
         } else if (isCancelled) {
           emailContent = renderBookingCancelledEmail({
             reference: booking.reference,
@@ -216,7 +217,7 @@ export class NotificationsService {
             summary: `ALMORAD AMC - ${booking.reference}`,
             description: `Booking reference: ${booking.reference}\nManage: ${managementUrl}`,
             location: booking.meetingType === 'IN_PERSON'
-              ? (booking.calendar.officeAddressEn || 'ALMORAD AMC Agency')
+              ? (calendar.officeAddressEn || 'ALMORAD AMC Agency')
               : (booking.meetingUrl || 'Online Meeting - link pending')
           });
 
@@ -238,9 +239,9 @@ export class NotificationsService {
               endsAt: booking.endsAt,
               timezone: booking.timezone,
               managementUrl,
-              officeAddress: booking.locale === 'ar' ? booking.calendar.officeAddressAr : booking.calendar.officeAddressEn,
+              officeAddress: booking.locale === 'ar' ? calendar.officeAddressAr : calendar.officeAddressEn,
               meetingUrl:booking.meetingUrl,
-              directionsUrl: booking.calendar.directionsUrl || null
+              directionsUrl: calendar.directionsUrl || null
             });
           } else {
             emailContent = renderBookingConfirmationEmail({managerName,
@@ -254,16 +255,16 @@ export class NotificationsService {
               endsAt: booking.endsAt,
               timezone: booking.timezone,
               managementUrl,
-              officeAddress: booking.locale === 'ar' ? booking.calendar.officeAddressAr : booking.calendar.officeAddressEn,
+              officeAddress: booking.locale === 'ar' ? calendar.officeAddressAr : calendar.officeAddressEn,
               meetingUrl:booking.meetingUrl,
-              directionsUrl: booking.calendar.directionsUrl || null
+              directionsUrl: calendar.directionsUrl || null
             });
           }
         }
 
         // A newly supplied link or staff confirmation also carries an updated calendar file.
         if(!ownerAlert&&['BOOKING_EDIT','BOOKING_CONFIRM','BOOKING_CANCELLED','BOOKING_UPDATED'].includes(eventKind)){
-          attachments=[{filename:booking.reference+'.ics',content:Buffer.from(generateIcs({id:booking.id,reference:booking.reference,sequence:booking.version,status:isCancelled?'CANCELLED':'CONFIRMED',startsAt:booking.startsAt,endsAt:booking.endsAt,location:booking.meetingType==='ONLINE'?(booking.meetingUrl||'Online Meeting - link pending'):(booking.locale==='ar'?booking.calendar.officeAddressAr:booking.calendar.officeAddressEn)||'',description:'Manage: '+managementUrl}),'utf8')}];
+          attachments=[{filename:booking.reference+'.ics',content:Buffer.from(generateIcs({id:booking.id,reference:booking.reference,sequence:booking.version,status:isCancelled?'CANCELLED':'CONFIRMED',startsAt:booking.startsAt,endsAt:booking.endsAt,location:booking.meetingType==='ONLINE'?(booking.meetingUrl||'Online Meeting - link pending'):(booking.locale==='ar'?calendar.officeAddressAr:calendar.officeAddressEn)||'',description:'Manage: '+managementUrl}),'utf8')}];
         }
         // Transmit email via Resend
         const resendResponse = await this.resend.emails.send(

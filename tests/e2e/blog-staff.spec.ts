@@ -67,10 +67,15 @@ test('staff articles · admin drafts, previews, reviews, publishes, features and
   await button('Create draft').click();
   await page.getByLabel('Article title').fill('A test article');
   await page.getByLabel('Summary',{exact:true}).fill('A short summary');
-  await page.getByRole('combobox',{name:'Category',exact:true}).selectOption('marketing');
+  await page.getByRole('combobox',{name:'Category',exact:true}).click();
+  await page.getByRole('option',{name:'Media Production',exact:true}).click({timeout:8000});
+  await page.locator('summary').filter({hasText:'Related services'}).click();
+  await page.getByRole('checkbox',{name:'Tailored Package'}).check();
   await page.getByRole('textbox',{name:'Article body'}).fill('Review this paragraph');
   await expect.poll(()=>JSON.stringify(article.draft.content),{timeout:10000}).toContain('Review this paragraph');
   expect(article.draft.slug).toBe('a-test-article');
+  expect(article.draft.pillar).toBe('media-production');
+  expect(article.draft.serviceSlugs).toEqual(['tailored-package']);
   await button('Preview').click();
   await expect(page.getByRole('article')).toContainText('Review this paragraph');
   await button('Edit article').click();
@@ -114,4 +119,32 @@ test('staff articles · RTL mobile writer keeps local changes until choosing to 
   await editor.getByRole('button',{name:'تحميل أحدث نسخة'}).click();
   await expect(title).toHaveValue('تعديل أحدث');
   await expect(editor.getByRole('alert')).toHaveCount(0);
+});
+
+test('article row menu follows review permissions and keeps the language filter accessible',async({page})=>{
+  await articles(page,'MANAGER','REVIEW');
+  const language=page.getByRole('combobox',{name:'Article language'});
+  await language.click();
+  await page.getByRole('option',{name:'English'}).click();
+  await expect(language).toContainText('English');
+  await page.getByRole('button',{name:'Article actions'}).click();
+  const menu=page.locator('.article-menu');
+  await expect(menu.getByText('Publish article')).toHaveCount(0);
+  await expect(menu.getByText('Move to trash')).toHaveCount(0);
+  await menu.getByText('Approve').click();
+  await page.getByRole('dialog',{name:'Approve',exact:true}).getByRole('button',{name:'Approve'}).click();
+  await expect(page.getByText('Ready to publish',{exact:true}).last()).toBeVisible();
+});
+
+test('article selection counts live versions and does not require a reason',async({page})=>{
+  const article=await articles(page,'ADMIN','PUBLISHED');
+  article.live=true;
+  await page.route('**/api/staff/insights/bulk-delete',async route=>{
+    expect(route.request().postDataJSON()).toEqual({items:[{id:article.id,version:1,idempotencyKey:expect.any(String)}]});
+    await route.fulfill({json:{removed:[article.id],failed:[]}});
+  });
+  await page.getByLabel('Select page').check();
+  await page.getByRole('button',{name:'Move to trash'}).click();
+  await page.getByRole('button',{name:'Confirm removal (1)'}).click();
+  await expect(page.locator('.staff-selection')).toContainText('Removed 1 / 1');
 });

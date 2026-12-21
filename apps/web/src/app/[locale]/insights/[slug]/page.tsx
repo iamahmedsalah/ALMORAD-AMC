@@ -1,5 +1,5 @@
 import { notFound, permanentRedirect } from 'next/navigation';
-import { services } from '@amc/shared';
+import { services, articleOnlyServices } from '@amc/shared';
 import { Container } from '@/components/layout/shell';
 import { SolarIcon } from '@/components/ui/solar-icon';
 import { ArticleBody, ArticleToc } from '@/features/insights/article-body';
@@ -37,6 +37,7 @@ export default async function Article({ params }: Props) {
   const { article, related } = await loadArticle(params);
   const { locale, content, title, author, summary } = article;
   const ar = locale === 'ar';
+  const topics=articleOnlyServices.filter(service=>article.serviceSlugs.includes(service.slug));
   const relevant = services.filter(service => article.serviceSlugs.includes(service.slug));
   return (
     <Container className={styles.page}>
@@ -61,9 +62,10 @@ export default async function Article({ params }: Props) {
           <ArticleBody content={content} />
         </div>
         <footer className={styles.next}>
-          {relevant.length > 0 && (
+          {(relevant.length > 0 || topics.length > 0) && (
             <nav aria-labelledby="insight-services">
               <h2 id="insight-services">{ar ? 'خدمات ذات صلة' : 'Related services'}</h2>
+              {topics.map(s=><span key={s.slug}>{s[locale]}</span>)}
               {relevant.map(s => (
                 <Link key={s.slug} href={`/services/${s.slug}`}>
                   {s[locale]}<SolarIcon name="arrow-right-linear" className="directional-icon" />
@@ -71,7 +73,7 @@ export default async function Article({ params }: Props) {
               ))}
             </nav>
           )}
-          <Link href={relevant.length === 1 ? `/booking?service=${relevant[0]!.slug}` : '/booking'} className="button button-primary">
+          <Link href={relevant.length === 1 && !topics.length ? `/booking?service=${relevant[0]!.slug}` : '/booking'} className="button button-primary">
             {ar ? 'احجز استشارة' : 'Book a consultation'}
             <SolarIcon name="arrow-right-linear" className="directional-icon" />
           </Link>

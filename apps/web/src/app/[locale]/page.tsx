@@ -46,7 +46,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         />
       )}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faq) }} />
-      <Landing locale={locale} insights={insights?.items ?? []} />
+      <Landing locale={locale} insights={insights?.items ?? null} />
     </>
   );
 }

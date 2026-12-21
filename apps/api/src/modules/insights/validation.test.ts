@@ -4,7 +4,7 @@ import {describe,expect,it} from 'vitest';
 import sharp from 'sharp';
 import {BadRequestException} from '@nestjs/common';
 import {prepareImage} from './blog-media.service.js';
-import {emptyDraft,inspectArticle,parse,saveInput} from './validation.js';
+import {publicQuery,emptyDraft,inspectArticle,parse,saveInput} from './validation.js';
 
 const save=(block:unknown)=>parse(saveInput,{id:randomUUID(),version:1,draft:{
   ...emptyDraft(),content:{type:'doc',content:[block]}
@@ -14,6 +14,11 @@ const paragraph=(href:string)=>({type:'paragraph',content:[{
 }]});
 
 describe('article validation',()=>{
+  it.each(['branding','tailored-package','social-media-management','personal-branding','media-production','ecommerce-consulting','marketing-consulting'])('supports %s as category and related service',pillar=>{
+    expect(publicQuery.parse({locale:'ar',pillar}).pillar).toBe(pillar);
+    const draft={...emptyDraft(),pillar,serviceSlugs:[pillar]};
+    expect(saveInput.parse({id:randomUUID(),version:1,draft}).draft).toEqual(draft);
+  });
   it('limits editor nodes, nested blocks, URLs and attributes',()=>{
     for(const href of ['javascript:alert(1)','data:text/html,abc','//example.org','/\\example.org','https://name@example.org']){
       expect(()=>save(paragraph(href))).toThrow(BadRequestException);

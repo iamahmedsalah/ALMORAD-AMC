@@ -1,4 +1,5 @@
-import type {BlogAction,BlogStatus} from '@amc/shared/blog';
+import {can,type StaffRole} from '@amc/shared';
+import type {BlogAction,BlogStatus,BlogRow} from '@amc/shared/blog';
 import {BookingError} from '@/features/booking/helpers';
 
 export const statusLabels = (ar:boolean): Record<BlogStatus,string> => ({
@@ -28,3 +29,15 @@ export function errorMessage(ar:boolean, error:unknown) {
 }
 
 export const staffImage = (id:string) => '/api/staff/insights/image?id='+encodeURIComponent(id);
+
+export function articleActions(row:BlogRow,role:StaffRole){
+  const actions:BlogAction[]=[];
+  if(row.status==='DRAFT'||row.status==='CHANGES')actions.push('SUBMIT');
+  if(can(role,'blog:review')&&row.status==='REVIEW')actions.push('APPROVE','REQUEST_CHANGES');
+  if(can(role,'blog:publish')){
+    if(row.status==='READY')actions.push('PUBLISH');
+    if(row.live)actions.push(row.featured?'UNPIN':'PIN','UNPUBLISH');
+  }
+  if(can(role,'blog:delete'))actions.push(row.status==='ARCHIVED'?'RESTORE':'ARCHIVE');
+  return actions;
+}

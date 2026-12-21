@@ -23,7 +23,7 @@ const heroFramePhotos = ['/studio/studio-01.svg', '/studio/studio-02.svg', '/stu
 const pillarPhotos = ['/studio/studio-01.svg', '/studio/studio-02.svg', '/studio/studio-04.svg', '/studio/studio-03.svg'] as const;
 const galleryAspectClasses = ['lp-gallery-art-tall', 'lp-gallery-art-wide', 'lp-gallery-art-square'] as const;
 
-export function Landing({ locale, insights }: { locale: Locale; insights: BlogCard[] }) {
+export function Landing({ locale, insights }: { locale: Locale; insights: BlogCard[] | null }) {
   const c = copyFor(locale);
   const dc = disciplineCopy(locale);
   const web = disciplineFor('web-development',locale);

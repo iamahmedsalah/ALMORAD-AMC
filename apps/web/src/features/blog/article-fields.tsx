@@ -1,5 +1,6 @@
+import {AppSelect} from '@/components/ui/app-select';
 import Image from 'next/image';
-import {pillars,services,type Locale} from '@amc/shared';
+import {articleCategories,articleServices,type Locale} from '@amc/shared';
 import type {BlogDraft} from '@amc/shared/blog';
 import {RichText} from './rich-text';
 import {staffImage} from './labels';
@@ -41,10 +42,8 @@ export function ArticleFields({locale,language,draft,change,upload,working,canCh
 
     <div className="bw-stack">
       <label>{ar?'التصنيف':'Category'}
-        <select value={draft.pillar} onChange={e=>change({pillar:e.target.value})}>
-          <option value="">{ar?'اختر التصنيف':'Choose category'}</option>
-          {pillars.map(pillar=><option key={pillar.id} value={pillar.id}>{pillar[locale]}</option>)}
-        </select>
+        <AppSelect locale={locale} label={ar?'التصنيف':'Category'} value={draft.pillar} onChange={pillar=>change({pillar})}
+          options={[{value:'',label:ar?'اختر التصنيف':'Choose category'},...articleCategories.map(pillar=>({value:pillar.id,label:pillar[locale]}))]}/>
       </label>
       <label>{ar?'رابط المقال':'URL slug'}
         <input type="text" dir="ltr" maxLength={120} value={draft.slug} onChange={e=>change({slug:e.target.value})}/>
@@ -89,7 +88,7 @@ export function ArticleFields({locale,language,draft,change,upload,working,canCh
       </details>
       <details>
         <summary>{ar?'الخدمات المرتبطة':'Related services'} ({draft.serviceSlugs.length})</summary>
-        {services.map(service=><label key={service.slug} className="bw-check">
+        {articleServices.map(service=><label key={service.slug} className="bw-check">
           <input type="checkbox" checked={draft.serviceSlugs.includes(service.slug)}
             onChange={e=>change({serviceSlugs:e.target.checked?[...draft.serviceSlugs,service.slug]:draft.serviceSlugs.filter(s=>s!==service.slug)})}/>
           {service[locale]}

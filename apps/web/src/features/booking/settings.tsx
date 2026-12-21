@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {services,settingsInput,type Locale,type Schedule} from '@amc/shared';
+import {officeLocation,services,settingsInput,type Locale,type Schedule} from '@amc/shared';
 import {SolarIcon} from '@/components/ui/solar-icon';
 import {PageHeader,SkeletonList} from '@/components/ui/staff-primitives';
 import {Switch} from '@/components/ui/switch';
@@ -95,6 +95,7 @@ function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
       <h2 className="dash-card-heading"><SolarIcon name="map-point-linear"/>{locale==='ar'?'نوع الاجتماع والموقع':'Meeting formats & location'}</h2>
       <label className="booking-check"><Switch name="onlineEnabled" defaultChecked={data?.onlineEnabled}/><span>{c.online}</span></label>
       <label className="booking-check"><Switch name="inPersonEnabled" defaultChecked={data?.inPersonEnabled}/><span>{c.inPerson}</span></label>
+      {officeLocation.addressConfigured&&<p className="staff-note">{locale==='ar'?'العنوان العام يُدار من إعدادات النشر. تُستخدم القيم التالية كبديل عند إزالتها.':'Deployment settings supply the public address. These fields are the fallback.'}</p>}
       {([['officeAddressEn','addressEn'],['officeAddressAr','addressAr'],['directionsUrl','directions']] as const).map(([name,label])=>(
        <label key={name}>{c[label]}<input name={name} type={name==='directionsUrl'?'url':'text'} maxLength={name==='directionsUrl'?1000:500} dir={name==='officeAddressAr'?'rtl':'ltr'} defaultValue={data?.[name]||''}/></label>
       ))}

@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { pillars, type Locale } from '@amc/shared';
+import { articleCategories, type Locale } from '@amc/shared';
 import type { BlogCard } from '@amc/shared/blog';
 import { Link } from '@/i18n/navigation';
 import { SolarIcon } from '@/components/ui/solar-icon';
@@ -9,7 +9,7 @@ import styles from './insights.module.css';
 export function ArticleMeta({ post }: { post: BlogCard }) {
   const ar = post.locale === 'ar';
   const language = ar ? 'ar-EG' : 'en-GB';
-  const pillar = pillars.find(p => p.id === post.pillar);
+  const pillar = articleCategories.find(p => p.id === post.pillar);
   const date = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'Africa/Cairo' });
   const minutes = new Intl.NumberFormat(language, { style: 'unit', unit: 'minute', unitDisplay: 'long' });
   return (
@@ -52,26 +52,27 @@ function Story({ post, heading: Heading, lead = false, eager = false }: {
   );
 }
 
-export function LatestInsights({ locale, items }: { locale: Locale; items: BlogCard[] }) {
-  const [lead, ...more] = items;
-  if (!lead) return null;
+export function LatestInsights({ locale, items }: { locale: Locale; items: BlogCard[] | null }) {
+  const [lead, ...more] = items ?? [];
   return (
     <section id="latest-insights" className={styles.latest} aria-labelledby="latest-insights-title">
       <div className={styles.heading}>
-        <h2 id="latest-insights-title">{locale === 'ar' ? 'مدونة المراد' : 'Insights'}</h2>
+        <h2 id="latest-insights-title">{locale === 'ar' ? 'مدونة المراد' : 'Blog'}</h2>
         <Link href="/insights">
           {locale === 'ar' ? 'كل المقالات' : 'All articles'}
           <SolarIcon name="arrow-right-linear" className="directional-icon" />
         </Link>
       </div>
-      <div className={styles.spread}>
+      {lead ? <div className={styles.spread}>
         <Story post={lead} heading="h3" lead />
         {more.length > 0 && (
           <div className={styles.briefs}>
             {more.map(post => <Story key={post.id} post={post} heading="h3" />)}
           </div>
         )}
-      </div>
+      </div> : <p role="status">{items
+        ? (locale==='ar'?'لا توجد مقالات منشورة حاليًا.':'No articles have been published yet.')
+        : (locale==='ar'?'تعذّر تحميل المقالات الآن.':'Articles are temporarily unavailable.')}</p>}
     </section>
   );
 }

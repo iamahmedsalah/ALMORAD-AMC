@@ -1,3 +1,4 @@
+import {selectionPage,selectionSize,selectionWindow} from '../bulk-removal.js';
 import {BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException} from '@nestjs/common';
 import {can, type Locale} from '@amc/shared';
 import {blogStatuses, type BlogDetail, type BlogDraft, type BlogList, type BlogRow} from '@amc/shared/blog';
@@ -42,7 +43,7 @@ async function audit(tx:Tx,actor:Actor,id:string,action:string,reason?:string) {
 export class StaffBlogService {
   constructor(@Inject(PrismaService) private readonly db:PrismaService){}
 
-  async list(actor:Actor,input:unknown):Promise<BlogList>{
+  private listFilters(actor:Actor,input:unknown){
     const {page,search,locale,status,mine}=parse(listQuery,input);
     const match={contains:search,mode:'insensitive' as const};
     const filter:Prisma.BlogTranslationWhereInput={
@@ -53,6 +54,22 @@ export class StaffBlogService {
       ]}:{})
     };
     const where={...filter,status:status??{not:'ARCHIVED' as const}};
+    return {where,filter,page};
+  }
+
+  async selection(actor:Actor,input:unknown){
+    if(!can(actor.role,'blog:delete'))throw new ForbiddenException();
+    const window=selectionWindow(input);
+    const {where}=this.listFilters(actor,window.filters);
+    const rows=await this.db.blogTranslation.findMany({
+      where:{...window.where,AND:[where,{status:{not:'ARCHIVED'}}]},
+      select:{id:true,version:true,liveId:true},orderBy:{id:'asc'},take:selectionSize
+    });
+    return selectionPage(rows.map(({id,version,liveId})=>({id,version,affected:!!liveId})),window.asOf);
+  }
+
+  async list(actor:Actor,input:unknown):Promise<BlogList>{
+    const {where,filter,page}=this.listFilters(actor,input);
     const [items,total,groups]=await this.db.$transaction([
       this.db.blogTranslation.findMany({where,include,skip:(page-1)*20,take:20,orderBy:[{updatedAt:'desc'},{id:'desc'}]}),
       this.db.blogTranslation.count({where}),
@@ -91,11 +108,11 @@ export class StaffBlogService {
     const command=save?parse(saveInput,input):parse(actionInput,input);
     const {id,version}=command;
     const action='draft' in command?'SAVE':command.action;
-    const reason='reason' in command?command.reason:undefined;
+    const reason='reason' in command?command.reason||undefined:undefined;
     if(['REQUEST_CHANGES','APPROVE'].includes(action)&&!can(actor.role,'blog:review'))throw new ForbiddenException();
     if(['ARCHIVE','RESTORE'].includes(action)&&!can(actor.role,'blog:delete'))throw new ForbiddenException();
     if(['PUBLISH','UNPUBLISH','PIN','UNPIN'].includes(action)&&!can(actor.role,'blog:publish'))throw new ForbiddenException();
-    if(['REQUEST_CHANGES','ARCHIVE'].includes(action)&&(!reason||reason.length<3))throw new BadRequestException();
+    if((action==='REQUEST_CHANGES'&&!reason)||(reason&&reason.length<3))throw new BadRequestException();
     return this.db.$transaction(async tx=>{
       const current=await tx.blogTranslation.findFirst({where:{id,...scope(actor)}});
       if(!current)throw new NotFoundException();
@@ -142,7 +159,7 @@ export class StaffBlogService {
           if(action==='UNPUBLISH'&&!current.liveId)throw conflict();
           patch.liveId=null;
           patch.featured=false;
-          if(action==='ARCHIVE'){patch.status='ARCHIVED';patch.note=reason;}
+          if(action==='ARCHIVE'){patch.status='ARCHIVED';patch.note=reason??'';}
           else if(current.status==='PUBLISHED')patch.status='DRAFT';
           break;
         case 'RESTORE':

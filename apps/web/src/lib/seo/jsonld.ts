@@ -109,17 +109,19 @@ export function organizationJsonLd(locale: Locale, origin: string | null) {
       : {}),
     address: {
       '@type': 'PostalAddress',
-      streetAddress: officeLocation.address[locale],
+      streetAddress: contact.address,
+      ...(!contact.customAddress && {
       addressLocality: officeLocation.addressLocality[locale],
       addressRegion: officeLocation.addressRegion[locale],
       addressCountry: officeLocation.addressCountry,
+      }),
     },
-    geo: {
+    ...(!contact.customAddress && {geo: {
       '@type': 'GeoCoordinates',
       latitude: officeLocation.coords.lat,
       longitude: officeLocation.coords.lng,
-    },
-    hasMap: officeLocation.directionsUrl,
+    }}),
+    hasMap: contact.maps,
     telephone: contact.dialPhone,
     ...(sameAs.length > 0 ? { sameAs } : {}),
     contactPoint,

@@ -6,6 +6,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
 import interactionPlugin from '@fullcalendar/interaction';
 import {activeChanges,services,type BookingList,type BookingRow,type Locale} from '@amc/shared';
+import {addDays} from './helpers';
 import {SolarIcon} from '@/components/ui/solar-icon';
 import type {AgendaViewMode} from './agenda';
 
@@ -65,14 +66,13 @@ export function FullCalendarAgenda({
  useEffect(()=>{
   const api=calendarRef.current?.getApi();
   if(!api||!currentDate)return;
-  const current=api.getDate().toISOString().slice(0,10);
+  const current=api.formatIso(api.getDate(),true);
   if(current!==currentDate)api.gotoDate(currentDate);
  },[currentDate]);
 
  function handleDatesSet(arg:DatesSetArg){
-  const from=arg.startStr.slice(0,10);
-  const endDate=new Date(arg.end.getTime()-86400000);
-  const to=endDate.toISOString().slice(0,10);
+  const from=arg.view.calendar.formatIso(arg.view.currentStart,true);
+  const to=addDays(arg.view.calendar.formatIso(arg.view.currentEnd,true),-1);
   const key=`${from}:${to}`;
   if(lastRange.current===key)return;
   lastRange.current=key;
@@ -124,6 +124,7 @@ export function FullCalendarAgenda({
     eventDurationEditable={false}
     nowIndicator
     height="auto"
+    showNonCurrentDates={false}
     dayMaxEvents={3}
     slotMinTime="08:00:00"
     slotMaxTime="21:00:00"

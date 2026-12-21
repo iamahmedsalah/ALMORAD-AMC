@@ -21,6 +21,9 @@ export function officeMapEmbedUrl(locale: Locale, overrideUrl?: string | null): 
     }
   }
 
+  if (officeLocation.customAddress) {
+    return `https://maps.google.com/maps?q=${encodeURIComponent(officeLocation.address[locale])}&z=17&hl=${locale}&output=embed`;
+  }
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim();
   if (apiKey) {
     return `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(apiKey)}&q=place_id:${officeLocation.placeId}&language=${locale}`;
@@ -56,9 +59,10 @@ export function OfficeMap({
 
   const ar = locale === 'ar';
   const streetAddress = address?.trim() || officeLocation.address[locale];
-  const locality = officeLocation.locality[locale];
+  const custom = officeLocation.customAddress;
+  const locality = custom ? '' : officeLocation.locality[locale];
   const fullAddress =
-    address?.trim() || `${officeLocation.address[locale]} · ${officeLocation.locality[locale]}`;
+    [streetAddress, locality].filter(Boolean).join(' · ');
   const directions = directionsUrl?.trim() || officeLocation.directionsUrl;
   const embed = officeMapEmbedUrl(locale, process.env.NEXT_PUBLIC_OFFICE_MAP_EMBED_URL);
   const coordsText = `${officeLocation.coords.lat.toFixed(4)}° N, ${officeLocation.coords.lng.toFixed(4)}° E`;
@@ -82,7 +86,7 @@ export function OfficeMap({
   }
 
   const heading =
-    context === 'booking'
+    !custom && context === 'booking'
       ? ar
         ? 'زور مكتبنا في الإسكندرية'
         : 'Visit our Alexandria studio'
@@ -90,7 +94,7 @@ export function OfficeMap({
         ? 'موقع المكتب'
         : 'Office location';
 
-  const subtitle =
+  const subtitle = custom ? (ar ? 'الزيارات بموعد مسبق.' : 'Office visits by appointment.') :
     context === 'booking'
       ? ar
         ? 'اختر اجتماعاً أونلاين أو قابل فريقنا مباشرة في مقر المراد AMC بسموحة.'
@@ -113,7 +117,7 @@ export function OfficeMap({
               <span className="studio-location-dot" aria-hidden="true" />
               <SolarIcon name="map-point-linear" className="studio-location-pill-icon" />
               <span>
-                {officeLocation.addressLocality[locale]} · {officeLocation.addressRegion[locale]}
+                {custom ? officeLocation.name : locality}
               </span>
             </span>
           </div>
@@ -131,12 +135,12 @@ export function OfficeMap({
               </dt>
               <dd>
                 <strong>{streetAddress}</strong>
-                {!address?.trim() && <span className="studio-location-locality">{locality}</span>}
+                {!custom && <span className="studio-location-locality">{locality}</span>}
               </dd>
             </dl>
 
             <dl className="studio-location-fact-row">
-              <div className="studio-location-fact studio-location-fact-compact">
+              {!custom && <div className="studio-location-fact studio-location-fact-compact">
                 <dt>
                   <SolarIcon name="compass-linear" />
                   <span>{ar ? 'الإحداثيات' : 'Coordinates'}</span>
@@ -146,7 +150,7 @@ export function OfficeMap({
                     {coordsText}
                   </bdi>
                 </dd>
-              </div>
+              </div>}
 
               <div className="studio-location-fact studio-location-fact-compact">
                 <dt>
@@ -163,7 +167,7 @@ export function OfficeMap({
           <div className="studio-location-stage-bar">
             <span className="studio-location-stage-pin">
               <SolarIcon name="map-point-linear" />
-              <span>ALMORAD AMC · {officeLocation.addressLocality[locale]}</span>
+              <span>ALMORAD AMC{!custom && ' · ' + officeLocation.addressLocality[locale]}</span>
             </span>
             <button
               type="button"

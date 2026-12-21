@@ -10,10 +10,12 @@ import {appointmentDate,BookingError,bookingFetch} from '@/features/booking/help
 import type {StaffIdentity} from '@/features/booking/staff-shell';
 import {ArticleBody} from '@/features/insights/article-body';
 import {ArticleFields} from './article-fields';
-import {actionLabels,errorMessage,staffImage,statusLabels} from './labels';
+import {validateReason} from '@/features/staff/selection';
+import {articleActions,actionLabels,errorMessage,staffImage,statusLabels} from './labels';
 
 interface Props {
   initial:BlogDetail;
+  intent?:BlogAction|'preview';
   locale:Locale;
   identity:StaffIdentity;
   close:()=>void;
@@ -31,7 +33,7 @@ function readImage(file:File) {
   });
 }
 
-export function ArticleEditor({initial,locale,identity,close,opening,openError,open}:Props) {
+export function ArticleEditor({initial,intent,locale,identity,close,opening,openError,open}:Props) {
   const ar=locale==='ar';
   const {staff:{role},csrfToken}=identity;
   const [article,setArticle]=useState(initial);
@@ -39,15 +41,14 @@ export function ArticleEditor({initial,locale,identity,close,opening,openError,o
   const [busy,setBusy]=useState<''|'save'|'action'|'upload'>('');
   const [error,setError]=useState('');
   const [conflict,setConflict]=useState(false);
-  const [preview,setPreview]=useState(false);
-  const [confirm,setConfirm]=useState<BlogAction>();
+  const [preview,setPreview]=useState(intent==='preview');
+  const [confirm,setConfirm]=useState<BlogAction|undefined>(intent&&intent!=='preview'&&articleActions(initial,role).includes(intent)?intent:undefined);
   const pending=useRef(false);
   const archived=article.status==='ARCHIVED';
   const dirty=draft!==article.draft;
   const working=!!busy||opening;
   const review=can(role,'blog:review');
   const publish=can(role,'blog:publish');
-  const trash=can(role,'blog:delete');
   const actions=actionLabels(ar);
   const statuses=statusLabels(ar);
   const discard=ar?'ستفقد تعديلاتك غير المحفوظة. هل تريد المتابعة؟':'Discard your unsaved changes?';
@@ -119,14 +120,8 @@ export function ArticleEditor({initial,locale,identity,close,opening,openError,o
     if(!conflict)setError('');
   }
 
-  const available:BlogAction[]=[];
-  if(article.status==='DRAFT'||article.status==='CHANGES')available.push('SUBMIT');
-  if(review&&article.status==='REVIEW')available.push('APPROVE','REQUEST_CHANGES');
-  if(publish&&article.status==='READY')available.push('PUBLISH');
-  if(publish&&article.live)available.push(article.featured?'UNPIN':'PIN','UNPUBLISH');
-  if(trash)available.push(archived?'RESTORE':'ARCHIVE');
-
-  const requiresReason=confirm==='REQUEST_CHANGES'||confirm==='ARCHIVE';
+  const available=articleActions(article,role);
+  const requiresReason=confirm==='REQUEST_CHANGES';
   const language=article.locale;
   const other=language==='ar'?'en':'ar';
   const direction=language==='ar'?'rtl':'ltr';
@@ -215,14 +210,14 @@ export function ArticleEditor({initial,locale,identity,close,opening,openError,o
           <form className="bw-stack" onSubmit={event=>{
             event.preventDefault();
             const reason=String(new FormData(event.currentTarget).get('reason')||'').trim();
-            if(requiresReason&&reason.length<3)return;
+            if((requiresReason||reason)&&reason.length<3)return;
             setConfirm(undefined);
             void persist(confirm,reason||undefined);
           }}>
             <strong dir="auto">{draft.title}</strong>
-            {requiresReason&&<label>
-              {confirm==='ARCHIVE'?(ar?'سبب الحذف':'Reason for removal'):(ar?'التعديلات المطلوبة':'Changes requested')}
-              <textarea name="reason" rows={3} minLength={3} maxLength={500} required onChange={e=>e.target.setCustomValidity(e.target.value.trim().length<3?(ar?'اكتب ٣ أحرف على الأقل':'Enter at least 3 characters'):'')}/>
+            {(requiresReason||confirm==='ARCHIVE')&&<label>
+              {confirm==='ARCHIVE'?(ar?'سبب الحذف (اختياري)':'Reason for removal (optional)'):(ar?'التعديلات المطلوبة':'Changes requested')}
+              <textarea name="reason" rows={3} maxLength={500} required={requiresReason} onChange={e=>validateReason(e.currentTarget,ar,requiresReason)}/>
             </label>}
             {article.live&&(confirm==='ARCHIVE'||confirm==='UNPUBLISH')&&<p>{ar?'سيتوقف ظهور هذه النسخة على الموقع.':'This version will no longer be visible on the website.'}</p>}
             <button type="submit" className="button button-primary">{actions[confirm]}</button>

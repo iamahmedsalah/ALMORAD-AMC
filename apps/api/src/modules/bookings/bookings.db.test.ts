@@ -74,7 +74,7 @@ it('isolates manager reads/edits and preserves an admin-deleted meeting while re
  await expect(api.staffDetail(right.booking.id,{id:managerOne,role:'MANAGER'})).rejects.toMatchObject({status:404});
  await expect(api.staffAction({id:right.booking.id,version:1,idempotencyKey:randomUUID(),action:'EDIT',reason:'Cross-manager denied'},managerOne,'MANAGER')).rejects.toMatchObject({status:404});
  await api.staffAction({id:left.booking.id,version:1,idempotencyKey:randomUUID(),action:'EDIT',notes:'Manager-owned update',reason:'Client requested detail change'},managerOne,'MANAGER');
- await api.staffAction({id:left.booking.id,version:2,idempotencyKey:randomUUID(),action:'DELETE',reason:'Admin removes synthetic meeting'},actor,'ADMIN');
+ await api.staffAction({id:left.booking.id,version:2,idempotencyKey:randomUUID(),action:'DELETE'},actor,'ADMIN');
  const stored=await db.booking.findUniqueOrThrow({where:{id:left.booking.id}});
  expect(stored.deletedAt).toBeInstanceOf(Date);expect(stored.status).toBe('CANCELLED');expect(stored.notes).toBe('Manager-owned update');
  expect(await db.bookingEvent.count({where:{bookingId:stored.id}})).toBeGreaterThan(1);
@@ -156,7 +156,14 @@ it('serializes internal contact intake and retains an archive audit without crea
  const [left,right]=await Promise.all([controller.create(req,payload),controller.create(req,payload)]);expect(left.id).toBe(right.id);
  const stored=await db.contactInquiry.findUniqueOrThrow({where:{id:left.id}});expect(stored.source).toBe('STAFF');expect(stored.consentAt).toBeNull();expect(stored.visitorEmailStatus).toBe('SKIPPED');
  expect(await db.staffAuditEvent.count({where:{subjectId:left.id,action:'CONTACT_INQUIRY_CREATED'}})).toBe(1);
- await controller.remove(req,{id:left.id,reason:'Completed synthetic test'});
+ const batch=await controller.selection({filters:{search:email}});
+ const item=batch.items.find(row=>row.id===left.id)!;
+ expect(item.version).toBe(stored.updatedAt.toISOString());
+ const items=[{...item,idempotencyKey:randomUUID()}];
+ expect(await controller.bulkDelete(req,{items:[{...items[0],version:new Date(0).toISOString()}]})).toEqual({removed:[],failed:[left.id]});
+ expect(await controller.bulkDelete(req,{items})).toEqual({removed:[left.id],failed:[]});
+ expect(await controller.bulkDelete(req,{items})).toEqual({removed:[],failed:[left.id]});
+ expect(await db.staffAuditEvent.count({where:{subjectId:left.id,action:'CONTACT_INQUIRY_DELETED'}})).toBe(1);
  expect((await db.contactInquiry.findUniqueOrThrow({where:{id:left.id}})).deletedAt).not.toBeNull();
  expect(await db.booking.count({where:{email}})).toBe(before);
  await db.contactInquiry.delete({where:{id:left.id}});

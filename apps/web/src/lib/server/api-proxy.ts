@@ -9,13 +9,16 @@ const contactAllowed:Record<string,string>={'submit':'POST'};
 const chatbotAllowed:Record<string,string>={'status':'GET','reply':'POST'};
 const insightRoutes:Record<string,string>={list:'GET',resolve:'GET',article:'GET',sitemap:'GET',image:'GET'};
 const allowed:Record<string,string>={
+ 'appointments/selection':'POST','appointments/bulk-delete':'POST',
+ 'insights/selection':'POST','insights/bulk-delete':'POST',
+ 'inquiries/selection':'POST','inquiries/bulk-delete':'POST',
  'insights':'GET','insights/detail':'GET','insights/image':'GET','insights/create':'POST',
  'insights/save':'POST','insights/action':'POST','insights/upload':'POST',
  'auth/forgot-password':'POST','auth/reset-password':'POST','auth/google':'POST','auth/google/link':'POST','auth/google/unlink':'POST','appointments/meet-link':'POST','auth/login':'POST','auth/logout':'POST','auth/password':'POST','auth/session':'GET','security/sessions':'GET','security/revoke':'POST','security/overview':'GET','security/audit':'GET','accounts':'GET','accounts/create':'POST','accounts/update':'POST','accounts/deactivate':'POST','accounts/delete':'POST','inquiries':'GET','inquiries/create':'POST','inquiries/delete':'POST','appointments':'GET','appointments/detail':'GET','appointments/assignees':'GET','appointments/create':'POST','appointments/action':'POST','booking-settings':'GET,POST','booking-analytics':'GET','chatbot-settings':'GET,POST'};
 
 export async function forward(request:NextRequest,endpoint:string,namespace:'staff'|'booking'|'contact'|'chatbot'|'insights'){
  const routes=namespace==='insights'?insightRoutes:namespace==='staff'?allowed:namespace==='contact'?contactAllowed:namespace==='chatbot'?chatbotAllowed:publicAllowed;
- const largeBody=namespace==='contact'||(namespace==='booking'&&endpoint==='create')||(namespace==='staff'&&endpoint==='booking-settings');
+ const largeBody=namespace==='contact'||(namespace==='booking'&&endpoint==='create')||(namespace==='staff'&&(endpoint==='booking-settings'||endpoint.endsWith('/bulk-delete')));
  const bodyLimit=namespace==='staff'&&endpoint==='insights/upload'?blogUploadLimit:
   namespace==='staff'&&endpoint==='insights/save'?blogSaveLimit:namespace==='chatbot'?CHAT_BODY_LIMIT:largeBody?16384:namespace==='staff'&&endpoint.startsWith('auth/google')?8192:4096;
  const unavailable=()=>NextResponse.json({message:namespace==='chatbot'?'Chatbot service unavailable':namespace==='staff'?'Staff service unavailable':namespace==='contact'?'Contact service unavailable':'Booking service unavailable'},{status:503,headers});

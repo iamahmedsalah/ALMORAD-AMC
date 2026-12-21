@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
-import { pillars, type Locale } from '@amc/shared';
+import { articleCategories, type Locale } from '@amc/shared';
 import { Container } from '@/components/layout/shell';
 import { SolarIcon } from '@/components/ui/solar-icon';
 import { StoryGrid } from '@/features/insights/cards';
@@ -23,7 +23,7 @@ const list = cache((locale: Locale, page: number, search: string, pillar?: strin
 
 async function filters(searchParams: Props['searchParams']) {
   const query = await searchParams;
-  const pillar = pillars.find(p => p.id === query.pillar)?.id;
+  const pillar = articleCategories.find(p => p.id === query.pillar)?.id;
   const search = typeof query.search === 'string' ? query.search.trim().slice(0, searchLimit) : '';
   const page = typeof query.page === 'string' && /^(?:[1-9]\d{0,4}|100000)$/.test(query.page) ? Number(query.page) : 1;
   return { pillar, search, page, filtered: Boolean(search || pillar) };
@@ -70,7 +70,7 @@ export default async function Insights({ params, searchParams }: Props) {
           {ar ? 'التخصص' : 'Topic'}
           <select name="pillar" defaultValue={pillar || ''}>
             <option value="">{ar ? 'كل التخصصات' : 'All topics'}</option>
-            {pillars.map(p => <option key={p.id} value={p.id}>{p[locale]}</option>)}
+            {articleCategories.map(p => <option key={p.id} value={p.id}>{p[locale]}</option>)}
           </select>
         </label>
         <button className="button button-primary" type="submit">{ar ? 'بحث' : 'Search'}</button>

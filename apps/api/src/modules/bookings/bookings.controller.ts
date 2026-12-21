@@ -1,3 +1,4 @@
+import {removeBatch} from '../bulk-removal.js';
 import {Body,Controller,HttpCode,Get,Header,Inject,Post,Query,Req,UseGuards,ForbiddenException,Injectable,type CanActivate,type ExecutionContext} from '@nestjs/common';
 import {waitUntil} from '@vercel/functions';
 import {Throttle} from '@nestjs/throttler';
@@ -74,6 +75,16 @@ export class StaffBookingsController {
   @ApiOperation({ summary: 'List appointments', description: 'Filter and paginate studio client bookings.' })
   @Get() @Header('Cache-Control','no-store')
   async list(@Req() request:StaffRequest,@Query() input:Record<string,unknown>){return {...await this.bookings.list(input,request.staff!),googleMeetEnabled:this.bookings.googleMeetEnabled,googleMeetControlsEnabled:this.bookings.googleMeetControlsEnabled};}
+
+  @Post('selection') @HttpCode(200) @Header('Cache-Control','no-store') @RequirePermission('appointments:delete')
+  selection(@Req() req:StaffRequest,@Body() input:unknown){return this.bookings.selection(input,req.staff!);}
+  @Post('bulk-delete') @HttpCode(200) @Header('Cache-Control','no-store') @RequirePermission('appointments:delete')
+  async bulkDelete(@Req() req:StaffRequest,@Body() input:unknown){
+    const result=await removeBatch(input,'appointments',(row,reason)=>
+      this.bookings.staffAction({...row,action:'DELETE',reason},req.staff!.id,req.staff!.role));
+    if(result.removed.length)this.deliver();
+    return result;
+  }
 
   @ApiOperation({ summary: 'Appointment detail', description: 'Get complete appointment record including audit history.' })
   @ApiQuery({ name: 'id', required: true, description: 'Booking ID' })

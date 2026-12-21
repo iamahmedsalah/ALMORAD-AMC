@@ -14,7 +14,7 @@ const navigationIcons: Record<string, SolarName> = {
   '/about': 'users-group-rounded-linear',
   '/work': 'case-round-linear',
   '/team': 'users-group-rounded-linear',
-  '/insights': 'document-text-linear',
+  '/#latest-insights': 'document-text-linear',
   '/contact': 'chat-round-line-linear',
   '/faq': 'chat-round-line-linear',
   '/booking': 'calendar-linear',

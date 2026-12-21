@@ -1,6 +1,6 @@
 import {BadRequestException, ForbiddenException} from '@nestjs/common';
 import {z} from 'zod';
-import {can, localeSchema, pillars, services, type StaffRole} from '@amc/shared';
+import {can, localeSchema, articleCategories, articleServices, type StaffRole} from '@amc/shared';
 import {blogActions, blogStatuses, type BlogDraft, type BlogNode} from '@amc/shared/blog';
 
 export type Actor = {id:string;role:StaffRole};
@@ -20,7 +20,7 @@ const command=idQuery.extend({version:z.int().positive()});
 export const actionInput=command.extend({action:z.enum(blogActions),reason:z.string().trim().max(500).optional()});
 const search=z.string().trim().max(120).default('');
 const page=z.coerce.number().int().min(1).max(100000).default(1);
-const pillar=z.string().refine(p=>!p||pillars.some(v=>v.id===p));
+const pillar=z.string().refine(p=>!p||articleCategories.some(v=>v.id===p));
 export const listQuery=z.strictObject({
   page,search,locale:localeSchema.optional(),status:z.enum(blogStatuses).optional(),mine:z.enum(['true','false']).optional()
 });
@@ -78,7 +78,7 @@ export const saveInput=command.extend({draft:z.strictObject({
   title:z.string().max(180),slug:slug.or(z.literal('')),summary:z.string().max(500),pillar,
   coverId:z.uuid().or(z.literal('')),coverAlt:z.string().max(200),byline:z.string().trim().max(100),
   seoTitle:z.string().max(100),seoDescription:z.string().max(300),
-  serviceSlugs:z.array(z.string().refine(s=>services.some(item=>item.slug===s))).max(services.length),
+  serviceSlugs:z.array(z.string().refine(s=>articleServices.some(item=>item.slug===s))).max(articleServices.length),
   content:z.strictObject({type:z.literal('doc'),content:z.array(z.unknown()).max(2000).transform(values=>values.map(value=>block(value)))})
 })});
 export function emptyDraft():BlogDraft {

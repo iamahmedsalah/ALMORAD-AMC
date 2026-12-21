@@ -2012,7 +2012,8 @@ html.dark .site-header .theme-cycle-button .theme-icon-motion {
   transform: rotate(180deg);
 }
 .ui-select-content {
-  z-index: 110;
+  /* Portaled options must stay above the staff dialogs and filter popovers. */
+  z-index: 1190;
   min-width: var(--radix-select-trigger-width);
   max-width: calc(100vw - 24px);
   max-height: min(340px, var(--radix-select-content-available-height));

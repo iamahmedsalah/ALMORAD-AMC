@@ -1,0 +1,33 @@
+import {expect,test} from '@playwright/test';
+
+for(const locale of ['ar','en'])test('homepage blog links and office contact '+locale,async({page})=>{
+  await page.setViewportSize({width:1440,height:950});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/'+locale+'/contact');
+  const label=locale==='ar'?'المدونة':'Blog';
+  const header=page.locator('.desktop-nav').getByRole('link',{name:label,exact:true});
+  const footer=page.locator('.studio-footer').getByRole('link',{name:label,exact:true});
+  const destination=new RegExp('/'+locale+'/?#latest-insights$');
+  await expect(header).toHaveAttribute('href',destination);
+  await expect(footer).toHaveAttribute('href',destination);
+  const dial=await page.locator('.studio-footer a[href^="tel:"]').getAttribute('href');
+  expect(dial).toMatch(/^tel:\+\d+$/);
+  await expect(page.locator('main a[href^="tel:"]').first()).toHaveAttribute('href',dial!);
+  const text=await page.request.get('/llms.txt');
+  expect(await text.text()).toContain(dial!.slice(4));
+  await header.click();
+  await expect(page).toHaveURL(destination);
+  const section=page.locator('#latest-insights');
+  await expect(section).toBeInViewport({timeout:10000});
+  const all=section.getByRole('link',{name:locale==='ar'?'كل المقالات':'All articles'});
+  await expect(all).toHaveAttribute('href','/'+locale+'/insights');
+  await page.goto('/'+locale+'/about');
+  await footer.click();
+  await expect(section).toBeInViewport({timeout:10000});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/'+locale);
+  await page.locator('.site-header .side-nav-trigger').click();
+  await page.locator('.side-drawer-links').getByRole('link',{name:label,exact:true}).click();
+  await expect(section).toBeInViewport({timeout:10000});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+});

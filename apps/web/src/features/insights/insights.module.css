@@ -1,5 +1,6 @@
 .index,
 .latest {
+  scroll-margin-block-start: 1rem;
   color: var(--foreground);
   overflow-wrap: anywhere;
   padding-block: clamp(2.5rem, 6vw, 6rem);

@@ -51,6 +51,22 @@ export const services = [
   {slug: 'company-websites-landing-pages', pillar: 'web-development', en: 'Company Websites & Landing Pages', ar: 'مواقع الشركات وصفحات الهبوط'}
 ] as const;
 
+// Editorial tags do not create service pages or bookable appointments.
+export const articleOnlyServices = [
+  {slug:'tailored-package',en:'Tailored Package',ar:'باقة مخصصة'},
+  {slug:'media-production',en:'Media Production',ar:'الإنتاج الإعلامي'},
+  {slug:'marketing-consulting',en:'Marketing Consulting',ar:'استشارات التسويق'}
+] as const;
+export const articleServices=[...services,...articleOnlyServices];
+const articleTopics:ReadonlySet<string>=new Set([
+  'branding','tailored-package','social-media-management','personal-branding',
+  'media-production','ecommerce-consulting','marketing-consulting'
+]);
+export const articleCategories=[
+  ...pillars,
+  ...articleServices.filter(item=>articleTopics.has(item.slug)).map(({slug,en,ar})=>({id:slug,en,ar}))
+];
+
 export * from './booking.js';
 export * from './banner.js';
 export * from './calendar.js';

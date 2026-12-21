@@ -49,7 +49,7 @@ describe('staff HTTP authentication and authorization', () => {
   it('denies contact management to receptionists and managers even with valid CSRF',async()=>{
     for(const role of ['RECEPTIONIST','MANAGER']){
       lookup.mockResolvedValue({expiresAt:new Date(Date.now()+60000),user:{id:'staff-test',active:true,role}});
-      for(const endpoint of ['create','delete'])await request(app.getHttpServer()).post('/staff/inquiries/'+endpoint).set('Authorization',`Bearer ${token}`).set('Origin',process.env.WEB_ORIGIN||'http://localhost:3000').set('X-CSRF-Token',app.get(CsrfService).token(token)).send({}).expect(403);
+      for(const endpoint of ['create','delete','selection','bulk-delete'])await request(app.getHttpServer()).post('/staff/inquiries/'+endpoint).set('Authorization',`Bearer ${token}`).set('Origin',process.env.WEB_ORIGIN||'http://localhost:3000').set('X-CSRF-Token',app.get(CsrfService).token(token)).send({}).expect(403);
     }
   });
 });

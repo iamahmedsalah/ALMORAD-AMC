@@ -1,3 +1,4 @@
+import {removeBatch} from '../bulk-removal.js';
 import {Body,Controller,Get,Header,HttpCode,Inject,Post,Query,Req,UseGuards} from '@nestjs/common';
 import {SessionGuard,type StaffRequest} from '../auth/session.guard.js';
 import {CsrfGuard} from '../auth/csrf.js';
@@ -21,6 +22,13 @@ export class StaffBlogController {
   save(@Req() req:StaffRequest,@Body() input:unknown){return this.blog.change(req.staff!,input,true);}
   @Post('action') @HttpCode(200)
   action(@Req() req:StaffRequest,@Body() input:unknown){return this.blog.change(req.staff!,input,false);}
+  @Post('selection') @HttpCode(200) @RequirePermission('blog:delete')
+  selection(@Req() req:StaffRequest,@Body() input:unknown){return this.blog.selection(req.staff!,input);}
+  @Post('bulk-delete') @HttpCode(200) @RequirePermission('blog:delete')
+  bulkDelete(@Req() req:StaffRequest,@Body() input:unknown){
+    return removeBatch(input,'insights',({id,version},reason)=>
+      this.blog.change(req.staff!,{id,version,action:'ARCHIVE',reason},false));
+  }
   @Post('upload') @HttpCode(200)
   upload(@Req() req:StaffRequest,@Body() input:unknown){return this.media.upload(req.staff!,input);}
   @Get('image') @Header('Cache-Control','private, no-store')

@@ -1,5 +1,4 @@
-﻿import { officeLocation } from '@amc/shared';
-import { Container } from '@/components/layout/shell';
+﻿import { Container } from '@/components/layout/shell';
 import { OfficeMap } from '@/components/ui/office-map';
 import { Link } from '@/i18n/navigation';
 import { publicLocale } from '@/lib/public-page';
@@ -20,8 +19,8 @@ export default async function Contact({ params }: { params: Promise<{ locale: st
   const ar = locale === 'ar';
   const c = copyFor(locale);
   const contact = publicContact(locale);
-  const address = contact.address || `${officeLocation.address[locale]} · ${officeLocation.locality[locale]}`;
-  const mapsUrl = contact.maps || officeLocation.directionsUrl;
+  const address = contact.address;
+  const mapsUrl = contact.maps;
 
   return (
     <Container className="studio-public-page">

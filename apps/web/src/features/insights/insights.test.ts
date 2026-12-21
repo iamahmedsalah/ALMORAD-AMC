@@ -20,7 +20,9 @@ function card(index: number): BlogCard {
 it.each([0, 1, 2, 3])('renders exactly %i stories on the landing page without an empty slot', count => {
   const items = Array.from({ length: count }, (_, index) => card(index));
   const html = renderToStaticMarkup(createElement(LatestInsights, { locale: 'ar', items }));
-  if (!count) return expect(html).toBe('');
+  expect(html).toContain('id="latest-insights"');
+  expect(html).toContain('href="/insights"');
+  if (!count) return expect(html).toContain('لا توجد مقالات منشورة');
   expect(html.match(/<article\b/g)).toHaveLength(count);
   expect(html.match(/data-lead="true"/g)).toHaveLength(1);
   expect(html).toContain(`href="/insights/${encodeURIComponent(items[0]!.slug)}"`);

@@ -30,14 +30,14 @@ function subscribeSidebar(callback:()=>void){
 function readSidebarCollapsed(){try{return localStorage.getItem('amc-staff-sidebar')==='1';}catch{return false;}}
 const serverSidebarCollapsed=()=>false;
 
-export function OperationsNavigation({locale,role,view,collapsed=false,inquiriesCount,onNavigate}:{locale:Locale;role?:StaffRole;view:NavView;collapsed?:boolean;inquiriesCount?:number|null;onNavigate?:()=>void}) {
+export function OperationsNavigation({locale,role,view,collapsed=false,onNavigate}:{locale:Locale;role?:StaffRole;view:NavView;collapsed?:boolean;onNavigate?:()=>void}) {
  const c=deskCopy(locale);
- const groups:{section:string;items:{href:string;key:NavView;icon:Parameters<typeof SolarIcon>[0]['name'];label:string;badge?:number|null;visible:boolean}[]}[]=[
+ const groups:{section:string;items:{href:string;key:NavView;icon:Parameters<typeof SolarIcon>[0]['name'];label:string;visible:boolean}[]}[]=[
   {
    section:locale==='ar'?'العمليات':'Operations',
    items:[
     {href:'/'+locale+'/staff/calendar',key:'calendar',icon:'calendar-linear',label:c.agenda,visible:true},
-    {href:'/'+locale+'/staff/inquiries',key:'inquiries',icon:'chat-round-line-linear',label:locale==='ar'?'الاستفسارات':'Contact inquiries',badge:inquiriesCount,visible:Boolean(role&&can(role,'inquiries:read'))},
+    {href:'/'+locale+'/staff/inquiries',key:'inquiries',icon:'chat-round-line-linear',label:locale==='ar'?'الاستفسارات':'Contact inquiries',visible:Boolean(role&&can(role,'inquiries:read'))},
     {href:'/'+locale+'/staff/analytics',key:'analytics',icon:'chart-2-linear',label:c.analytics,visible:Boolean(role&&can(role,'analytics:read'))},
    ]
   },
@@ -69,7 +69,7 @@ export function OperationsNavigation({locale,role,view,collapsed=false,inquiries
         <a key={item.key} href={item.href} aria-current={view===item.key?'page':undefined} onClick={onNavigate}>
          <SolarIcon name={item.icon}/>
          <span className="operations-nav-label">{item.label}</span>
-         {typeof item.badge==='number'&&item.badge>0&&!collapsed&&<span className="operations-nav-badge">{item.badge}</span>}
+
         </a>
        );
        return collapsed?<Tooltip key={item.key} label={item.label} locale={locale}>{link}</Tooltip>:link;
@@ -130,7 +130,6 @@ export function StaffWorkspaceShell({locale,view,children}:{locale:Locale;view:N
  const router=useRouter();
  const [identity,setIdentity]=useState<StaffIdentity|null>(null);
  const [error,setError]=useState('');
- const [inquiriesCount,setInquiriesCount]=useState<number|null>(null);
  const [topSearch,setTopSearch]=useState('');
  const collapsed=useSyncExternalStore(subscribeSidebar,readSidebarCollapsed,serverSidebarCollapsed);
  const [mobileOpen,setMobileOpen]=useState(false);
@@ -141,9 +140,7 @@ export function StaffWorkspaceShell({locale,view,children}:{locale:Locale;view:N
    .then(data=>{
     if(stop)return;
     setIdentity(data);
-    if(can(data.staff.role,'inquiries:read')){
-     void bookingFetch<{total:number}>('staff/inquiries?page=0').then(res=>{if(!stop)setInquiriesCount(res.total);}).catch(()=>{});
-    }
+
    })
    .catch(e=>{if(e instanceof BookingError&&e.status===401)router.replace('/'+locale+'/staff/login');else if(!stop)setError(b.error);});
   return()=>{stop=true;};
@@ -167,7 +164,7 @@ export function StaffWorkspaceShell({locale,view,children}:{locale:Locale;view:N
  );
 
  return (
-  <div className="staff-workspace operations-workspace dash-shell" data-sidebar-collapsed={collapsed||undefined}>
+  <div className="staff-workspace operations-workspace dash-shell" data-view={view} data-sidebar-collapsed={collapsed||undefined}>
    <aside className="operations-sidebar" aria-label={c.title}>
     <div className="operations-sidebar-head">
      {!collapsed&&<span className="operations-sidebar-brand"><Image className="operations-logo-light" src="/brand/amc-mark.svg" alt="ALMORAD AMC" width={32} height={20} unoptimized/><Image className="operations-logo-dark" src="/brand/amc-mark-on-dark.svg" alt="ALMORAD AMC" width={32} height={20} unoptimized/><span>ALMORAD AMC</span></span>}
@@ -184,14 +181,14 @@ export function StaffWorkspaceShell({locale,view,children}:{locale:Locale;view:N
       </button>
      </Tooltip>
     </div>
-    <OperationsNavigation locale={locale} role={identity?.staff.role} view={view} collapsed={collapsed} inquiriesCount={inquiriesCount}/>
+    <OperationsNavigation locale={locale} role={identity?.staff.role} view={view} collapsed={collapsed}/>
     <div className="operations-sidebar-controls"><Controls/></div>
    </aside>
 
    <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
     <DialogContent locale={locale} title={c.title} className="operations-mobile-drawer">
      <div id="staff-mobile-sidebar" className="operations-mobile-drawer-body">
-      <OperationsNavigation locale={locale} role={identity?.staff.role} view={view} inquiriesCount={inquiriesCount} onNavigate={()=>setMobileOpen(false)}/>
+      <OperationsNavigation locale={locale} role={identity?.staff.role} view={view} onNavigate={()=>setMobileOpen(false)}/>
       <div className="operations-sidebar-controls"><Controls/></div>
      </div>
     </DialogContent>
@@ -204,16 +201,15 @@ export function StaffWorkspaceShell({locale,view,children}:{locale:Locale;view:N
       <h1 className="dash-topbar-title">{pageTitle}</h1>
      </div>
      <div className="dash-topbar-right">
-      {view!=='insights'&&<form className="dash-topbar-search" onSubmit={e=>{e.preventDefault();const q=topSearch.trim();router.push(`/${locale}/staff/${view==='inquiries'?'inquiries':'calendar'}${q?'?search='+encodeURIComponent(q):''}`);}}>
+      {view!=='insights'&&view!=='inquiries'&&view!=='calendar'&&<form className="dash-topbar-search" onSubmit={e=>{e.preventDefault();const q=topSearch.trim();router.push(`/${locale}/staff/calendar${q?'?search='+encodeURIComponent(q):''}`);}}>
        <SolarIcon name="filter-linear"/>
        <input type="search" value={topSearch} onChange={e=>setTopSearch(e.target.value)} placeholder={locale==='ar'?'بحث سريع…':'Quick search…'} aria-label={c.search}/>
       </form>}
-      <Tooltip label={locale==='ar'?'الاستفسارات':'Contact inquiries'} locale={locale}>
+      {identity&&can(identity.staff.role,'inquiries:read')&&view!=='inquiries'&&<Tooltip label={locale==='ar'?'الاستفسارات':'Contact inquiries'} locale={locale}>
        <a href={'/'+locale+'/staff/inquiries'} className="button button-secondary dash-topbar-icon" aria-label={locale==='ar'?'الاستفسارات':'Contact inquiries'}>
         <SolarIcon name="chat-round-line-linear"/>
-        {typeof inquiriesCount==='number'&&inquiriesCount>0&&<span className="dash-topbar-dot" aria-hidden="true"/>}
        </a>
-      </Tooltip>
+      </Tooltip>}
       {identity&&<HeaderUserMenu identity={identity} locale={locale}/>}
      </div>
     </header>

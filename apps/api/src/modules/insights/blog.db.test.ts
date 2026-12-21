@@ -138,8 +138,12 @@ it('keeps revisions private, resolves translated slugs and removes public media 
   expect((await publicSite.resolve(query)).alternateSlug).toBeNull();
   const current=await staff.detail(admin,{id:original.id});
   expect(current.featured).toBe(false);
-  await expect(act(current,'ARCHIVE')).rejects.toMatchObject({status:400});
-  const archived=await act(current,'ARCHIVE',admin,'Test removal');
+  await expect(act(current,'ARCHIVE',admin,'x')).rejects.toMatchObject({status:400});
+  await expect(staff.selection(manager,{filters:{}})).rejects.toMatchObject({status:403});
+  const selection=await staff.selection(admin,{filters:{locale:current.locale}});
+  expect(selection.items).toContainEqual({id:current.id,version:current.version,affected:true});
+  const archived=await act(current,'ARCHIVE',admin);
+  expect(archived.note).toBe('');
   await expect(publicSite.resolve(query)).rejects.toMatchObject({status:404});
   await expect(images.image({id:coverId})).rejects.toMatchObject({status:404});
   expect(cloudinary.url).toHaveBeenCalledTimes(2);

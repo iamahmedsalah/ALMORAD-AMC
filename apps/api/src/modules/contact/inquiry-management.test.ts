@@ -5,7 +5,7 @@ import {InquiriesController} from './inquiries.controller.js';
 import type {PrismaService} from '../../prisma/prisma.service.js';
 import type {StaffRequest} from '../auth/session.guard.js';
 it('requires staff management permission for contact creation and archival',()=>{
- for(const action of ['create','remove'] as const)expect(Reflect.getMetadata('permission',InquiriesController.prototype[action])).toBe('staff:manage');
+ for(const action of ['create','remove','selection','bulkDelete'] as const)expect(Reflect.getMetadata('permission',InquiriesController.prototype[action])).toBe('staff:manage');
 });
 it('creates an internal record without claiming visitor consent or scheduling notification delivery',async()=>{
  const id=randomUUID();const tx={$queryRaw:vi.fn(),contactInquiry:{findUnique:vi.fn().mockResolvedValue(null),create:vi.fn().mockResolvedValue({id})},staffAuditEvent:{create:vi.fn()}};
@@ -26,5 +26,8 @@ it('archives with an audit reason and rejects missing records without deleting t
  const controller=new InquiriesController({$transaction:async(fn:(t:typeof tx)=>unknown)=>fn(tx)} as unknown as PrismaService);
  const req={staff:{id:randomUUID(),role:'ADMIN'}} as StaffRequest;
  await controller.remove(req,{id,reason:'Duplicate inquiry'});expect(tx.contactInquiry.updateMany).toHaveBeenCalledWith(expect.objectContaining({where:{id,deletedAt:null},data:expect.objectContaining({deletedAt:expect.any(Date)})}));
+ await controller.remove(req,{id,reason:'   '});
+ expect(tx.staffAuditEvent.create).toHaveBeenLastCalledWith({data:{actorId:req.staff!.id,subjectId:id,action:'CONTACT_INQUIRY_DELETED',details:{}}});
+ await expect(controller.remove(req,{id,reason:' x '})).rejects.toMatchObject({status:400});
  tx.contactInquiry.updateMany.mockResolvedValue({count:0});await expect(controller.remove(req,{id,reason:'Duplicate inquiry'})).rejects.toMatchObject({status:404});
 });

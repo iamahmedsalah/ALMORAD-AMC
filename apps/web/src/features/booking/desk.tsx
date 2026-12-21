@@ -1,4 +1,5 @@
 'use client';
+import {SelectionBar,useSelection,validateReason} from '@/features/staff/selection';
 import dynamic from 'next/dynamic';
 import {toast} from 'sonner';
 import {Dialog,DialogTrigger,DialogContent} from '@/components/ui/dialog';
@@ -43,16 +44,16 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
  const [meetAction,setMeetAction]=useState<'END'|'REGENERATE'|'REMOVE'|null>(null);
  const [assignmentDirty,setAssignmentDirty]=useState(false);
  const meetCommand=useRef<{scope:string;key:string}|null>(null);
- const [checkedIds,setCheckedIds]=useState<string[]>([]);
- const [bulkAction,setBulkAction]=useState<'CONFIRM'|'CANCEL'|'DELETE'>('CONFIRM');
- const [bulkReviewed,setBulkReviewed]=useState(false);
+
+ const [bulkAction,setBulkAction]=useState<'CONFIRM'|'CANCEL'>('CONFIRM');
+
 
  const c=deskCopy(locale),b=bookingCopy(locale);
- const [filter,setFilter]=useState(()=>({from:businessDate(),to:addDays(businessDate(),identity.staff.role==='MANAGER'?30:6),search:'',status:'ALL',changes:'all',assignment:'all',format:''}));
+ const [filter,setFilter]=useState(()=>({from:businessDate(),to:businessDate(),search:typeof window==='undefined'?'':new URLSearchParams(window.location.search).get('search')?.slice(0,120)||'',status:'ALL',changes:'all',assignment:'all',format:''}));
  const [query,setQuery]=useState(()=>filterQuery(filter));
  const [list,setList]=useState<BookingList|null>(null);
  const [page,setPage]=useState(0);
- const [mode,setMode]=useState<AgendaViewMode>('week');
+ const [mode,setMode]=useState<AgendaViewMode>('day');
  const [selected,setSelected]=useState<StaffBookingDetail|null>(null);
  const [rules,setRules]=useState<Schedule|null>(null);
  const [error,setError]=useState('');
@@ -66,12 +67,24 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
  const requestId=useRef(0);
  const selectedTrigger=useRef<HTMLElement|null>(null);
 
- useEffect(()=>{
-  if(typeof window!=='undefined'&&window.innerWidth<768){
-   const id=window.requestAnimationFrame(()=>setMode('day'));
-   return()=>window.cancelAnimationFrame(id);
-  }
- },[]);
+ const [summaryOpen,setSummaryOpen]=useState(false);
+ const [calendar,setCalendar]=useState(false);
+ const selection=useSelection(query);
+ const checkedIds=Array.from(selection.rows.keys());
+ const pageRows=list?.items.map(({id,version,status})=>({id,version,affected:status==='PENDING'||status==='CONFIRMED'}))??[];
+ const [search,setSearch]=useState(filter.search);
+ const [filterOpen,setFilterOpen]=useState(false);
+ const params=new URLSearchParams(query);
+ const applied={from:params.get('from')!,to:params.get('to')!,search:params.get('search')||'',status:params.get('status')||'ALL',
+   format:params.get('format')||'',assignment:params.get('assignment')||'all',changes:params.get('changes')||'all'};
+ function apply(next:typeof filter){
+   setFilter(next);setPage(0);setQuery(filterQuery(next));setFilterOpen(false);
+ }
+ function showPeriod(view:AgendaViewMode,date=applied.from){
+   const from=view==='month'?date.slice(0,7)+'-01':date;
+   const to=view==='day'?from:view==='week'?addDays(from,6):addDays(addDays(from,32).slice(0,7)+'-01',-1);
+   setMode(view);apply({...applied,from,to});
+ }
 
  const retrieve=useCallback(()=>bookingFetch<BookingList>('staff/appointments?'+query+'&page='+page),[query,page]);
  const load=useCallback(async()=>{
@@ -118,14 +131,14 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
   setBusy(true);setError('');
   const fields=new FormData(form);
   const data={
-   id:selected.id,version:selected.version,idempotencyKey:crypto.randomUUID(),action,reason:fields.get('reason'),
+   id:selected.id,version:selected.version,idempotencyKey:crypto.randomUUID(),action,reason:String(fields.get('reason')||'').trim()||undefined,
    ...((action==='RESCHEDULE'||action==='PROPOSE')?{startsAt:slot}:{}),
    ...(action==='EDIT'?{meetingUrl:String(fields.get('meetingUrl')||'').trim()||null,...(canAssign?{assigneeIds:fields.getAll('assigneeIds').map(String)}:{})}:{}),
    ...(action==='EDIT'?Object.fromEntries(['clientName','email','phone','company','notes'].map(key=>[key,fields.get(key)])):{})
   };
   try{
    const result=await bookingFetch<{booking:BookingDetail}>('staff/appointments/action',data,identity.csrfToken);
-   if(action==='DELETE')setSelected(null);
+   if(action==='DELETE'){setSelected(null);selection.toggle([{id:selected.id,version:selected.version}],false);}
    else setSelected(previous=>({...result.booking,hubspotContactUrl:previous?.hubspotContactUrl,hubspotMeetingId:previous?.hubspotMeetingId}));
    setAssignmentDirty(false);toast.success(c.actionSaved);
    setAction('EDIT');setSlot('');await load();
@@ -176,7 +189,9 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
   const reason=String(new FormData(form).get('bulkReason')||'');
   if(reason.trim().length<3)return;
   const records=list.items.filter(row=>checkedIds.includes(row.id));
-  if(!records.length)return;
+  if(!records.length||records.length!==checkedIds.length||records.some(row=>selection.rows.get(row.id)?.version!==row.version)){
+    setError(ar?'تغيّرت المواعيد. راجعها وأعد التحديد.':'Appointments changed. Review and select again.');return;
+  }
   setBusy(true);setError('');
   let completed=0;let failure='';
   try{
@@ -184,11 +199,11 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
     await bookingFetch('staff/appointments/action',{id:row.id,version:row.version,idempotencyKey:crypto.randomUUID(),action:bulkAction,reason},identity.csrfToken);
     completed++;
    }
-   setCheckedIds([]);setSelected(null);
+   selection.replace(new Map());setSelected(null);
    toast.success(ar?'\u062a\u0645 \u062a\u062d\u062f\u064a\u062b '+completed+' \u0645\u0648\u0627\u0639\u064a\u062f':completed+' appointments updated');
   }catch{
    failure=ar?'\u062a\u0645 \u062a\u062d\u062f\u064a\u062b '+completed+'. \u062a\u0648\u0642\u0641 \u0627\u0644\u0628\u0627\u0642\u064a. \u0631\u0627\u062c\u0639 \u0627\u0644\u0646\u062a\u0627\u0626\u062c.':completed+' appointments updated; remaining actions stopped. Review refreshed records before retrying.';
-   setCheckedIds([]);
+   selection.replace(new Map());
   }finally{await load();setBusy(false);if(failure){setError(failure);toast.error(failure);}}
  }
 
@@ -196,24 +211,24 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
  const scope=identity.staff.role==='MANAGER'?(ar?'مواعيدي المعيّنة':'My assigned meetings'):(ar?'أجندة الفريق':'Team agenda');
 
  function shiftRange(direction:number){
-  const params=new URLSearchParams(query);
-  const applied={from:params.get('from')||businessDate(),to:params.get('to')||businessDate()};
-  const span=Math.max(1,Math.min(31,Math.round((Date.parse(applied.to)-Date.parse(applied.from))/86400000)+1));
-  const next={...filter,from:addDays(applied.from,direction*span),to:addDays(applied.to,direction*span)};
-  setFilter(next);setPage(0);setQuery(filterQuery(next));
+  if(mode==='month'&&applied.from.endsWith('-01')&&addDays(applied.to,1).endsWith('-01')){
+   showPeriod(mode,addDays(applied.from,direction===1?32:-1));return;
+  }
+  const span=Math.max(1,Math.round((Date.parse(applied.to)-Date.parse(applied.from))/86400000)+1);
+  apply({...applied,from:addDays(applied.from,direction*span),to:addDays(applied.to,direction*span)});
  }
 
- function applyStatFilter(kind:'today'|'all'|'pending'|'requests'|'unassigned'){
+ function applyStatFilter(kind:'today'|'pending'|'requests'|'unassigned'){
   const today=businessDate(list?.timezone);
   const next={
-   ...filter,
+   ...applied,
    ...(kind==='today'?{from:today,to:today,status:'ALL',changes:'all',assignment:'all'}:
    kind==='pending'?{status:'PENDING',changes:'all',assignment:'all'}:
    kind==='requests'?{status:'ALL',changes:'open',assignment:'all'}:
-   kind==='unassigned'?{status:'ALL',changes:'all',assignment:'unassigned'}:
-   {status:'ALL',changes:'all',assignment:'all'})
+   {status:'ALL',changes:'all',assignment:'unassigned'})
   };
-  setFilter(next);setPage(0);setQuery(filterQuery(next));
+  if(kind==='today')setMode('day');
+  apply(next);
  }
 
  const todayKey=businessDate(list?.timezone);
@@ -229,7 +244,7 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
    <PageHeader
     icon={identity.staff.role==='MANAGER'?'user-linear':'calendar-linear'}
     title={scope}
-    description={c.reviewRequired}
+    description={ar?'حسب توقيت القاهرة':'Cairo time'}
     action={canWrite&&(
      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
       <DialogTrigger asChild>
@@ -242,44 +257,55 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
     )}
    />
 
+   <form className="dash-toolbar" role="search" onSubmit={event=>{
+    event.preventDefault();
+    apply({...applied,search:search.trim()});
+   }}>
+    <label className="dash-toolbar-search"><SolarIcon name="filter-linear"/>
+      <input type="search" aria-label={c.search} placeholder={ar?'الاسم أو البريد أو رقم الموعد':'Name, email or reference'} value={search} maxLength={120} onChange={e=>setSearch(e.target.value)}/>
+    </label>
+    <button className="button button-secondary">{ar?'بحث':'Search'}</button>
+    <button type="button" className="button button-secondary" aria-label={calendar?(ar?'عرض القائمة':'Show list'):(ar?'عرض التقويم':'Show calendar')} aria-pressed={calendar} onClick={()=>setCalendar(value=>!value)}>
+      <SolarIcon name="calendar-linear"/><span className="agenda-toggle-label">{calendar?(ar?'عرض القائمة':'Show list'):(ar?'عرض التقويم':'Show calendar')}</span>
+    </button>
+   </form>
+   <div className="work-summary agenda-summary"><button type="button" className="staff-text-action" aria-expanded={summaryOpen} onClick={()=>setSummaryOpen(value=>!value)}>{ar?'ملخص مواعيد الصفحة':'Appointments on this page'} {summaryOpen?'−':'+'}</button><span>{ar?'في هذه الصفحة':'On this page'}</span>
    <div className="dash-stat-grid dash-stat-interactive">
     <button type="button" className="dash-stat-btn" onClick={()=>applyStatFilter('today')}><StatCard icon="clock-circle-linear" value={todayCount} label={c.today} tone="accent"/></button>
-    <button type="button" className="dash-stat-btn" onClick={()=>applyStatFilter('all')}><StatCard icon="calendar-linear" value={list?.total??0} label={c.total}/></button>
     <button type="button" className="dash-stat-btn" onClick={()=>applyStatFilter('pending')}><StatCard icon="danger-triangle-linear" value={pendingCount} label={bookingLabel(locale,'PENDING')} tone="warn"/></button>
     <button type="button" className="dash-stat-btn" onClick={()=>applyStatFilter('requests')}><StatCard icon="chat-round-line-linear" value={requestCount} label={c.requests}/></button>
     {canAssign&&<button type="button" className="dash-stat-btn" onClick={()=>applyStatFilter('unassigned')}><StatCard icon="users-group-rounded-linear" value={unassignedCount} label={ar?'غير معين':'Unassigned'}/></button>}
-   </div>
+   </div></div>
 
    {error&&<p role="alert" className="staff-alert">{error}</p>}
 
    <div className="dash-desk-controls">
     <div className="booking-actions agenda-toolbar" aria-label={c.agenda}>
      <IconButton label={c.previous+' · '+c.dateRange} name="alt-arrow-left-linear" className="button button-secondary directional-control" disabled={listLoading} onClick={()=>shiftRange(-1)}/>
-     <button type="button" className="button button-secondary" onClick={()=>{const today=businessDate(list?.timezone);const next={...filter,from:today,to:mode==='day'?today:mode==='month'?addDays(today.slice(0,7)+'-01',34):addDays(today,6)};setFilter(next);setQuery(filterQuery(next));setPage(0);}}>{c.today}</button>
+     <button type="button" className="button button-secondary" onClick={()=>showPeriod(mode,businessDate(list?.timezone))}>{ar?'اليوم':'Today'}</button>
      <IconButton label={c.next+' · '+c.dateRange} name="alt-arrow-right-linear" className="button button-secondary directional-control" disabled={listLoading} onClick={()=>shiftRange(1)}/>
-     <span className="dash-date-range-pill"><SolarIcon name="calendar-linear"/><bdi>{new URLSearchParams(query).get('from')} — {new URLSearchParams(query).get('to')}</bdi></span>
+     <span className="dash-date-range-pill"><SolarIcon name="calendar-linear"/><bdi>{applied.from}{applied.from!==applied.to&&' — '+applied.to}</bdi></span>
     </div>
 
     <div className="booking-actions agenda-toolbar">
-     <IconButton className="button button-secondary" label={c.day} name="clock-circle-linear" aria-pressed={mode==='day'} onClick={()=>{const today=businessDate(list?.timezone);const next={...filter,from:today,to:today};setFilter(next);setQuery(filterQuery(next));setPage(0);setMode('day');}}/>
-     <IconButton className="button button-secondary" label={c.week} name="calendar-linear" aria-pressed={mode==='week'} onClick={()=>{const today=businessDate(list?.timezone);const next={...filter,from:today,to:addDays(today,6)};setFilter(next);setQuery(filterQuery(next));setPage(0);setMode('week');}}/>
-     <IconButton className="button button-secondary" label={ar?'الشهر':'Month'} name="widget-2-linear" aria-pressed={mode==='month'} onClick={()=>{const today=businessDate(list?.timezone);const start=today.slice(0,7)+'-01';const next={...filter,from:start,to:addDays(start,34)};setFilter(next);setQuery(filterQuery(next));setPage(0);setMode('month');}}/>
-     <Popover>
+     <IconButton className="button button-secondary" label={c.day} name="clock-circle-linear" aria-pressed={mode==='day'} onClick={()=>showPeriod('day')}/>
+     <IconButton className="button button-secondary" label={c.week} name="calendar-linear" aria-pressed={mode==='week'} onClick={()=>showPeriod('week')}/>
+     <IconButton className="button button-secondary" label={ar?'الشهر':'Month'} name="widget-2-linear" aria-pressed={mode==='month'} onClick={()=>showPeriod('month')}/>
+     <Popover open={filterOpen} onOpenChange={open=>{setFilterOpen(open);if(open)setFilter(applied);}}>
       <PopoverTrigger asChild>
        <IconButton type="button" className="button button-secondary" name="filter-linear" label={ar?'تصفية المواعيد':'Filter appointments'}/>
       </PopoverTrigger>
       <PopoverContent locale={locale} className="desk-filter-popover" aria-label={c.filter}>
-       <form className="booking-filters" onSubmit={e=>{e.preventDefault();setPage(0);setQuery(filterQuery(filter));if(filterQuery(filter)===query)void load();setError('');}}>
+       <form className="booking-filters" onSubmit={e=>{e.preventDefault();setCalendar(false);apply(filter);if(filterQuery(filter)===query)void load();setError('');}}>
         <label>{c.from}<input type="date" value={filter.from} onChange={e=>setFilter(v=>({...v,from:e.target.value}))} required/></label>
         <label>{c.to}<input type="date" value={filter.to} onChange={e=>setFilter(v=>({...v,to:e.target.value}))} required/></label>
-        <label>{c.search}<input type="search" value={filter.search} maxLength={120} onChange={e=>setFilter(v=>({...v,search:e.target.value}))}/></label>
         <label>{c.status}<AppSelect label={c.status} locale={locale} value={filter.status} onChange={value=>setFilter(v=>({...v,status:value}))} options={[{value:'ALL',label:c.all},...bookingStatuses.map(status=>({value:status,label:bookingLabel(locale,status)}))]}/></label>
         <label>{b.format}<AppSelect label={b.format} locale={locale} value={filter.format||'ALL'} onChange={value=>setFilter(v=>({...v,format:value==='ALL'?'':value}))} options={[{value:'ALL',label:c.all},{value:'ONLINE',label:b.ONLINE},{value:'IN_PERSON',label:b.IN_PERSON}]}/></label>
         {canAssign&&<label className="booking-check"><Switch checked={filter.assignment==='unassigned'} onCheckedChange={checked=>setFilter(previous=>({...previous,assignment:checked?'unassigned':'all'}))}/><span>{ar?'\u063a\u064a\u0631 \u0645\u0639\u064a\u0646 \u0641\u0642\u0637':'Unassigned only'}</span></label>}
         <label className="booking-check"><Switch checked={filter.changes==='open'} onCheckedChange={checked=>setFilter(v=>({...v,changes:checked?'open':'all'}))}/><span>{c.openOnly}</span></label>
         <div className="booking-actions">
          <button type="submit" className="button button-primary" disabled={listLoading}><SolarIcon name="filter-linear"/>{c.filter}</button>
-         <button type="button" className="button button-secondary" onClick={()=>applyStatFilter('all')}>{ar?'مسح':'Clear'}</button>
+         <button type="button" className="button button-secondary" onClick={()=>{const next={...filter,status:'ALL',assignment:'all',format:'',changes:'all',search:''};setSearch('');apply(next);}}>{ar?'مسح':'Clear'}</button>
         </div>
        </form>
       </PopoverContent>
@@ -290,43 +316,47 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
 
    {!list?<SkeletonList rows={5}/>:(
     <section className="staff-panel agenda-results" aria-busy={listLoading} aria-label={c.agenda}>
-     <FullCalendarAgenda
+     {calendar&&list.items.length<list.total&&<p className="staff-note">{ar?'يعرض التقويم مواعيد الصفحة الحالية فقط.':'Calendar shows this page of appointments only.'}</p>}
+     {calendar&&<FullCalendarAgenda
       list={list}
       locale={locale}
       mode={mode}
-      currentDate={filter.from}
+      currentDate={applied.from}
       editable={canWrite}
       onSelect={id=>void select(id)}
       onRangeChange={(from,to)=>{
-       if(from===filter.from&&to===filter.to)return;
-       const next={...filter,from,to};
-       setFilter(next);setQuery(filterQuery(next));setPage(0);
+       if(from!==applied.from||to!==applied.to)apply({...applied,from,to});
       }}
       onRescheduleDrop={handleRescheduleDrop}
-     />
+     />}
 
      {identity.staff.role==='ADMIN'&&(
-      <form className="agenda-bulk staff-form" onSubmit={event=>{event.preventDefault();if(!bulkReviewed)return;void bulk(event.currentTarget);setBulkReviewed(false);}}>
-       <label className="booking-check"><input type="checkbox" className="dash-card-checkbox" disabled={busy||listLoading||!list.items.length} checked={list.items.length>0&&list.items.every(row=>checkedIds.includes(row.id))} onChange={event=>setCheckedIds(event.target.checked?list.items.map(row=>row.id):[])}/><span>{ar?'\u062a\u062d\u062f\u064a\u062f \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062d\u0629':'Select all'}</span></label>
-       <span>{list.items.filter(row=>checkedIds.includes(row.id)).length} {ar?'\u0645\u062d\u062f\u062f':'selected'}</span>
-       {list.items.some(row=>checkedIds.includes(row.id))&&<>
-        <label>{c.action}<AppSelect locale={locale} label={c.action} value={bulkAction} onChange={value=>setBulkAction(value as typeof bulkAction)} options={['CONFIRM','CANCEL','DELETE'].map(value=>({value,label:value==='DELETE'?(ar?'\u062d\u0630\u0641 \u0627\u0644\u0645\u0648\u0627\u0639\u064a\u062f':'Delete appointments'):c[value as 'CONFIRM'|'CANCEL']}))}/></label>
-        <label>{c.reason}<input name="bulkReason" minLength={3} maxLength={1000} required/></label>
-        <label className="booking-check"><Switch checked={bulkReviewed} onCheckedChange={setBulkReviewed}/><span>{ar?'\u0631\u0627\u062c\u0639\u062a \u0627\u0644\u0645\u0648\u0627\u0639\u064a\u062f \u0648\u0623\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 \u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0639\u0645\u0644\u0627\u0621':'I reviewed these appointments and their client notifications.'}</span></label>
-        <button disabled={busy||listLoading||!bulkReviewed} className="button button-primary">{busy?b.loading:c.save}</button>
-       </>}
-      </form>
+      <div className="agenda-bulk">
+       <SelectionBar locale={locale} kind="appointments" csrf={identity.csrfToken} selection={selection}
+         page={pageRows} total={list.total} disabled={busy||listLoading||!!error}
+         refresh={()=>{setSelected(null);if(page)setPage(0);else void load();}}>
+         {checkedIds.every(id=>pageRows.some(row=>row.id===id))&&<details className="staff-extra-actions" key={checkedIds.join()}>
+           <summary>{ar?'تأكيد أو إلغاء المواعيد':'Confirm or cancel appointments'}</summary>
+           <form className="staff-form" onSubmit={event=>{event.preventDefault();void bulk(event.currentTarget);}}>
+            <label>{c.action}<AppSelect locale={locale} label={c.action} value={bulkAction} onChange={value=>{setBulkAction(value as typeof bulkAction);}} options={(['CONFIRM','CANCEL'] as const).map(value=>({value,label:c[value]}))}/></label>
+            <label>{c.reason}<input name="bulkReason" minLength={3} maxLength={1000} required/></label>
+            <label className="booking-check"><input type="checkbox" required key={bulkAction}/>{ar?'راجعت المواعيد وإشعارات العملاء':'I reviewed these appointments and client notifications'}</label>
+            <button disabled={busy||listLoading} className="button button-primary">{busy?b.loading:c.save}</button>
+           </form>
+         </details>}
+       </SelectionBar>
+      </div>
      )}
 
      {!list.items.length?(
       <EmptyState icon="calendar-linear" title={c.none} description={ar?'جرّب توسيع النطاق الزمني أو إزالة بعض المرشحات.':'Try widening the date range or clearing filters.'}/>
      ):(
-      <AppointmentAgenda list={list} locale={locale} busy={busy||listLoading} selectedId={selected?.id} checkedIds={checkedIds} onCheck={identity.staff.role==='ADMIN'?(id,checked)=>setCheckedIds(previous=>checked?[...previous,id]:previous.filter(value=>value!==id)):undefined} onSelect={id=>void select(id)}/>
+      <AppointmentAgenda list={list} locale={locale} busy={busy||listLoading} selectedId={selected?.id} checkedIds={checkedIds} onCheck={identity.staff.role==='ADMIN'?(id,checked)=>{selection.toggle(pageRows.filter(row=>row.id===id),checked);}:undefined} onSelect={id=>void select(id)}/>
      )}
 
      <div className="staff-pagination">
       <button className="button button-secondary" disabled={page===0||listLoading} onClick={()=>setPage(v=>v-1)}><SolarIcon name="alt-arrow-left-linear" className="directional-icon"/>{c.previous}</button>
-      <span>{page+1}</span>
+      <span><bdi>{page+1} / {Math.max(1,Math.ceil(list.total/25))}</bdi> · {list.total} {ar?'نتيجة':'results'}</span>
       <button className="button button-secondary" disabled={listLoading||(page+1)*25>=list.total} onClick={()=>setPage(v=>v+1)}>{c.next}<SolarIcon name="alt-arrow-right-linear" className="directional-icon"/></button>
      </div>
     </section>
@@ -367,9 +397,9 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
          <form className="staff-form" id="appointment-edit-form" method="post" action="/api/staff/appointments/action" onSubmit={e=>{e.preventDefault();if(action==='DELETE'||action==='CANCEL'){setConfirmForm(e.currentTarget);return;}void executeSave(e.currentTarget);}}>
           <label>{c.action}<AppSelect label={c.action} locale={locale} value={action} onChange={value=>{setAction(value);setSlot('');}} options={['EDIT',...(identity.staff.role==='ADMIN'?['DELETE']:[]),...(selected.status==='PENDING'?['CONFIRM']:[]),'CANCEL','RESCHEDULE','COMPLETE','NO_SHOW',...(ticket?[...(ticket.status==='OPEN'?['REVIEW']:[]),...(ticket.status!=='ALTERNATIVE_PROPOSED'?['APPROVE']:[]),'DECLINE',...(ticket.kind==='RESCHEDULE'?['PROPOSE']:[])]:[])].map(value=>({value,label:value==='DELETE'?(ar?'حذف الموعد':'Delete appointment'):c[value as keyof typeof c] as string}))}/></label>
           {action==='EDIT'&&(['clientName','email','phone','company','notes'] as const).map(name=><label key={name}>{b[name==='clientName'?'name':name]}<input name={name} defaultValue={selected[name]||''} required={name==='email'||name==='clientName'} type={name==='email'?'email':'text'} maxLength={name==='email'?254:name==='phone'?40:name==='notes'?1500:120} dir={name==='email'||name==='phone'?'ltr':undefined}/></label>)}
-          {action==='DELETE'&&<p role="note">{ar?'سيُزال الموعد من الأجندة مع الاحتفاظ بسجل التغييرات. ستُلغى المواعيد النشطة ويُبلغ العميل.':'This removes the appointment from the agenda while retaining its audit history. Active appointments are cancelled and the client is notified.'}</p>}
+          {action==='DELETE'&&<p role="note">{ar?'سيُزال الموعد من الأجندة مع الاحتفاظ بسجل التغييرات. ستُلغى المواعيد النشطة وقد يُخطَر العميل.':'This removes the appointment from the agenda while retaining its audit history. Active appointments are cancelled and the client may be notified.'}</p>}
           {(action==='RESCHEDULE'||action==='PROPOSE')&&rules&&<SlotPicker locale={locale} durationMinutes={(new Date(selected.endsAt).getTime()-new Date(selected.startsAt).getTime())/60000} service={selected.serviceSlug} format={selected.meetingType} timezone={rules.timezone} value={slot} onChange={setSlot}/>}
-          <label>{c.reason}<textarea name="reason" minLength={3} maxLength={1000} required disabled={busy}/></label>
+          <label>{action==='DELETE'?(ar?'سبب الحذف (اختياري)':'Deletion reason (optional)'):c.reason}<textarea key={action} name="reason" maxLength={1000} required={action!=='DELETE'} disabled={busy} onChange={e=>validateReason(e.currentTarget,ar,action!=='DELETE')}/></label>
           <div className="dash-drawer-sticky-footer">
            <button className="button button-primary" disabled={busy||((action==='RESCHEDULE'||action==='PROPOSE')&&!slot)}>{busy&&<SolarIcon name="refresh-linear" className="booking-spinner"/>}{action==='DELETE'&&<SolarIcon name="trash-bin-trash-linear"/>}{busy?b.loading:c.save}</button>
           </div>

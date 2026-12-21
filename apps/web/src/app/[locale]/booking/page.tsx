@@ -1,4 +1,3 @@
-import { officeLocation } from '@amc/shared';
 import { publicLocale } from '@/lib/public-page';
 import { publicContact } from '@/lib/public-contact';
 import { pageMetadata } from '@/lib/seo/metadata';
@@ -28,8 +27,8 @@ export default async function Book({
   const query = await searchParams;
   const c = bookingCopy(locale);
   const contact = publicContact(locale);
-  const address = contact.address || undefined;
-  const mapsUrl = contact.maps || officeLocation.directionsUrl;
+  const address = contact.address;
+  const mapsUrl = contact.maps;
 
   return (
     <section className="container booking-page">
