@@ -239,7 +239,7 @@ test('a stale approval refreshes the row without resubmitting',async({page})=>{
   });
   await page.locator('.bw-more').click();
   await page.getByRole('button',{name:'Approve'}).click();
-  await expect(page.getByRole('alert')).toContainText('The article changed');
+  await expect(page.locator('.bw').getByRole('alert')).toContainText('The article changed');
   await expect(page.locator('.bw-state')).toContainText('Changes requested');
   expect(posts).toBe(1);
 });
