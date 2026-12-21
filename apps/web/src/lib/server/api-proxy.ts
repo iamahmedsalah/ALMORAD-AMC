@@ -6,7 +6,7 @@ import {CHAT_BODY_LIMIT} from '@amc/shared/chat';
 
 const publicAllowed:Record<string,string>={'config':'GET','slots':'GET','create':'POST','manage':'POST','action':'POST','recover':'POST','resend':'POST'};
 const contactAllowed:Record<string,string>={'submit':'POST'};
-const chatbotAllowed:Record<string,string>={'status':'GET','reply':'POST'};
+const chatbotAllowed:Record<string,string>={'status':'GET','reply':'POST','header-image':'GET'};
 const insightRoutes:Record<string,string>={list:'GET',resolve:'GET',article:'GET',sitemap:'GET',image:'GET'};
 const allowed:Record<string,string>={
  'appointments/selection':'POST','appointments/bulk-delete':'POST',
@@ -14,12 +14,12 @@ const allowed:Record<string,string>={
  'inquiries/selection':'POST','inquiries/bulk-delete':'POST',
  'insights':'GET','insights/detail':'GET','insights/image':'GET','insights/create':'POST',
  'insights/save':'POST','insights/action':'POST','insights/upload':'POST',
- 'auth/forgot-password':'POST','auth/reset-password':'POST','auth/google':'POST','auth/google/link':'POST','auth/google/unlink':'POST','appointments/meet-link':'POST','auth/login':'POST','auth/logout':'POST','auth/password':'POST','auth/session':'GET','security/sessions':'GET','security/revoke':'POST','security/overview':'GET','security/audit':'GET','accounts':'GET','accounts/create':'POST','accounts/update':'POST','accounts/deactivate':'POST','accounts/delete':'POST','inquiries':'GET','inquiries/create':'POST','inquiries/delete':'POST','appointments':'GET','appointments/detail':'GET','appointments/assignees':'GET','appointments/create':'POST','appointments/action':'POST','booking-settings':'GET,POST','booking-analytics':'GET','chatbot-settings':'GET,POST'};
+ 'auth/forgot-password':'POST','auth/reset-password':'POST','auth/google':'POST','auth/google/link':'POST','auth/google/unlink':'POST','appointments/meet-link':'POST','auth/login':'POST','auth/logout':'POST','auth/password':'POST','auth/session':'GET','security/sessions':'GET','security/revoke':'POST','security/overview':'GET','security/audit':'GET','accounts':'GET','accounts/create':'POST','accounts/update':'POST','accounts/deactivate':'POST','accounts/delete':'POST','inquiries':'GET','inquiries/create':'POST','inquiries/delete':'POST','appointments':'GET','appointments/detail':'GET','appointments/assignees':'GET','appointments/create':'POST','appointments/action':'POST','booking-settings':'GET,POST','booking-analytics':'GET','chatbot-settings':'GET,POST','chatbot-settings/header-image':'GET,POST'};
 
 export async function forward(request:NextRequest,endpoint:string,namespace:'staff'|'booking'|'contact'|'chatbot'|'insights'){
  const routes=namespace==='insights'?insightRoutes:namespace==='staff'?allowed:namespace==='contact'?contactAllowed:namespace==='chatbot'?chatbotAllowed:publicAllowed;
  const largeBody=namespace==='contact'||(namespace==='booking'&&endpoint==='create')||(namespace==='staff'&&(endpoint==='booking-settings'||endpoint.endsWith('/bulk-delete')));
- const bodyLimit=namespace==='staff'&&endpoint==='insights/upload'?blogUploadLimit:
+ const bodyLimit=namespace==='staff'&&(endpoint==='insights/upload'||endpoint==='chatbot-settings/header-image')?blogUploadLimit:
   namespace==='staff'&&endpoint==='insights/save'?blogSaveLimit:namespace==='chatbot'?CHAT_BODY_LIMIT:largeBody?16384:namespace==='staff'&&endpoint.startsWith('auth/google')?8192:4096;
  const unavailable=()=>NextResponse.json({message:namespace==='chatbot'?'Chatbot service unavailable':namespace==='staff'?'Staff service unavailable':namespace==='contact'?'Contact service unavailable':'Booking service unavailable'},{status:503,headers});
  const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow'};
@@ -63,7 +63,9 @@ export async function forward(request:NextRequest,endpoint:string,namespace:'sta
  if(process.env.STAFF_API_BYPASS_TOKEN)forward.set('x-vercel-protection-bypass',process.env.STAFF_API_BYPASS_TOKEN);
  try{
   const upstream=await fetch(targetUrl,{method:request.method,headers:forward,body,cache:'no-store',redirect:'error',signal:namespace==='chatbot'?AbortSignal.any([request.signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000)});
-  if(upstream.ok&&((namespace==='insights'&&endpoint==='image')||(namespace==='staff'&&endpoint==='insights/image'))){
+  if(upstream.ok&&request.method==='GET'&&(
+    (namespace==='insights'&&endpoint==='image')||(namespace==='chatbot'&&endpoint==='header-image')||
+    (namespace==='staff'&&(endpoint==='insights/image'||endpoint==='chatbot-settings/header-image')))){
     if(upstream.headers.get('content-type')!=='image/webp')return unavailable();
     return new NextResponse(upstream.body,{headers:{'Content-Type':'image/webp','X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'}});
   }

@@ -15,6 +15,12 @@ Build readable, fast interfaces for business owners using phones first. Keep mar
 4. Preserve original 2D/3D artwork, verified copy and current approved semantic tokens. Historical specification swatches are `#0B0A08`, `#14120E`, `#BE9D5B`, `#D8BE86`, `#F5F1E7`, `#CFCBC0`, `#A6A39B`, `#7A5F28`. The inspected website currently uses a navy/orange semantic system. Report this discrepancy; never recolor the live site incidentally while fixing layout or motion.
 5. Cairo for Arabic; IBM Plex Sans for functional English; Redaction 100 only for selective artistic English display. Never invent offices, hours, phone numbers, staff, customer results, credentials or integration status.
 
+## Shared controls
+
+- Use the design system for every visible interaction. Check apps/web/src/components/ui and the relevant feature first. Use AppSelect, Switch, Tabs, Dialog, Popover and named Solar IconButton controls. Reuse the staff field styles. Add a reusable accessible primitive when one is missing.
+- Keep native form semantics, keyboard navigation, focus and autofill. Use a styled upload button with a hidden file input and an accessible preview. Replace browser confirm, prompt, alert and unstyled pickers with project dialogs, inline feedback and localized controls.
+- Organize booking, chatbot and account settings by task with labelled icon tabs. Preserve unsaved values between tabs, keep unrelated saves independent and take users to invalid fields. Check keyboard focus, mobile fit and the state of switches in Arabic RTL and English LTR across both themes.
+
 ## Workflow
 
 - Inspect the reported viewport and actual component/CSS cascade before adding overrides. Check DOM children against grid tracks; remove obsolete columns rather than shrinking text to fit.

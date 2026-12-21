@@ -357,11 +357,13 @@ test('the admin switch saves independently of booking settings', async ({page}) 
     return route.fulfill({json: {enabled}});
   });
   await page.goto('/en/staff/settings', {waitUntil: 'domcontentloaded'});
+  await page.getByRole('tab',{name:'Mora'}).click();
   const toggle = page.getByRole('switch', {name: 'Show Mora on the public website'});
   await expect(toggle).toBeChecked();
   await toggle.click();
   await expect(toggle).not.toBeChecked();
   await expect(page.getByText('Chat setting saved.')).toBeVisible();
   await page.reload({waitUntil: 'domcontentloaded'});
+  await page.getByRole('tab',{name:'Mora'}).click();
   await expect(toggle).not.toBeChecked();
 });

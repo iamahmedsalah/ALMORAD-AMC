@@ -1,8 +1,9 @@
 'use client';
 
+import {moraGreeting} from './ChatIdentity';
 import dynamic from 'next/dynamic';
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {chatbotSettingsInput, type Locale} from '@amc/shared';
+import {chatbotSettingsResponse, type Locale} from '@amc/shared';
 import {CHAT_BODY_LIMIT, CHAT_HISTORY_LIMIT, chatNavigation, chatReplySchema, hasPrivateBookingLink, isPersonalBookingQuestion, type ChatHistoryItem, type ServiceSlug} from '@amc/shared/chat';
 import {replyAboutAppointment} from '../../features/booking/appointment-chat';
 import {parseBookingLink} from '../../features/booking/booking-access';
@@ -24,6 +25,7 @@ class ChatReplyError extends Error {
 
 export function PublicMascotChat({locale}: {locale: Locale}) {
   const [enabled, setEnabled] = useState(false);
+  const [headerImage,setHeaderImage]=useState<string>();
   const epoch = useRef(0);
   const hideChat = useCallback(() => {
     epoch.current += 1;
@@ -42,8 +44,8 @@ export function PublicMascotChat({locale}: {locale: Locale}) {
           cache: 'no-store', credentials: 'omit', signal: AbortSignal.any([lifecycle.signal, AbortSignal.timeout(5000)]),
         });
         if (!response.ok) throw new Error('Chat status unavailable');
-        const {enabled} = chatbotSettingsInput.parse(await response.json());
-        if (!lifecycle.signal.aborted && version === epoch.current) setEnabled(enabled);
+        const {enabled,headerImage} = chatbotSettingsResponse.parse(await response.json());
+        if (!lifecycle.signal.aborted && version === epoch.current) {setEnabled(enabled);setHeaderImage(headerImage?'/api/chatbot/header-image?id='+headerImage:undefined);}
       } catch {
         if (!lifecycle.signal.aborted) setEnabled(false);
       } finally {
@@ -60,10 +62,10 @@ export function PublicMascotChat({locale}: {locale: Locale}) {
     };
   }, []);
 
-  return enabled ? <MoraChat key={locale} locale={locale} onDisabled={hideChat}/> : null;
+  return enabled ? <MoraChat headerImage={headerImage} key={locale} locale={locale} onDisabled={hideChat}/> : null;
 }
 
-function MoraChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void}) {
+function MoraChat({locale, headerImage,onDisabled}: {locale: Locale; headerImage?:string; onDisabled: () => void}) {
   const ar = locale === 'ar';
   const bookingEnabled = process.env.NEXT_PUBLIC_BOB_IN_CHAT_BOOKING === 'true';
   const [bookingActive, setBookingActive] = useState(false);
@@ -142,12 +144,11 @@ function MoraChat({locale, onDisabled}: {locale: Locale; onDisabled: () => void}
 
   return (
     <MascotChat
+      headerImage={headerImage}
       botName={ar ? 'مورا' : 'Mora'}
       dir={ar ? 'rtl' : 'ltr'}
       side={ar ? 'left' : 'right'}
-      greeting={ar
-        ? bookingEnabled ? 'أهلًا، أنا مورا! اسألني عن خدمات المراد أو احجز اجتماع معايا هنا.' : 'أهلًا، أنا مورا! اسألني عن خدمات المراد أو خطوات الشغل، أو افتح صفحة الحجز.'
-        : bookingEnabled ? 'Hi, I’m Mora! Ask about ALMORAD’s services or book a meeting here.' : 'Hi, I’m Mora! Ask about ALMORAD’s services, how they work, or how to book a meeting.'}
+      greeting={moraGreeting(ar)}
       teaser={ar ? 'أهلًا، أنا مورا! محتاج مساعدة؟' : 'Hi, I’m Mora! Need help?'}
       placeholder={ar ? 'اكتب رسالتك لمورا…' : 'Message Mora…'}
       chips={ar ? ['خدمات المراد AMC', bookingLabel, statusLabel, 'تواصل معنا', 'وريني حركة'] : ['Our 11 services', bookingLabel, statusLabel, 'Contact & office', 'Show me a move']}

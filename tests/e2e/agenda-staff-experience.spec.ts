@@ -24,7 +24,7 @@ test('admin page selection uses guarded appointment action with reason',async({p
  await page.goto('/en/staff/calendar');const form=page.locator('.agenda-bulk');await form.locator('input[type=checkbox]').first().check();await form.locator('summary').click();await form.locator('[name=bulkReason]').fill('Reviewed appointment with client');await form.locator('input[type=checkbox]').last().check();await form.getByRole('button',{name:'Save action',exact:true}).click();await expect.poll(()=>body?.action).toBe('CONFIRM');expect(body?.id).toBe(booking.id);expect(body?.version).toBe(booking.version);expect(body?.reason).toBe('Reviewed appointment with client');
 });
 test('staff account fields include first and last name',async({page})=>{
- await mockOperations(page,'ADMIN');await page.route('**/api/staff/accounts',route=>route.fulfill({json:[]}));await page.goto('/en/staff');await expect(page.locator('.staff-accounts-create [name=firstName]')).toBeVisible();await expect(page.locator('.staff-accounts-create [name=lastName]')).toBeVisible();
+ await mockOperations(page,'ADMIN');await page.route('**/api/staff/accounts',route=>route.fulfill({json:[]}));await page.goto('/en/staff');await page.getByRole('tab',{name:'Manage team'}).click();await expect(page.locator('.staff-accounts-create [name=firstName]')).toBeVisible();await expect(page.locator('.staff-accounts-create [name=lastName]')).toBeVisible();
 });
 test('manager sign in opens the agenda directly',async({page})=>{
  await mockOperations(page,'MANAGER');await page.route('**/api/staff/auth/login',route=>route.fulfill({json:{signedIn:true}}));

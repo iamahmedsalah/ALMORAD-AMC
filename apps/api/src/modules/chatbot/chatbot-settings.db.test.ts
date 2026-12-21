@@ -64,15 +64,18 @@ it('publishes the persisted switch and audits only authorized changes', async ()
 
   await request(server).get('/chatbot/status').expect(200, {enabled: true});
   await request(server).get(endpoint).expect(401);
+  await request(server).post(endpoint+'/header-image').send({previous:null,image:null}).expect(401);
   for (const fixture of fixtures.slice(1)) {
     const {agent, csrf} = await signIn(fixture.id);
     await agent.get(endpoint).expect(403);
+    await agent.post(endpoint+'/header-image').set('Origin',origin).set('X-CSRF-Token',csrf).send({previous:null,image:null}).expect(403);
     await agent.post(endpoint).set('Origin', origin).set('X-CSRF-Token', csrf).send({enabled: false}).expect(403);
   }
   const {agent, csrf} = await signIn(fixtures[0].id);
   const save = (body: {enabled: boolean | string}) => agent.post(endpoint).set('Origin', origin).set('X-CSRF-Token', csrf).send(body);
   await agent.get(endpoint).expect(200, {enabled: true});
   await agent.post(endpoint).set('Origin', origin).send({enabled: false}).expect(403);
+  await agent.post(endpoint+'/header-image').set('Origin',origin).send({previous:null,image:null}).expect(403);
   await save({enabled: 'false'}).expect(400);
   try {
     await save({enabled: false}).expect(200, {enabled: false});

@@ -103,28 +103,34 @@ function AccountSettingsContent({locale,identity,setIdentity}:{locale:Locale;ide
  }
 
  const date=(value:string)=>new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
+ const ar=locale==='ar';
+ const manage=can(identity.staff.role,'staff:manage');
+ const name=[identity.staff.firstName,identity.staff.lastName].filter(Boolean).join(' ');
  const accountTabLabel=locale==='ar'?'الحساب':'Account';
  const securityTabLabel=locale==='ar'?'الأمان':'Security';
 
  return (
   <>
-   <PageHeader icon="user-linear" title={c.title} description={identity.staff.email}/>
+   <PageHeader icon="user-linear" title={c.title} />
    {error&&<p role="alert" className="staff-alert">{error}</p>}
-   <Tabs value={tab} onValueChange={setTab} dir={locale==='ar'?'rtl':'ltr'}>
-    <TabsList className="desk-detail-tabs portal-tabs" aria-label={c.title}>
+   <Tabs className="staff-preferences" value={tab} onValueChange={setTab} dir={locale==='ar'?'rtl':'ltr'}>
+    <TabsList className="preferences-tabs" aria-label={c.title}>
      <TabsTrigger value="account"><SolarIcon name="user-linear"/>{accountTabLabel}</TabsTrigger>
      <TabsTrigger value="security"><SolarIcon name="lock-keyhole-linear"/>{securityTabLabel}</TabsTrigger>
+     {manage&&<TabsTrigger value="team"><SolarIcon name="users-group-rounded-linear"/>{ar?'إدارة الفريق':'Manage team'}</TabsTrigger>}
     </TabsList>
 
-    <TabsContent value="account">
+    <TabsContent value="account" className="account-overview">
      <section className="staff-panel">
-      <h2>{c.welcome}</h2>
-      <p dir="ltr">{identity.staff.email}</p>
-      <p>{c.role}: {c.roleNames[identity.staff.role]}</p>
+      <div className="profile-heading">
+       <span aria-hidden="true">{(name||identity.staff.email).slice(0,1).toUpperCase()}</span>
+       <div><h2 dir="auto">{name||accountTabLabel}</h2><bdi dir="ltr">{identity.staff.email}</bdi></div>
+      </div>
+      <div className="profile-role"><span>{c.role}</span><strong>{c.roleNames[identity.staff.role]}</strong></div>
      </section>
 
      <section className="staff-panel">
-      <h2>{a.google}</h2>
+      <h2 className="dash-card-heading"><SolarIcon name="link-round-linear"/>{a.google}</h2>
       {identity.staff.googleEmail?(
        <>
         <p dir="ltr">{identity.staff.googleEmail}</p>
@@ -138,12 +144,15 @@ function AccountSettingsContent({locale,identity,setIdentity}:{locale:Locale;ide
       )}
      </section>
 
-     {can(identity.staff.role,'staff:manage')&&<StaffAccountsPanel locale={locale} csrfToken={identity.csrfToken}/>}
     </TabsContent>
 
-    <TabsContent value="security">
+    {manage&&<TabsContent value="team" forceMount>
+     <StaffAccountsPanel locale={locale} csrfToken={identity.csrfToken}/>
+    </TabsContent>}
+
+    <TabsContent value="security" className="account-security">
      <section className="staff-panel">
-      <h2>{c.change}</h2>
+      <h2 className="dash-card-heading"><SolarIcon name="lock-keyhole-linear"/>{c.change}</h2>
       <form className="staff-form" onSubmit={event=>{event.preventDefault();const form=event.currentTarget;const fields=new FormData(form);void mutate('auth/password',{currentPassword:fields.get('currentPassword'),newPassword:fields.get('newPassword')});form.reset();}}>
        <input className="sr-only" name="username" autoComplete="username" value={identity.staff.email} readOnly tabIndex={-1} aria-label={c.email}/>
        <label>{c.currentPassword}<input type="password" name="currentPassword" autoComplete="current-password" required maxLength={128} dir="ltr"/></label>
@@ -154,7 +163,7 @@ function AccountSettingsContent({locale,identity,setIdentity}:{locale:Locale;ide
 
      {overview&&(
       <section className="staff-panel">
-       <h2>{c.security}</h2>
+       <h2 className="dash-card-heading"><SolarIcon name="chart-2-linear"/>{c.security}</h2>
        <dl className="staff-metrics">
         {[[c.activeStaff,overview.activeStaff],[c.activeSessions,overview.activeSessions],[c.failures,overview.failedSignIns]].map(([label,value])=>(
          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
@@ -164,7 +173,7 @@ function AccountSettingsContent({locale,identity,setIdentity}:{locale:Locale;ide
      )}
 
      <section className="staff-panel">
-      <h2>{c.sessions}</h2>
+      <h2 className="dash-card-heading"><SolarIcon name="monitor-linear"/>{c.sessions}</h2>
       <div className="staff-table-wrap" tabIndex={0} role="region" aria-label={locale==='ar'?'جدول سجلات الفريق':'Staff records table'}>
        <table>
         <thead><tr><th>{c.created}</th><th>{c.expires}</th><th>{c.action}</th></tr></thead>
@@ -183,8 +192,8 @@ function AccountSettingsContent({locale,identity,setIdentity}:{locale:Locale;ide
      </section>
 
      {audit&&(
-      <section className="staff-panel">
-       <h2>{c.audit}</h2>
+      <section className="staff-panel audit-panel">
+       <h2 className="dash-card-heading"><SolarIcon name="history-linear"/>{c.audit}</h2>
        <div className="staff-table-wrap" tabIndex={0} role="region" aria-label={locale==='ar'?'جدول سجلات الفريق':'Staff records table'}>
         <table>
          <thead><tr><th>{c.time}</th><th>{c.action}</th><th>{c.actor}</th></tr></thead>

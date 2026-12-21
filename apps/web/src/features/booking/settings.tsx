@@ -3,6 +3,8 @@ import {useEffect,useState} from 'react';
 import {officeLocation,services,settingsInput,type Locale,type Schedule} from '@amc/shared';
 import {SolarIcon} from '@/components/ui/solar-icon';
 import {PageHeader,SkeletonList} from '@/components/ui/staff-primitives';
+import {Tabs,TabsContent,TabsList,TabsTrigger} from '@/components/ui/tabs';
+import {TimeField} from '@/components/ui/time-field';
 import {Switch} from '@/components/ui/switch';
 import {bookingCopy} from './copy';
 import {deskCopy} from './desk-copy';
@@ -15,7 +17,8 @@ export function BookingSettings({locale}:{locale:Locale}){
 }
 
 function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
- const c=deskCopy(locale),b=bookingCopy(locale);
+ const c=deskCopy(locale),b=bookingCopy(locale),ar=locale==='ar';
+ const [tab,setTab]=useState('booking');
  const [data,setData]=useState<Schedule|null>(null);
  const [loaded,setLoaded]=useState(false);
  const [error,setError]=useState('');
@@ -49,7 +52,24 @@ function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
    serviceSlugs:f.getAll('serviceSlugs')
   };
   const parsed=settingsInput.safeParse(input);
-  if(!parsed.success){setError(b.invalid);return;}
+  const invalid=form.querySelector<HTMLInputElement>('input:invalid');
+  if(!parsed.success||invalid){
+   const key=parsed.success?'':String(parsed.error.issues[0]?.path[0]??'');
+   const field=invalid||Array.from(form.elements).find(el=>el.getAttribute('name')===key);
+   const target=field?.closest<HTMLElement>('[role=tabpanel]')?.dataset.panel||
+    (['weeklyHours','blackoutDates'].includes(key)?'hours':'services');
+   const issue=key==='weeklyHours'?(ar?'راجع ساعات العمل. لازم وقت الفتح يسبق وقت الإغلاق.':'Check working hours. Opening must be before closing.'):
+    key==='serviceSlugs'?(ar?'اختر خدمة واحدة على الأقل.':'Select at least one service.'):
+    !input.onlineEnabled&&!input.inPersonEnabled&&input.enabled?(ar?'اختر نوع اجتماع واحد على الأقل.':'Select at least one meeting format.'):
+    input.inPersonEnabled&&(!input.officeAddressEn||!input.officeAddressAr)?(ar?'أدخل عنوان المكتب باللغتين.':'Enter the office address in both languages.'):b.invalid;
+   setTab(target);setMessage('');setError(issue);
+   requestAnimationFrame(()=>{
+    const input=field instanceof HTMLElement&&field.getAttribute('type')!=='hidden'?field:
+     form.querySelector<HTMLElement>('[data-state=active] :is(input:not([type=hidden]),button:not(:disabled))');
+    input?.focus();
+   });
+   return;
+  }
   setBusy(true);setError('');setMessage('');
   try{
    setData(await bookingFetch<Schedule>('staff/booking-settings',parsed.data,identity.csrfToken));
@@ -59,28 +79,32 @@ function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
   }finally{setBusy(false);}
  }
 
- return (
-  <>
-   <PageHeader
-    icon="widget-2-linear"
-    title={c.settings}
-    description={c.singleCalendar}
-   />
-   <ChatbotSettings locale={locale} csrfToken={identity.csrfToken}/>
-   {!loaded ? (error ? <p role="alert" className="staff-alert">{error}</p> : <SkeletonList rows={4}/>) : <>
-   {data?.isDemo&&<p className="demo-banner">{b.demo}</p>}
-   <p className="staff-note">{c.productionGate}</p>
-   {error&&<p role="alert" className="staff-alert">{error}</p>}
-   {message&&<p role="status">{message}</p>}
-
-   <form className="booking-settings" key={data?.version||0} method="post" action="/api/staff/booking-settings" onSubmit={e=>{e.preventDefault();void save(e.currentTarget);}}>
-    <fieldset disabled={busy} className="dash-settings-stack">
+ return <>
+  <PageHeader icon="widget-2-linear" title={c.settings}/>
+  <Tabs className="staff-preferences" value={tab} onValueChange={setTab} dir={ar?'rtl':'ltr'}>
+   <TabsList className="preferences-tabs" aria-label={c.settings}>
+    <TabsTrigger value="booking"><SolarIcon name="calendar-linear"/>{ar?'الحجز':'Booking'}</TabsTrigger>
+    <TabsTrigger value="hours"><SolarIcon name="clock-circle-linear"/>{ar?'ساعات العمل':'Hours'}</TabsTrigger>
+    <TabsTrigger value="services"><SolarIcon name="case-round-linear"/>{ar?'الخدمات والموقع':'Services & location'}</TabsTrigger>
+    <TabsTrigger value="mora"><SolarIcon name="chat-round-line-linear"/>{ar?'مورا':'Mora'}</TabsTrigger>
+   </TabsList>
+   <TabsContent forceMount value="mora"><ChatbotSettings locale={locale} csrfToken={identity.csrfToken}/></TabsContent>
+   <div hidden={tab==='mora'}>
+    {error&&<p role="alert" className="staff-alert">{error}</p>}
+    {message&&<p role="status">{message}</p>}
+    {!loaded?(!error&&<SkeletonList rows={4}/>):<>
+     {data?.isDemo&&<p className="demo-banner">{b.demo}</p>}
+     <form noValidate className="booking-settings" key={data?.version||0} method="post" action="/api/staff/booking-settings"
+       onChange={()=>{setMessage('');setError('');}} onSubmit={e=>{e.preventDefault();void save(e.currentTarget);}}>
+      <fieldset disabled={busy} className="dash-settings-stack">
+       <TabsContent forceMount value="booking" data-panel="booking">
      <section className="staff-panel">
       <h2 className="dash-card-heading"><SolarIcon name="global-linear"/>{locale==='ar'?'التفعيل والمنطقة الزمنية':'Availability & timezone'}</h2>
       <label className="booking-check"><Switch name="enabled" defaultChecked={data?.enabled}/><span>{c.enabled}</span></label>
       <label>{c.timezone}<input name="timezone" defaultValue={data?.timezone||'Africa/Cairo'} required maxLength={80} dir="ltr"/></label>
+      <p className="staff-note">{c.singleCalendar}</p>
+      <p className="staff-note">{c.productionGate}</p>
      </section>
-
      <section className="staff-panel">
       <h2 className="dash-card-heading"><SolarIcon name="clock-circle-linear"/>{locale==='ar'?'قواعد المواعيد والفواصل':'Slot rules & buffers'}</h2>
       <div className="booking-form-grid">
@@ -90,7 +114,23 @@ function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
       </div>
       <p className="staff-note">{locale==='ar'?'تُطبق الفواصل على المواعيد الحضورية وعبر الإنترنت لمنع التداخل.':'Buffers apply to both onsite and online appointments to prevent overlaps.'}</p>
      </section>
-
+       </TabsContent>
+       <TabsContent forceMount value="hours" data-panel="hours">
+        <section className="staff-panel">
+         <h2 className="dash-card-heading"><SolarIcon name="calendar-linear"/>{c.hours}</h2>
+         <div className="hours-grid">
+          {c.weekdays.map((day,i)=>{
+           const hours=data?.weeklyHours.find(v=>v.day===i+1);
+           return <DayHours key={day} name={day} day={i+1} hours={hours} start={c.open} end={c.end}/>;
+          })}
+         </div>
+        </section>
+     <section className="staff-panel">
+      <h2 className="dash-card-heading"><SolarIcon name="danger-triangle-linear"/>{c.closedDates}</h2>
+      <label>{ar?'التواريخ بصيغة YYYY-MM-DD، تاريخ في كل سطر':'One date per line, YYYY-MM-DD'}<textarea name="blackoutDates" dir="ltr" defaultValue={data?.blackoutDates.join('\n')||''}/></label>
+     </section>
+       </TabsContent>
+       <TabsContent forceMount value="services" data-panel="services">
      <section className="staff-panel">
       <h2 className="dash-card-heading"><SolarIcon name="map-point-linear"/>{locale==='ar'?'نوع الاجتماع والموقع':'Meeting formats & location'}</h2>
       <label className="booking-check"><Switch name="onlineEnabled" defaultChecked={data?.onlineEnabled}/><span>{c.online}</span></label>
@@ -100,28 +140,6 @@ function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
        <label key={name}>{c[label]}<input name={name} type={name==='directionsUrl'?'url':'text'} maxLength={name==='directionsUrl'?1000:500} dir={name==='officeAddressAr'?'rtl':'ltr'} defaultValue={data?.[name]||''}/></label>
       ))}
      </section>
-
-     <section className="staff-panel">
-      <h2 className="dash-card-heading"><SolarIcon name="calendar-linear"/>{c.hours}</h2>
-      <div className="hours-grid">
-       {c.weekdays.map((day,i)=>{
-        const hours=data?.weeklyHours.find(v=>v.day===i+1);
-        return (
-         <div key={day}>
-          <label className="booking-check"><Switch name={'day'+(i+1)} defaultChecked={Boolean(hours)}/><span>{day}</span></label>
-          <label>{c.open}<input type="time" name={'open'+(i+1)} defaultValue={hours?.open||''}/></label>
-          <label>{c.end}<input type="time" name={'close'+(i+1)} defaultValue={hours?.close||''}/></label>
-         </div>
-        );
-       })}
-      </div>
-     </section>
-
-     <section className="staff-panel">
-      <h2 className="dash-card-heading"><SolarIcon name="danger-triangle-linear"/>{c.closedDates}</h2>
-      <label><textarea name="blackoutDates" dir="ltr" defaultValue={data?.blackoutDates.join('\n')||''}/></label>
-     </section>
-
      <section className="staff-panel">
       <h2 className="dash-card-heading"><SolarIcon name="case-round-linear"/>{c.services}</h2>
       <div className="dash-services-grid">
@@ -133,7 +151,7 @@ function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
        ))}
       </div>
      </section>
-
+       </TabsContent>
      <div className="dash-sticky-save">
       <span className="staff-note">{locale==='ar'?'احفظ التغييرات لتطبيقها على صفحة الحجز.':'Save changes to update the public booking schedule.'}</span>
       <button className="button button-primary" disabled={busy} aria-busy={busy}>
@@ -141,9 +159,19 @@ function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
        {busy?b.loading:c.saveSettings}
       </button>
      </div>
-    </fieldset>
-   </form>
-   </>}
-  </>
- );
+      </fieldset>
+     </form>
+    </>}
+   </div>
+  </Tabs>
+ </>;
+}
+
+function DayHours({name,day,hours,start,end}:{name:string;day:number;hours?:{open:string;close:string};start:string;end:string}){
+ const [open,setOpen]=useState(Boolean(hours));
+ return <div role="group" aria-label={name}>
+  <label className="booking-check"><Switch name={'day'+day} checked={open} onCheckedChange={setOpen}/><span>{name}</span></label>
+  <TimeField name={'open'+day} label={start} initial={hours?.open} disabled={!open}/>
+  <TimeField name={'close'+day} label={end} initial={hours?.close} disabled={!open}/>
+ </div>;
 }

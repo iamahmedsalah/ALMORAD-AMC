@@ -78,7 +78,7 @@ export function ArticleSlider({locale,count,children}:{locale:Locale;count:numbe
         delete e.currentTarget.dataset.dragging;
         drag.current=null;
       }}
-      onPointerUp={e=>{if(!drag.current?.moving)drag.current=null;}}
+      onPointerUp={()=>{if(!drag.current?.moving)drag.current=null;}}
     >{children}</div>
     {overflow&&<div className={styles.controls}>
       <IconButton name="alt-arrow-left-linear" label={ar?'المقال السابق':'Previous article'}

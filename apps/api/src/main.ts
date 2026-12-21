@@ -27,8 +27,8 @@ const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBod
 startup('container_created');
 
 app.use(helmet());
-// Match only the two larger signed editor requests, retaining the usual JSON limit elsewhere.
-for (const [path,limit] of [['/staff/insights/save',blogSaveLimit],['/staff/insights/upload',blogUploadLimit]] as const) {
+// Match only the larger signed content requests, retaining the usual JSON limit elsewhere.
+for (const [path,limit] of [['/staff/insights/save',blogSaveLimit],['/staff/insights/upload',blogUploadLimit],['/staff/chatbot-settings/header-image',blogUploadLimit]] as const) {
   app.useBodyParser('json',{limit,type:req=>req.url===path&&req.headers['content-type']?.split(';')[0]==='application/json'});
 }
 app.useBodyParser('json');

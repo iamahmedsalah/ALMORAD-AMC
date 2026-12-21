@@ -191,3 +191,99 @@
   .agenda-summary > button { display: block; }
   .agenda-summary > span, .agenda-summary > [aria-expanded=false] ~ .dash-stat-grid { display: none; }
 }
+
+/* Booking and account settings */
+.dash-shell .staff-preferences { max-width: 1180px; min-width: 0; }
+.staff-preferences .preferences-tabs {
+  display: flex; gap: 4px; margin: 0 0 20px; border-block-end: 1px solid var(--border);
+  flex-wrap: wrap; align-items: stretch;
+}
+.dash-shell .preferences-tabs [role=tab] {
+  background: transparent; color: var(--muted-foreground); border: 0; border-block-end: 3px solid transparent;
+  font: inherit; font-weight: 600; cursor: pointer; min-width: 0; padding: 8px 16px;
+}
+.dash-shell .preferences-tabs [role=tab][data-state=active] {
+  border-color: var(--accent); color: var(--foreground); background: var(--accent-soft);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.dash-shell .preferences-tabs [data-state=active] .solar-icon { color: var(--accent-text); }
+.staff-preferences [role=tabpanel][data-state=inactive] { display: none; }
+.staff-preferences [role=tabpanel][data-state=active] {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; align-items: start;
+}
+.dash-shell .staff-preferences .staff-panel {
+  display: grid; min-width: 0; align-content: start; gap: 16px; margin: 0;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: clamp(16px,2vw,24px); overflow-wrap: anywhere;
+}
+.dash-shell .staff-preferences :is(h2,h3,p) { margin: 0; }
+.dash-shell .staff-preferences h2 { font-size: 1.125rem; }
+.dash-shell .staff-preferences h3 { font-size: 1rem; }
+.dash-shell .staff-preferences .staff-note { font-size: .925rem; line-height: 1.65; color: var(--muted-foreground); }
+.dash-shell .staff-preferences .booking-check {
+  display: flex; flex-direction: row; justify-content: flex-start; align-items: center;
+  min-height: 44px; gap: 12px; margin: 0; font-weight: 500;
+}
+.dash-shell .staff-preferences button.amc-switch {
+  width: 44px; min-width: 44px; height: 24px; min-height: 24px; padding: 2px;
+  border-radius: 9999px; background: var(--surface-2); border: 1px solid var(--border-strong);
+}
+.staff-preferences .amc-switch .amc-switch-thumb { border-radius: 50%; background: var(--muted-foreground); }
+.dash-shell .staff-preferences button.amc-switch[data-state=checked] { background: var(--accent); border-color: var(--accent); }
+.staff-preferences .amc-switch[data-state=checked] .amc-switch-thumb { background: var(--on-accent); }
+.dash-shell .staff-preferences .button { min-height: 48px; padding: 8px 16px; gap: 8px; width: fit-content; max-width: 100%; }
+.dash-shell .staff-preferences :is(.staff-form,.booking-form-grid,.dash-services-grid) {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); gap: 16px; align-items: end;
+}
+.dash-shell .staff-preferences .staff-form label { grid-column: auto; min-width: 0; }
+.dash-shell .staff-preferences .booking-settings input[type=number] { appearance: textfield; }
+.staff-preferences input[type=number]::-webkit-inner-spin-button { appearance: none; }
+.dash-shell .staff-preferences .hours-grid > div {
+  display: grid; grid-template-columns: minmax(136px,1fr) repeat(2,minmax(0,1fr)); gap: 12px; align-items: center;
+  padding-block: 12px; border-block-end: 1px solid var(--border);
+}
+.staff-clock { position: relative; display: block; }
+.staff-clock .solar-icon { position: absolute; top: 15px; left: 12px; pointer-events: none; color: var(--muted-foreground); }
+.dash-shell .staff-preferences .booking-settings .staff-clock input { padding-left: 38px; font-variant-numeric: tabular-nums; }
+.staff-clock input:disabled { opacity: .6; }
+.settings-actions,.team-heading,.profile-heading,.profile-role,.mora-preview h3 {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.team-heading,.profile-role { justify-content: space-between; }
+.profile-heading > span {
+  border-radius: 50%; width: 52px; height: 52px; display: grid; place-items: center; font-size: 1.4rem;
+  font-weight: 600; color: var(--accent-text); background: var(--accent-soft);
+}
+.profile-heading { gap: 16px; }
+.profile-role,.mora-options h3,.team-edit { border-block-start: 1px solid var(--border); padding-block-start: 16px; }
+.staff-preferences .profile-heading bdi,.staff-preferences .staff-account-row-head bdi { color: var(--muted-foreground); display: block; }
+.dash-shell .staff-preferences .staff-account-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; border-radius: var(--radius-md); padding: 16px; }
+.staff-preferences .staff-account-row-head { border: 0; padding: 0; }
+.staff-preferences .staff-account-row-head > div:first-child { min-width: 0; flex: 1 1 200px; }
+.staff-preferences .team-edit .settings-actions { grid-column: 1 / -1; }
+.staff-preferences .mora-options,.staff-preferences .mora-preview { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.staff-preferences .mora-preview {
+  padding: clamp(12px,2vw,24px); background: var(--surface-2); border-radius: var(--radius-md);
+}
+.mora-preview .mc.mora-sample { position: static; width: 100%; max-width: 372px; margin: 4px auto; }
+.mora-preview .mora-sample .mc-panel {
+  position: static; opacity: 1; visibility: visible; transform: none; width: 100%; height: auto;
+  border: 1px solid var(--border); box-shadow: none;
+}
+.mora-sample .mc-panel .mc-msg { margin: 16px; max-width: calc(100% - 32px); animation: none; }
+.mora-sample .mc-head { gap: 8px; padding: 12px; }
+@media(min-width: 970px) {
+  .staff-preferences :is(.account-overview,.account-security,[data-panel=booking],[data-panel=services])[role=tabpanel][data-state=active],
+  .dash-shell .staff-preferences .staff-panel.mora-settings { grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); }
+  .staff-preferences .account-security .staff-panel:has(.staff-table-wrap) { grid-column: 1 / -1; }
+  .dash-shell .staff-preferences .account-security .staff-form { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width: 680px) {
+  .dash-shell .staff-preferences .hours-grid > div { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .staff-preferences .hours-grid .booking-check { grid-column: 1/-1; }
+  .staff-preferences .preferences-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .dash-shell .preferences-tabs [role=tab] { padding-inline: 4px; font-size: .875rem; }
+  .staff-preferences .preferences-tabs [role=tab]:last-child:nth-child(odd) { grid-column: 1/-1; }
+  .dash-shell .staff-preferences .staff-account-row { padding: 12px; }
+  .mora-sample .mc-grow,.mora-sample .mc-head > svg { display: none; }
+}

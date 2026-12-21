@@ -86,8 +86,9 @@ export class ChatReplyService {
   ) {}
 
   async status() {
-    const setting = await this.db.chatbotSettings.findUniqueOrThrow({where: {id: 1}, select: {enabled: true}});
-    return {enabled: setting.enabled && this.provider.ready};
+    const setting = await this.db.chatbotSettings.findUniqueOrThrow({where: {id: 1}, select: {enabled: true,headerImage:true}});
+    const enabled=setting.enabled && this.provider.ready;
+    return enabled&&setting.headerImage?{enabled,headerImage:setting.headerImage}:{enabled};
   }
 
   async reply(request: ChatRequest, client?: string): Promise<ChatReply> {

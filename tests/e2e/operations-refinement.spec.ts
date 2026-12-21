@@ -46,7 +46,7 @@ test('admin staff delete uses its own confirmation without submitting the edit f
  await page.route('**/api/staff/accounts',route=>route.fulfill({json:deleted?[]:[account]}));
  await page.route('**/api/staff/accounts/update',route=>{updates++;return route.fulfill({json:account});});
  await page.route('**/api/staff/accounts/delete',route=>{expect(route.request().postDataJSON()).toMatchObject({id:booking.id,reason:'Account no longer required'});deleted=true;return route.fulfill({json:{deleted:true}});});
- await page.goto('/en/staff');await page.getByRole('button',{name:'Delete staff account',exact:true}).click();
+ await page.goto('/en/staff');await page.getByRole('tab',{name:'Manage team'}).click();await page.getByRole('button',{name:'Delete staff account',exact:true}).click();
  const dialog=page.getByRole('dialog').last();await dialog.locator('textarea').fill('Account no longer required');await dialog.getByRole('button',{name:'Confirm deletion',exact:true}).click();
  await expect.poll(()=>deleted).toBe(true);expect(updates).toBe(0);await expect(page.locator('.staff-account-row')).toHaveCount(0);
 });

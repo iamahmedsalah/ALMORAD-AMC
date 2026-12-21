@@ -12,6 +12,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
+import {ChatIdentity} from './ChatIdentity';
 import { MascotSvg } from './MascotSvg';
 import {ChatAttachments} from './ChatAttachments';
 import {SolarIcon} from '../ui/solar-icon';
@@ -41,6 +42,7 @@ export interface MascotChatLabels {
 
 export interface MascotChatProps {
   botName?: string;
+  headerImage?: string;
   side?: 'right' | 'left';
   dir?: 'rtl' | 'ltr';
   greeting?: string;
@@ -151,6 +153,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
   {
     side = 'right',
     dir,
+    headerImage,
     botName = dir === 'ltr' ? 'Mora' : 'مورا',
     greeting,
     teaser,
@@ -673,13 +676,7 @@ export const MascotChat = forwardRef<MascotChatHandle, MascotChatProps>(function
         inert={!isOpen}
       >
         <header className="mc-head">
-          <div>
-            <div className="mc-title">{botName}</div>
-            <div className="mc-status">
-              <i aria-hidden="true" />
-              <span>{statusText}</span>
-            </div>
-          </div>
+          <ChatIdentity name={botName} status={statusText} image={headerImage}/>
           <div className="mc-grow" />
           <button
             className="mc-close"

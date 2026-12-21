@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {describe,expect,it} from 'vitest';
 import sharp from 'sharp';
 import {BadRequestException} from '@nestjs/common';
-import {prepareImage} from './blog-media.service.js';
+import {prepareImage} from '../prepare-image.js';
 import {publicQuery,emptyDraft,inspectArticle,parse,saveInput} from './validation.js';
 
 const save=(block:unknown)=>parse(saveInput,{id:randomUUID(),version:1,draft:{

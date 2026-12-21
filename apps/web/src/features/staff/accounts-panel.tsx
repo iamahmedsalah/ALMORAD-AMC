@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import type {Locale} from '@amc/shared';
+import {Dialog,DialogContent} from '@/components/ui/dialog';
 import {AppSelect} from '@/components/ui/app-select';
 import {Switch} from '@/components/ui/switch';
 import {SolarIcon} from '@/components/ui/solar-icon';
@@ -15,12 +16,106 @@ export function StaffAccountsPanel({locale,csrfToken}:{locale:Locale;csrfToken:s
   const c=copy[locale];const [accounts,setAccounts]=useState<Account[]>([]);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');const [error,setError]=useState('');
   async function refresh(){const response=await fetch('/api/staff/accounts',{cache:'no-store'});if(!response.ok)throw new Error();setAccounts(await response.json());}
   useEffect(()=>{let active=true;void fetch('/api/staff/accounts',{cache:'no-store'}).then(async response=>{if(!response.ok)throw new Error();const rows:Account[]=await response.json();if(active)setAccounts(rows);}).catch(()=>{if(active)setError(c.failed);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[c.failed]);
-  async function change(endpoint:'create'|'update'|'deactivate'|'delete',body:unknown,onSuccess?:()=>void){setBusy(true);setError('');setMessage('');try{let response=await fetch('/api/staff/accounts/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify(body),cache:'no-store'});if(endpoint==='create'&&response.status===409){const issue=await response.json();if(issue.code==='STAFF_EMAIL_REVIEW_REQUIRED'&&Array.isArray(issue.similarEmails)){
-const prompt=locale==='ar'?'\u0647\u0646\u0627\u0643 \u0628\u0631\u064a\u062f \u0645\u0634\u0627\u0628\u0647. \u0647\u0644 \u0647\u0630\u0627 \u0634\u062e\u0635 \u0622\u062e\u0631 \u0628\u0639\u0646\u0648\u0627\u0646 \u0645\u062e\u062a\u0644\u0641\u061f':'A similarly spelled staff email already exists. Is this a different person with a different address?';
-if(!window.confirm(prompt+'\n'+issue.similarEmails.join('\n')))return;
-response=await fetch('/api/staff/accounts/create',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({...body as Record<string,unknown>,confirmSimilarEmail:true}),cache:'no-store'});
-}else{setError(locale==='ar'?'\u0647\u0630\u0627 \u0627\u0644\u0628\u0631\u064a\u062f \u0645\u0633\u062c\u0644 \u0628\u0627\u0644\u0641\u0639\u0644':'This staff email already exists.');return;}}
-if(!response.ok)throw new Error();await refresh();onSuccess?.();setMessage(c.saved);}catch{setError(c.failed);}finally{setBusy(false);}}
-  const roleLabel=(role:Account['role'])=>role==='ADMIN'?c.admin:role==='MANAGER'?c.manager:c.team;
-  return <section className="staff-panel staff-accounts"><div className="dash-card-heading"><SolarIcon name="users-group-rounded-linear"/><h2>{c.title}</h2></div><p className="staff-accounts-notice">{c.notice}</p>{loading?<p role="status">{c.loading}</p>:<>{error&&<p role="alert" className="staff-alert">{error}</p>}{message&&<p role="status">{message}</p>}<form className="staff-form staff-accounts-create" onSubmit={event=>{event.preventDefault();const form=event.currentTarget;const data=new FormData(form);void change('create',{email:String(data.get('email')||''),firstName:String(data.get('firstName')||''),lastName:String(data.get('lastName')||''),role:data.get('role'),password:String(data.get('password')||'')},()=>form.reset());}}>{(['firstName','lastName'] as const).map(name=><label key={name}>{locale==='ar'?(name==='firstName'?'\u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u0623\u0648\u0644':'\u0627\u0633\u0645 \u0627\u0644\u0639\u0627\u0626\u0644\u0629'):(name==='firstName'?'First name':'Last name')}<input name={name} maxLength={80} autoComplete={name==='firstName'?'given-name':'family-name'}/></label>)}<label>{c.email}<input type="email" name="email" autoComplete="off" dir="ltr" required maxLength={254}/></label><label>{c.role}<AppSelect label={c.role} locale={locale} name="role" defaultValue="RECEPTIONIST" options={[{value:'RECEPTIONIST',label:c.team},{value:'MANAGER',label:c.manager},{value:'ADMIN',label:c.admin}]}/></label><label>{c.password}<input type="password" name="password" autoComplete="new-password" required minLength={12} maxLength={128}/></label><button className="button button-primary" type="submit" disabled={busy}><SolarIcon name="add-circle-linear"/><span>{c.create}</span></button></form><div className="staff-account-list">{accounts.map(account=><form key={account.id+'-'+account.role+'-'+account.active} className="staff-account-row staff-form" onSubmit={event=>{event.preventDefault();const data=new FormData(event.currentTarget);const password=String(data.get('password')||'');void change('update',{id:account.id,firstName:String(data.get('firstName')||''),lastName:String(data.get('lastName')||''),role:data.get('role'),active:data.get('active')==='on',...(password?{password}:{})});}}><div className="staff-account-row-head"><p dir="ltr">{account.email}</p><div className="staff-account-badges"><span className="staff-account-role-pill" data-role={account.role}>{roleLabel(account.role)}</span><span className="staff-account-status-pill" data-active={account.active}>{account.active?c.active:c.inactive}</span></div></div>{(['firstName','lastName'] as const).map(name=><label key={name}>{locale==='ar'?(name==='firstName'?'\u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u0623\u0648\u0644':'\u0627\u0633\u0645 \u0627\u0644\u0639\u0627\u0626\u0644\u0629'):(name==='firstName'?'First name':'Last name')}<input name={name} defaultValue={account[name]||''} maxLength={80}/></label>)}<label>{c.role}<AppSelect label={c.role} locale={locale} name="role" defaultValue={account.role} options={[{value:'RECEPTIONIST',label:c.team},{value:'MANAGER',label:c.manager},{value:'ADMIN',label:c.admin}]}/></label><label className="staff-account-active booking-check"><Switch name="active" defaultChecked={account.active}/><span>{c.active}</span></label><label>{c.newPassword}<input type="password" name="password" autoComplete="new-password" minLength={12} maxLength={128}/></label><div className="staff-account-actions"><button className="button button-secondary" type="submit" disabled={busy}><SolarIcon name="check-circle-linear"/><span>{c.save}</span></button><button className="button button-secondary" type="button" disabled={busy||!account.active} onClick={()=>void change('deactivate',{id:account.id})}><SolarIcon name="lock-keyhole-linear"/><span>{c.remove}</span></button><StaffDeleteControl id={account.id} email={account.email} locale={locale} busy={busy} onDelete={(body,done)=>change('delete',body,done)}/></div></form>)}{!accounts.length&&<p>{c.empty}</p>}</div></>}</section>;
+  const ar=locale==='ar';
+  const [review,setReview]=useState<string[]>([]);
+  const [editing,setEditing]=useState<string>();
+  const [creating,setCreating]=useState(false);
+  const roles=[{value:'RECEPTIONIST',label:c.team},{value:'MANAGER',label:c.manager},{value:'ADMIN',label:c.admin}];
+
+  async function change(endpoint:'create'|'update'|'deactivate'|'delete',body:unknown,onSuccess?:()=>void){
+    if(busy)return;
+    setBusy(true);setError('');setMessage('');
+    try{
+      const response=await fetch('/api/staff/accounts/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify(body),cache:'no-store'});
+      if(endpoint==='create'&&response.status===409){
+        const issue=await response.json();
+        if(issue.code==='STAFF_EMAIL_REVIEW_REQUIRED'&&Array.isArray(issue.similarEmails)){
+          setReview(issue.similarEmails);
+        }else setError(ar?'هذا البريد مسجل بالفعل.':'This staff email already exists.');
+        return;
+      }
+      if(!response.ok)throw new Error();
+      onSuccess?.();
+      await refresh();
+      setMessage(c.saved);
+    }catch{setError(c.failed);}
+    finally{setBusy(false);}
+  }
+
+  function fields(account?:Account){
+    return <>
+      <label>{ar?'الاسم الأول':'First name'}<input name="firstName" maxLength={80} defaultValue={account?.firstName||''}/></label>
+      <label>{ar?'اسم العائلة':'Last name'}<input name="lastName" maxLength={80} defaultValue={account?.lastName||''}/></label>
+      {!account&&<label>{c.email}<input type="email" name="email" autoComplete="off" dir="ltr" required maxLength={254}/></label>}
+      <label>{c.role}<AppSelect label={c.role} locale={locale} name="role" defaultValue={account?.role??'RECEPTIONIST'} options={roles}/></label>
+      <label>{account?c.newPassword:c.password}<input type="password" name="password" autoComplete="new-password" dir="ltr" required={!account} minLength={12} maxLength={128}/></label>
+      {account&&<label className="booking-check"><Switch name="active" defaultChecked={account.active}/><span>{c.active}</span></label>}
+    </>;
+  }
+
+  return <section className="staff-panel staff-accounts">
+    <div className="team-heading">
+      <h2 className="dash-card-heading"><SolarIcon name="users-group-rounded-linear"/>{c.title}</h2>
+      {accounts.length>0&&<button className="button button-secondary" type="button" disabled={busy} aria-expanded={creating} onClick={()=>setCreating(!creating)}>
+        <SolarIcon name={creating?'close-linear':'add-circle-linear'}/>{creating?(ar?'إغلاق':'Close'):(ar?'إضافة موظف':'Add staff')}
+      </button>}
+    </div>
+    <p className="staff-note">{c.notice}</p>
+    {error&&<p role="alert" className="staff-alert">{error}</p>}
+    {message&&<p role="status">{message}</p>}
+    {loading?<p role="status">{c.loading}</p>:<>
+      {(creating||!accounts.length)&&<form className="staff-form staff-accounts-create" id="staff-create" onSubmit={event=>{
+        event.preventDefault();
+        const form=event.currentTarget;
+        const data=new FormData(form);
+        const confirmed=review.length>0;
+        setReview([]);
+        void change('create',{...Object.fromEntries(data),...(confirmed?{confirmSimilarEmail:true}:{})},()=>{form.reset();setCreating(false);});
+      }}>
+        {fields()}
+        <button className="button button-primary" type="submit" disabled={busy}><SolarIcon name="add-circle-linear"/>{c.create}</button>
+      </form>}
+      <div className="staff-account-list">{accounts.map(account=>{
+        const open=editing===account.id;
+        const fullName=[account.firstName,account.lastName].filter(Boolean).join(' ');
+        return <div className="staff-account-row" key={account.id}>
+          <div className="staff-account-row-head">
+            <div>{fullName&&<strong dir="auto">{fullName}</strong>}<bdi dir="ltr">{account.email}</bdi></div>
+            <div className="staff-account-badges">
+              <span className="staff-account-role-pill" data-role={account.role}>{roles.find(option=>option.value===account.role)?.label}</span>
+              <span className="staff-account-status-pill" data-active={account.active}>{account.active?c.active:c.inactive}</span>
+            </div>
+            <div className="settings-actions">
+              <button className="button button-secondary" aria-expanded={open} disabled={busy} type="button" onClick={()=>setEditing(open?undefined:account.id)}>
+                <SolarIcon name={open?'close-linear':'pen-linear'}/>{open?(ar?'تراجع':'Cancel'):(ar?'تعديل':'Edit')}
+              </button>
+              <StaffDeleteControl id={account.id} email={account.email} locale={locale} busy={busy} onDelete={(body,done)=>change('delete',body,done)}/>
+            </div>
+          </div>
+          {open&&<form className="staff-form team-edit" onSubmit={event=>{
+            event.preventDefault();
+            const data=new FormData(event.currentTarget);
+            const password=String(data.get('password')||'');
+            void change('update',{id:account.id,firstName:data.get('firstName'),lastName:data.get('lastName'),role:data.get('role'),active:data.has('active'),...(password?{password}:{})},()=>setEditing(undefined));
+          }}>
+            {fields(account)}
+            <div className="settings-actions">
+              <button className="button button-primary" type="submit" disabled={busy}><SolarIcon name="check-circle-linear"/>{c.save}</button>
+              <button className="button button-secondary" type="button" disabled={busy||!account.active} onClick={()=>void change('deactivate',{id:account.id},()=>setEditing(undefined))}><SolarIcon name="lock-keyhole-linear"/>{c.remove}</button>
+            </div>
+          </form>}
+        </div>;
+      })}</div>
+    </>}
+    <Dialog open={review.length>0} onOpenChange={open=>{if(!open)setReview([]);}}>
+      <DialogContent locale={locale} title={ar?'راجع البريد الإلكتروني':'Review email address'}>
+        <p>{ar?'فيه بريد مشابه مسجّل بالفعل. هل ده حساب لشخص مختلف؟':'A similar address already exists. Is this a different person?'}</p>
+        {review.map(email=><p dir="ltr" key={email}>{email}</p>)}
+        <div className="settings-actions">
+          <button type="button" className="button button-secondary" onClick={()=>setReview([])}>{ar?'تراجع':'Cancel'}</button>
+          <button type="submit" form="staff-create" className="button button-primary"><SolarIcon name="add-circle-linear"/>{c.create}</button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  </section>;
 }
