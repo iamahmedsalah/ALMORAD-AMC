@@ -133,9 +133,9 @@ function Inbox({locale,identity}:{locale:Locale;identity:StaffIdentity}) {
      )}
 
      <div className="staff-pagination">
-      <button className="button button-secondary" disabled={page===0||loading} onClick={()=>setPage(p=>p-1)}><SolarIcon name="alt-arrow-left-linear" className="directional-icon"/>{ar?'السابق':'Previous'}</button>
+      <IconButton label={ar?'السابق':'Previous'} name="alt-arrow-left-linear" className="button button-secondary directional-control" disabled={page===0||loading} onClick={()=>setPage(p=>p-1)}/>
       <span><bdi>{page+1} / {Math.max(1,Math.ceil(result.total/25))}</bdi> · {result.total} {ar?'نتيجة':'results'}</span>
-      <button className="button button-secondary" disabled={loading||(page+1)*25>=result.total} onClick={()=>setPage(p=>p+1)}>{ar?'التالي':'Next'}<SolarIcon name="alt-arrow-right-linear" className="directional-icon"/></button>
+      <IconButton label={ar?'التالي':'Next'} name="alt-arrow-right-linear" className="button button-secondary directional-control" disabled={loading||(page+1)*25>=result.total} onClick={()=>setPage(p=>p+1)}/>
      </div>
     </>
    )}
@@ -170,7 +170,7 @@ function Inbox({locale,identity}:{locale:Locale;identity:StaffIdentity}) {
      <label>{ar?'الهاتف (اختياري)':'Phone (optional)'}<input name="phone" type="tel" dir="ltr" maxLength={40}/></label>
      <label>{ar?'تفاصيل الاستفسار':'Inquiry details'}<textarea name="message" required minLength={10} maxLength={2000}/></label>
      {error&&<p role="alert">{error}</p>}
-     <div className="inquiry-dialog-actions"><button type="button" className="button button-secondary" disabled={busy} onClick={()=>setCreateOpen(false)}>{ar?'تراجع':'Cancel'}</button><button type="submit" className="button button-primary" disabled={busy} aria-busy={busy}>{busy?(ar?'جارٍ الحفظ…':'Saving…'):(ar?'حفظ الاستفسار':'Save inquiry')}</button></div>
+     <div className="inquiry-dialog-actions"><button type="button" className="button button-secondary" disabled={busy} onClick={()=>setCreateOpen(false)}>{ar?'تراجع':'Cancel'}</button><button type="submit" className="button button-primary" disabled={busy} aria-busy={busy}><SolarIcon name="diskette-linear"/>{busy?(ar?'جارٍ الحفظ…':'Saving…'):(ar?'حفظ الاستفسار':'Save inquiry')}</button></div>
     </form>
    </DialogContent></Dialog>
    <Dialog open={deleteOpen} onOpenChange={value=>{if(!busy)setDeleteOpen(value);}}><DialogContent locale={locale} title={ar?'حذف الاستفسار؟':'Delete contact inquiry?'}>
@@ -178,7 +178,7 @@ function Inbox({locale,identity}:{locale:Locale;identity:StaffIdentity}) {
     <form className="staff-form" onSubmit={event=>{event.preventDefault();if(selected)void mutate('delete',{id:selected.id,reason:reason.trim()||undefined});}}>
      <label>{ar?'سبب الحذف (اختياري)':'Deletion reason (optional)'}<textarea maxLength={1000} value={reason} onChange={event=>{validateReason(event.currentTarget,ar);setReason(event.target.value);}}/></label>
      {error&&<p role="alert">{error}</p>}
-     <div className="inquiry-dialog-actions"><button type="button" className="button button-secondary" disabled={busy} onClick={()=>setDeleteOpen(false)}>{ar?'تراجع':'Cancel'}</button><button className="button button-primary" disabled={busy} aria-busy={busy}>{ar?'تأكيد الحذف':'Confirm deletion'}</button></div>
+     <div className="inquiry-dialog-actions"><button type="button" className="button button-secondary" disabled={busy} onClick={()=>setDeleteOpen(false)}>{ar?'تراجع':'Cancel'}</button><button className="button button-primary" disabled={busy} aria-busy={busy} data-action="ARCHIVE"><SolarIcon name="trash-bin-trash-linear"/>{ar?'تأكيد الحذف':'Confirm deletion'}</button></div>
     </form>
    </DialogContent></Dialog>
   </>

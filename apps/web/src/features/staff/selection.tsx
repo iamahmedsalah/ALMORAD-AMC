@@ -20,7 +20,15 @@ export function useSelection(scope:string){
     }
     replace(next);
   }
-  return {rows:state.rows,toggle,replace,scope};
+  function deselect(id:string){
+    setState(current=>{
+      if(current.scope!==scope||!current.rows.has(id))return current;
+      const rows=new Map(current.rows);
+      rows.delete(id);
+      return {scope,rows};
+    });
+  }
+  return {rows:state.rows,toggle,replace,scope,deselect};
 }
 type Props={
   locale:Locale;kind:'appointments'|'inquiries'|'insights';csrf:string;
@@ -137,7 +145,7 @@ function SelectionControls({locale,kind,csrf,selection,page,total,disabled,refre
           </label>
           <div className="booking-actions">
             <button type="button" className="button button-secondary" disabled={!!progress} onClick={()=>setConfirm(false)}>{ar?'تراجع':'Cancel'}</button>
-            <button className="button button-primary" disabled={busy} aria-busy={!!progress}>{progress||(ar?'تأكيد الحذف':'Confirm removal')+' ('+count+')'}</button>
+            <button className="button button-primary" data-action="ARCHIVE" disabled={busy} aria-busy={!!progress}><SolarIcon name="trash-bin-trash-linear"/>{progress||(ar?'تأكيد الحذف':'Confirm removal')+' ('+count+')'}</button>
           </div>
           {progress&&<span role="status">{progress}</span>}
         </form>

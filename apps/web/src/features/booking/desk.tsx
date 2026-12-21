@@ -341,7 +341,7 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
             <label>{c.action}<AppSelect locale={locale} label={c.action} value={bulkAction} onChange={value=>{setBulkAction(value as typeof bulkAction);}} options={(['CONFIRM','CANCEL'] as const).map(value=>({value,label:c[value]}))}/></label>
             <label>{c.reason}<input name="bulkReason" minLength={3} maxLength={1000} required/></label>
             <label className="booking-check"><input type="checkbox" required key={bulkAction}/>{ar?'راجعت المواعيد وإشعارات العملاء':'I reviewed these appointments and client notifications'}</label>
-            <button disabled={busy||listLoading} className="button button-primary">{busy?b.loading:c.save}</button>
+            <button disabled={busy||listLoading} className="button button-primary"><SolarIcon name="check-circle-linear"/>{busy?b.loading:c.save}</button>
            </form>
          </details>}
        </SelectionBar>
@@ -355,9 +355,9 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
      )}
 
      <div className="staff-pagination">
-      <button className="button button-secondary" disabled={page===0||listLoading} onClick={()=>setPage(v=>v-1)}><SolarIcon name="alt-arrow-left-linear" className="directional-icon"/>{c.previous}</button>
+      <IconButton label={c.previous} name="alt-arrow-left-linear" className="button button-secondary directional-control" disabled={page===0||listLoading} onClick={()=>setPage(v=>v-1)}/>
       <span><bdi>{page+1} / {Math.max(1,Math.ceil(list.total/25))}</bdi> · {list.total} {ar?'نتيجة':'results'}</span>
-      <button className="button button-secondary" disabled={listLoading||(page+1)*25>=list.total} onClick={()=>setPage(v=>v+1)}>{c.next}<SolarIcon name="alt-arrow-right-linear" className="directional-icon"/></button>
+      <IconButton label={c.next} name="alt-arrow-right-linear" className="button button-secondary directional-control" disabled={listLoading||(page+1)*25>=list.total} onClick={()=>setPage(v=>v+1)}/>
      </div>
     </section>
    )}
@@ -375,12 +375,12 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
        <bdi>{selected.reference}</bdi>
        <span className="appointment-status" data-status={selected.status}>{bookingLabel(locale,selected.status)}</span>
       </div>
-      {identity.staff.role==='ADMIN'&&<button type="button" className="button button-secondary" disabled={busy} onClick={()=>{setDetailTab('details');setAction('DELETE');}}><SolarIcon name="trash-bin-trash-linear"/>{ar?'حذف الموعد':'Delete appointment'}</button>}
+      {identity.staff.role==='ADMIN'&&<button type="button" className="button button-secondary staff-danger" disabled={busy} onClick={()=>{setDetailTab('details');setAction('DELETE');}}><SolarIcon name="trash-bin-trash-linear"/>{ar?'حذف الموعد':'Delete appointment'}</button>}
       <Tabs value={detailTab} onValueChange={setDetailTab} dir={ar?'rtl':'ltr'}>
        <TabsList className="desk-detail-tabs" aria-label={c.detail}>
-        <TabsTrigger value="details">{c.detail}</TabsTrigger>
-        <TabsTrigger value="links">{ar?'\u0627\u0644\u062a\u0639\u064a\u064a\u0646 \u0648\u0627\u0644\u0631\u0648\u0627\u0628\u0637':'Assign & Meet/HubSpot'}</TabsTrigger>
-        <TabsTrigger value="activity">{c.history}</TabsTrigger>
+        <TabsTrigger value="details"><SolarIcon name="document-text-linear"/>{c.detail}</TabsTrigger>
+        <TabsTrigger value="links"><SolarIcon name="link-round-linear"/>{ar?'التعيين والروابط':'Assignment & links'}</TabsTrigger>
+        <TabsTrigger value="activity"><SolarIcon name="history-linear"/>{c.history}</TabsTrigger>
        </TabsList>
 
        <TabsContent value="details" forceMount hidden={detailTab!=='details'}>
@@ -401,7 +401,7 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
           {(action==='RESCHEDULE'||action==='PROPOSE')&&rules&&<SlotPicker locale={locale} durationMinutes={(new Date(selected.endsAt).getTime()-new Date(selected.startsAt).getTime())/60000} service={selected.serviceSlug} format={selected.meetingType} timezone={rules.timezone} value={slot} onChange={setSlot}/>}
           <label>{action==='DELETE'?(ar?'سبب الحذف (اختياري)':'Deletion reason (optional)'):c.reason}<textarea key={action} name="reason" maxLength={1000} required={action!=='DELETE'} disabled={busy} onChange={e=>validateReason(e.currentTarget,ar,action!=='DELETE')}/></label>
           <div className="dash-drawer-sticky-footer">
-           <button className="button button-primary" disabled={busy||((action==='RESCHEDULE'||action==='PROPOSE')&&!slot)}>{busy&&<SolarIcon name="refresh-linear" className="booking-spinner"/>}{action==='DELETE'&&<SolarIcon name="trash-bin-trash-linear"/>}{busy?b.loading:c.save}</button>
+           <button className={'button button-primary'+(action==='DELETE'?' staff-danger':'')} disabled={busy||((action==='RESCHEDULE'||action==='PROPOSE')&&!slot)}><SolarIcon name={busy?'refresh-linear':action==='DELETE'?'trash-bin-trash-linear':'diskette-linear'} className={busy?'booking-spinner':''}/>{busy?b.loading:c.save}</button>
           </div>
          </form>
         )}
@@ -424,8 +424,8 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
         <HubSpotStatus locale={locale} notifications={selected.notifications} contactUrl={selected.hubspotContactUrl} meetingUrl={selected.hubspotMeetingUrl} meetingId={selected.hubspotMeetingId} busy={busy} onRefresh={()=>void select(selected.id)}/>
         {canWrite&&selected.meetingUrl&&['PENDING','CONFIRMED'].includes(selected.status)&&!selected.isDemo&&<div className="booking-actions">
          <button type="button" className="button button-secondary" disabled={busy||Boolean(selected.googleEventId&&!list?.googleMeetEnabled)} onClick={()=>setMeetAction('REMOVE')}><SolarIcon name="trash-bin-trash-linear"/>{ar?'إزالة رابط الموعد':'Remove appointment link'}</button>
-         {selected.googleEventId&&<><button type="button" className="button button-secondary" disabled={busy||!list?.googleMeetControlsEnabled} onClick={()=>setMeetAction('END')}>{ar?'إنهاء المكالمة الحالية':'End active call'}</button>
-         <button type="button" className="button button-secondary" disabled={busy||!list?.googleMeetEnabled||assignmentDirty||!(selected.assignees?.length||selected.assignedToId)} onClick={()=>setMeetAction('REGENERATE')}>{ar?'إنشاء رابط بديل':'Generate replacement link'}</button></>}
+         {selected.googleEventId&&<><button type="button" className="button button-secondary" disabled={busy||!list?.googleMeetControlsEnabled} onClick={()=>setMeetAction('END')}><SolarIcon name="phone-linear"/>{ar?'إنهاء المكالمة الحالية':'End active call'}</button>
+         <button type="button" className="button button-secondary" disabled={busy||!list?.googleMeetEnabled||assignmentDirty||!(selected.assignees?.length||selected.assignedToId)} onClick={()=>setMeetAction('REGENERATE')}><SolarIcon name="refresh-linear"/>{ar?'إنشاء رابط بديل':'Generate replacement link'}</button></>}
         </div>}
         {canWrite&&selected.googleEventId&&<p className="staff-note">{ar?'إنهاء المكالمة يتطلب صلاحيات Google Meet إضافية. إنهاء المكالمة أو استبدال الرابط لا يضمن تعطيل الرابط القديم نهائيًا.':'Ending a call requires additional Google Meet permissions. Ending or replacing a call does not permanently disable the old URL.'}</p>}
         <h3>{ar?'إشعارات البريد':'Email notifications'}</h3>
@@ -435,7 +435,7 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
          const label=status==='DELIVERED'?(ar?'قبله مزود البريد؛ وصوله إلى صندوق الوارد غير مؤكد':'Accepted by email provider; inbox receipt unverified'):status==='FAILED'?(ar?'فشل الإرسال':'Sending failed'):status==='UNCONFIGURED'?(ar?'البريد غير مهيأ':'Email not configured'):status==='SKIPPED'?(ar?'لم يُرسل':'Not sent'):status?(ar?'قيد الإرسال':'Queued / processing'):(ar?'الحالة غير متاحة':'Status unavailable');
          return <p key={target}>{target==='client'?(ar?'العميل':'Client'):(ar?'المديرون المعينون وصندوق الحجوزات':'Assigned managers / booking inbox')}: {label}</p>;
         })}
-        <button type="button" className="button button-secondary" disabled={busy} onClick={()=>void select(selected.id)}>{ar?'تحديث حالة البريد':'Refresh email status'}</button>
+        <button type="button" className="button button-secondary" disabled={busy} onClick={()=>void select(selected.id)}><SolarIcon name="refresh-linear"/>{ar?'تحديث حالة البريد':'Refresh email status'}</button>
        </TabsContent>
 
        <TabsContent value="activity" forceMount hidden={detailTab!=='activity'}>
@@ -460,7 +460,7 @@ function Desk({locale,identity}:{locale:Locale;identity:StaffIdentity}){
      <p>{ar?'هل أنت متأكد من تنفيذ هذا الإجراء؟ قد يتم إشعار العميل بذلك.':'Are you sure you want to proceed with this action? The client may be notified.'}</p>
      <div className="booking-actions">
       <button type="button" className="button button-secondary" onClick={()=>setConfirmForm(null)}>{ar?'تراجع':'Cancel'}</button>
-      <button type="button" className="button button-primary" disabled={busy} onClick={()=>{const f=confirmForm;setConfirmForm(null);if(f)void executeSave(f);}}>{ar?'تأكيد':'Confirm'}</button>
+      <button type="button" className="button button-primary staff-danger" disabled={busy} onClick={()=>{const f=confirmForm;setConfirmForm(null);if(f)void executeSave(f);}}><SolarIcon name={action==='DELETE'?'trash-bin-trash-linear':'close-linear'}/>{ar?'تأكيد':'Confirm'}</button>
      </div>
     </DialogContent>
    </Dialog>

@@ -4,6 +4,7 @@ import type { BlogCard } from '@amc/shared/blog';
 import { Link } from '@/i18n/navigation';
 import { SolarIcon } from '@/components/ui/solar-icon';
 import { articlePath } from '../../lib/seo/insights';
+import { ArticleSlider } from './article-slider';
 import styles from './insights.module.css';
 
 export function ArticleMeta({ post }: { post: BlogCard }) {
@@ -29,18 +30,20 @@ export function Cover({ post, eager = false }: { post: BlogCard; eager?: boolean
   );
 }
 
-function Story({ post, heading: Heading, lead = false, eager = false }: {
-  post: BlogCard; heading: 'h2' | 'h3'; lead?: boolean; eager?: boolean;
+function Story({ post, heading: Heading, lead = false, eager = false, slide = false }: {
+  post: BlogCard; heading: 'h2' | 'h3'; lead?: boolean; eager?: boolean; slide?: boolean;
 }) {
+  const image = slide && !post.coverId && post.inlineImage
+    ? {...post, coverId:post.inlineImage.id, coverAlt:post.inlineImage.alt} : post;
   return (
     <article className={styles.story} data-lead={lead || undefined}>
       <Link href={articlePath(post.slug)} aria-labelledby={`story-${post.id}`}>
-        <Cover post={post} eager={eager} />
+        <Cover post={image} eager={eager} />
         <div className={styles.storyText}>
           <ArticleMeta post={post} />
           <Heading id={`story-${post.id}`}><bdi>{post.title}</bdi></Heading>
           <p><bdi>{post.summary}</bdi></p>
-          {lead && (
+          {(lead || slide) && (
             <span className={styles.read}>
               {post.locale === 'ar' ? 'اقرأ المقال' : 'Read article'}
               <SolarIcon name="arrow-right-linear" className="directional-icon" />
@@ -53,7 +56,6 @@ function Story({ post, heading: Heading, lead = false, eager = false }: {
 }
 
 export function LatestInsights({ locale, items }: { locale: Locale; items: BlogCard[] | null }) {
-  const [lead, ...more] = items ?? [];
   return (
     <section id="latest-insights" className={styles.latest} aria-labelledby="latest-insights-title">
       <div className={styles.heading}>
@@ -63,14 +65,9 @@ export function LatestInsights({ locale, items }: { locale: Locale; items: BlogC
           <SolarIcon name="arrow-right-linear" className="directional-icon" />
         </Link>
       </div>
-      {lead ? <div className={styles.spread}>
-        <Story post={lead} heading="h3" lead />
-        {more.length > 0 && (
-          <div className={styles.briefs}>
-            {more.map(post => <Story key={post.id} post={post} heading="h3" />)}
-          </div>
-        )}
-      </div> : <p role="status">{items
+      {items?.length ? <ArticleSlider locale={locale} count={items.length}>
+        {items.map(post => <Story key={post.id} post={post} heading="h3" slide />)}
+      </ArticleSlider> : <p role="status">{items
         ? (locale==='ar'?'لا توجد مقالات منشورة حاليًا.':'No articles have been published yet.')
         : (locale==='ar'?'تعذّر تحميل المقالات الآن.':'Articles are temporarily unavailable.')}</p>}
     </section>

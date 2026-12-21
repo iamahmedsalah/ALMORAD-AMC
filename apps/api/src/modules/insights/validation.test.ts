@@ -32,6 +32,14 @@ describe('article validation',()=>{
     expect(result.draft.content.content[0]?.content?.[0]?.marks?.[0]?.attrs).toEqual({href:'/ar/services'});
   });
 
+  it('keeps the first nested illustration and its description when no cover was selected',()=>{
+    const id=randomUUID();
+    const image={type:'image',attrs:{src:'/media/insights/'+id,alt:'First illustration'}};
+    const {draft}=save({type:'blockquote',content:[image,{...image,attrs:{src:'/media/insights/'+randomUUID(),alt:'Other'}}]});
+    expect(inspectArticle(draft).inlineImage).toEqual({id,alt:'First illustration'});
+    expect(inspectArticle({...draft,coverId:randomUUID()}).inlineImage).toBeUndefined();
+  });
+
   it('rejects missing alt text at submission and collects distinct private assets',()=>{
     const id=randomUUID();
     const {draft}=save({type:'image',attrs:{src:'/media/insights/'+id,alt:' '}});

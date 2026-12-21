@@ -1,3 +1,4 @@
+import type {SolarName} from '@/components/ui/solar-icon';
 import {can,type StaffRole} from '@amc/shared';
 import type {BlogAction,BlogStatus,BlogRow} from '@amc/shared/blog';
 import {BookingError} from '@/features/booking/helpers';
@@ -40,4 +41,19 @@ export function articleActions(row:BlogRow,role:StaffRole){
   }
   if(can(role,'blog:delete'))actions.push(row.status==='ARCHIVED'?'RESTORE':'ARCHIVE');
   return actions;
+}
+
+export const statusIcons:Record<BlogStatus|'',SolarName>={
+  '':'layers-linear',DRAFT:'file-pen-linear',REVIEW:'file-search-linear',CHANGES:'chat-round-line-linear',
+  READY:'file-check-linear',PUBLISHED:'global-linear',ARCHIVED:'trash-bin-trash-linear'
+};
+
+export const actionIcons:Record<BlogAction,SolarName>={
+  SUBMIT:'plain-linear',APPROVE:'clipboard-check-linear',REQUEST_CHANGES:'chat-round-line-linear',
+  PUBLISH:'cloud-upload-linear',UNPUBLISH:'eye-off-linear',PIN:'pin-linear',UNPIN:'pin-off-linear',
+  ARCHIVE:'trash-bin-trash-linear',RESTORE:'undo-left-linear'
+};
+
+export function needsConfirmation(action:BlogAction){
+  return ['ARCHIVE','PUBLISH','UNPUBLISH','REQUEST_CHANGES'].includes(action);
 }

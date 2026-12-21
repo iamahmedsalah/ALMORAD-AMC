@@ -6,6 +6,7 @@ import { ArticleBody, ArticleToc } from './article-body';
 import { LatestInsights, StoryGrid } from './cards';
 
 vi.mock('@/i18n/navigation', () => ({ Link: 'a' }));
+vi.mock('@/components/ui/animated-icon', () => import('../../components/ui/animated-icon'));
 vi.mock('@/components/ui/solar-icon', () => import('../../components/ui/solar-icon'));
 
 function card(index: number): BlogCard {
@@ -17,14 +18,14 @@ function card(index: number): BlogCard {
   };
 }
 
-it.each([0, 1, 2, 3])('renders exactly %i stories on the landing page without an empty slot', count => {
+it.each([0, 1, 2, 3, 6])('renders exactly %i stories on the landing page without an empty slot', count => {
   const items = Array.from({ length: count }, (_, index) => card(index));
   const html = renderToStaticMarkup(createElement(LatestInsights, { locale: 'ar', items }));
   expect(html).toContain('id="latest-insights"');
   expect(html).toContain('href="/insights"');
   if (!count) return expect(html).toContain('لا توجد مقالات منشورة');
   expect(html.match(/<article\b/g)).toHaveLength(count);
-  expect(html.match(/data-lead="true"/g)).toHaveLength(1);
+  expect(html).not.toContain('data-lead="true"');
   expect(html).toContain(`href="/insights/${encodeURIComponent(items[0]!.slug)}"`);
   expect(html).not.toContain('<img');
 });
@@ -68,4 +69,16 @@ it('aligns the table of contents with heading IDs and separates private preview 
   }
   expect(html).toContain(`src="/media/insights/${id}"`);
   expect(preview).toContain(`src="/api/staff/insights/image?id=${id}"`);
+});
+
+it('uses a cover before a published inline image and leaves the listing unchanged',()=>{
+  const inlineImage={id:'00000000-0000-4000-8000-000000000001',alt:'Inline'};
+  const coverId='00000000-0000-4000-8000-000000000002';
+  const items=[{...card(0),inlineImage,coverId,coverAlt:'Cover'},{...card(1),inlineImage},card(2)];
+  const html=renderToStaticMarkup(createElement(LatestInsights,{locale:'ar',items}));
+  expect(html.match(/<img\b/g)).toHaveLength(2);
+  expect(html).toContain('alt="Inline"');
+  expect(html).toContain('alt="Cover"');
+  expect(html).toContain('/media/insights/'+inlineImage.id);
+  expect(renderToStaticMarkup(createElement(StoryGrid,{items}))).not.toContain('alt="Inline"');
 });

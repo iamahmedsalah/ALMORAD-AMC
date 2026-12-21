@@ -47,7 +47,7 @@
 .bw-head h2 { margin: 0; font-size: clamp(1.25rem,3vw,1.7rem); font-weight: 600; }
 .bw-filters {
   display: flex;
-  gap: 16px;
+  gap: 4px;
   overflow-x: auto;
   margin-block-end: 16px;
   border-block-end: 1px solid var(--border);
@@ -64,6 +64,9 @@
   color: var(--muted-foreground);
   font-size: .9rem;
 }
+.bw-filters button > span { font-size: .8125rem; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+.bw-filters button[aria-pressed=true] .solar-icon { color: var(--accent-text); }
+.bw-notice { color: var(--success); margin: 0 0 12px; font-size: .925rem; }
 .bw-filters button:focus-visible { outline-offset: -2px; }
 .bw-filters button[aria-pressed="true"] { font-weight: 600; color: var(--fg); border-color: var(--accent); }
 .bw-toolbar { margin-block-end: 16px; }
@@ -121,9 +124,9 @@
 .bw-headline strong { font-size: 1.05rem; font-weight: 600; }
 .bw-state,.bw-status { font-size: .875rem; font-weight: 600; }
 .bw-state[data-status="PUBLISHED"],.bw-state[data-status="READY"] { color: var(--success); }
-.bw-state[data-status="CHANGES"],.bw-state[data-status="REVIEW"] { color: var(--accent-text); }
-.bw-state .solar-icon { color: var(--accent-text); }
-.bw-row[aria-busy="true"] .solar-icon { animation: bw-spin 1s linear infinite; }
+.bw-state[data-status="CHANGES"],.bw-state[data-status="REVIEW"] { color: var(--warning); }
+.bw-state[data-status="ARCHIVED"] { color: var(--destructive); }
+.bw-more[aria-busy="true"] .solar-icon,.bw-row[aria-busy="true"] > .solar-icon { animation: bw-spin 1s linear infinite; }
 .bw.bw-small { width: min(456px,calc(100vw - 24px)); }
 .bw.bw-editor.amc-dialog-content {
   inset-block: 0;
@@ -238,5 +241,5 @@
 }
 @keyframes bw-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .bw .is-spinning { animation: none !important; }
+  .bw .is-spinning,.bw-more[aria-busy] .solar-icon,.bw-row[aria-busy] > .solar-icon { animation: none !important; }
 }

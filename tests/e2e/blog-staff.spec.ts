@@ -1,9 +1,10 @@
 import {expect,test,type Page} from '@playwright/test';
 import type {BlogDetail,BlogStatus} from '../../packages/shared/src/blog';
 import type {StaffRole} from '../../packages/shared/src/index';
-import {mockOperations} from './fixtures/operations';
+import AxeBuilder from '@axe-core/playwright';
+import {fixtureScreenshot,mockOperations} from './fixtures/operations';
 
-async function articles(page:Page,role:StaffRole,status:BlogStatus) {
+async function articles(page:Page,role:StaffRole,status:BlogStatus,uiLocale?:'en'|'ar') {
   await mockOperations(page,role);
   const title='Fixture article';
   const article:BlogDetail={
@@ -49,14 +50,14 @@ async function articles(page:Page,role:StaffRole,status:BlogStatus) {
       article.status='DRAFT';
     } else {
       expect(path).toBe('action');
-      if(data.action==='ARCHIVE')expect(data.reason).toBe('Fixture removal');
+      if(data.action==='ARCHIVE'&&data.reason!==undefined)expect(data.reason).toBe('Fixture removal');
       if(data.action==='PIN')article.featured=true;
       article.status=transitions[data.action]??article.status;
       article.live=article.status==='PUBLISHED';
     }
     await route.fulfill({json:article});
   });
-  await page.goto('/'+article.locale+'/staff/insights');
+  await page.goto('/'+(uiLocale??article.locale)+'/staff/insights');
   return article;
 }
 
@@ -132,8 +133,12 @@ test('article row menu follows review permissions and keeps the language filter 
   await expect(menu.getByText('Publish article')).toHaveCount(0);
   await expect(menu.getByText('Move to trash')).toHaveCount(0);
   await menu.getByText('Approve').click();
-  await page.getByRole('dialog',{name:'Approve',exact:true}).getByRole('button',{name:'Approve'}).click();
-  await expect(page.getByText('Ready to publish',{exact:true}).last()).toBeVisible();
+  await expect(page.locator('.bw-row .bw-state')).toContainText('Ready to publish');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(language).toContainText('English');
+  await page.locator('.bw-more').click();
+  await expect(menu).toBeVisible();
+  await expect(menu.getByText('Publish article')).toHaveCount(0);
 });
 
 test('article selection counts live versions and does not require a reason',async({page})=>{
@@ -147,4 +152,94 @@ test('article selection counts live versions and does not require a reason',asyn
   await page.getByRole('button',{name:'Move to trash'}).click();
   await page.getByRole('button',{name:'Confirm removal (1)'}).click();
   await expect(page.locator('.staff-selection')).toContainText('Removed 1 / 1');
+});
+
+for(const locale of ['en','ar'] as const)test('inline publication without fetching the editor · '+locale,async({page})=>{
+  const ar=locale==='ar';
+  await page.setViewportSize({width:ar?375:1440,height:900});
+  await page.addInitScript(theme=>localStorage.setItem('theme',theme),ar?'dark':'light');
+  let details=0,posts=0;
+  page.on('request',request=>{if(request.url().includes('/insights/detail'))details++;});
+  await articles(page,'ADMIN','READY',locale);
+  let release!:()=>void;
+  const gate=new Promise<void>(done=>{release=done;});
+  await page.route('**/api/staff/insights/action',async route=>{
+    posts++;
+    await gate;
+    await route.fallback();
+  });
+  const trigger=page.getByRole('button',{name:ar?'إجراءات المقال':'Article actions'});
+  await trigger.click();
+  await expect(trigger).toHaveCSS('width','44px');
+  await expect(trigger).toHaveCSS('height','44px');
+  await expect(trigger.locator('svg')).toHaveCSS('width','18px');
+  const publish=page.locator('.article-menu > [data-action=PUBLISH]');
+  await publish.evaluate(el=>el.addEventListener('click',()=>{
+    performance.mark('publish-click');
+    const observer=new MutationObserver(()=>{
+      if(document.querySelector('.article-confirm')?.getBoundingClientRect().height){
+        performance.measure('confirm-layout','publish-click');
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body,{subtree:true,childList:true});
+  },{once:true,capture:true}));
+  await publish.click();
+  const prompt=page.locator('.article-menu .article-confirm');
+  await expect(prompt).toContainText('Fixture article');
+  await expect(prompt).toContainText(ar?'سيظهر المقال للزوار':'Visitors will see this article');
+  console.log(locale,'publish click to layout (ms)',await page.evaluate(()=>performance.getEntriesByName('confirm-layout')[0].duration));
+  await expect(page.locator('.bw-editor')).toHaveCount(0);
+  expect(details).toBe(0);
+  expect(posts).toBe(0);
+  const {violations}=await new AxeBuilder({page}).include('.article-menu').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+  expect(violations).toEqual([]);
+  await fixtureScreenshot(page,'docs/reviews/blog-publish-'+locale+'.png');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await publish.click();
+  try{
+    await prompt.locator('[type=submit]').click();
+    await expect(trigger).toHaveAttribute('aria-busy','true');
+    await trigger.dispatchEvent('click');
+    await expect(page.locator('.article-menu')).toHaveCount(0);
+    await expect.poll(()=>posts).toBe(1);
+  }finally{release();}
+  await expect(page.locator('.bw-row .bw-state')).toContainText(ar?'منشورة':'Published');
+  expect(details).toBe(0);
+  expect(posts).toBe(1);
+});
+
+test('row actions validate revision notes and allow empty removal reasons',async({page})=>{
+  await articles(page,'ADMIN','REVIEW');
+  const confirm=page.locator('.article-confirm button[type=submit]');
+  await page.locator('.bw-more').click();
+  await page.getByRole('button',{name:'Request changes'}).click();
+  await page.locator('.article-confirm textarea').fill('  a ');
+  await confirm.click();
+  await expect(page.locator('.article-confirm textarea:invalid')).toHaveCount(1);
+  await page.locator('.article-confirm textarea').fill('Check summary');
+  await confirm.click();
+  await expect(page.locator('.bw-state')).toContainText('Changes requested');
+  await page.locator('.bw-more').click();
+  await page.getByRole('button',{name:'Move to trash',exact:true}).click();
+  await confirm.click();
+  await expect(page.locator('.bw-state')).toContainText('Trash');
+});
+
+test('a stale approval refreshes the row without resubmitting',async({page})=>{
+  const article=await articles(page,'MANAGER','REVIEW');
+  let posts=0;
+  await page.route('**/api/staff/insights/action',async route=>{
+    posts++;
+    article.status='CHANGES';
+    article.version++;
+    await route.fulfill({status:409,json:{code:'VERSION_CONFLICT'}});
+  });
+  await page.locator('.bw-more').click();
+  await page.getByRole('button',{name:'Approve'}).click();
+  await expect(page.getByRole('alert')).toContainText('The article changed');
+  await expect(page.locator('.bw-state')).toContainText('Changes requested');
+  expect(posts).toBe(1);
 });

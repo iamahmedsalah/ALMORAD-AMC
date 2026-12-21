@@ -88,12 +88,17 @@ export function emptyDraft():BlogDraft {
 
 export function inspectArticle(draft:BlogDraft, complete=false) {
   let words=0;
+  let inlineImage:{id:string;alt:string}|undefined;
   const mediaIds=new Set<string>();
   if(draft.coverId) mediaIds.add(draft.coverId);
   function inspect(node:BlogNode) {
     if(node.type==='image'){
       if(complete&&!node.attrs?.alt)throw new BadRequestException('Missing image description');
-      mediaIds.add(String(node.attrs?.src).slice('/media/insights/'.length));
+      const id=String(node.attrs?.src).slice('/media/insights/'.length);
+      mediaIds.add(id);
+      if(!draft.coverId&&!inlineImage&&typeof node.attrs?.alt==='string'&&node.attrs.alt.trim()){
+        inlineImage={id,alt:node.attrs.alt};
+      }
     }
     if(node.text) words+=node.text.match(/\S+/gu)?.length??0;
     node.content?.forEach(inspect);
@@ -101,5 +106,5 @@ export function inspectArticle(draft:BlogDraft, complete=false) {
   inspect(draft.content);
   if(complete&&(!words||!draft.slug||!draft.title.trim()||!draft.pillar||!draft.summary.trim()||
       (draft.coverId&&!draft.coverAlt.trim())))throw new BadRequestException('Incomplete article');
-  return {minutes:Math.max(1,Math.ceil(words/200)),mediaIds:[...mediaIds]};
+  return {minutes:Math.max(1,Math.ceil(words/200)),mediaIds:[...mediaIds],inlineImage};
 }

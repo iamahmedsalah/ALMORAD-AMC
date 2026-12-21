@@ -75,11 +75,11 @@ export function RichText({locale,language,content,change,upload,working}:Props) 
   const actions=[
     {name:'H2',label:ar?'عنوان فرعي':'Heading 2',active:active?.h2,run:()=>editor.chain().focus().toggleHeading({level:2}).run()},
     {name:'H3',label:ar?'عنوان فرعي أصغر':'Heading 3',active:active?.h3,run:()=>editor.chain().focus().toggleHeading({level:3}).run()},
-    {name:<b>B</b>,label:ar?'عريض':'Bold',active:active?.bold,run:()=>editor.chain().focus().toggleBold().run()},
-    {name:<i>I</i>,label:ar?'مائل':'Italic',active:active?.italic,run:()=>editor.chain().focus().toggleItalic().run()},
-    {name:<u>U</u>,label:ar?'تسطير':'Underline',active:active?.underline,run:()=>editor.chain().focus().toggleUnderline().run()},
+    {name:<SolarIcon name="text-bold-linear"/>,label:ar?'عريض':'Bold',active:active?.bold,run:()=>editor.chain().focus().toggleBold().run()},
+    {name:<SolarIcon name="text-italic-linear"/>,label:ar?'مائل':'Italic',active:active?.italic,run:()=>editor.chain().focus().toggleItalic().run()},
+    {name:<SolarIcon name="text-underline-linear"/>,label:ar?'تسطير':'Underline',active:active?.underline,run:()=>editor.chain().focus().toggleUnderline().run()},
     {name:<SolarIcon name="list-linear"/>,label:ar?'قائمة نقطية':'Bulleted list',active:active?.bullets,run:()=>editor.chain().focus().toggleBulletList().run()},
-    {name:'1.',label:ar?'قائمة مرقمة':'Numbered list',active:active?.numbers,run:()=>editor.chain().focus().toggleOrderedList().run()},
+    {name:<SolarIcon name="list-ordered-linear"/>,label:ar?'قائمة مرقمة':'Numbered list',active:active?.numbers,run:()=>editor.chain().focus().toggleOrderedList().run()},
     {name:'“ ”',label:ar?'اقتباس':'Quote',active:active?.quote,run:()=>editor.chain().focus().toggleBlockquote().run()},
     {name:<SolarIcon name="link-round-linear"/>,label:ar?'رابط':'Link',active:active?.link,run:()=>setDialog('link')},
     {name:<SolarIcon name="gallery-linear"/>,label:ar?'إدراج صورة':'Insert image',run:()=>setDialog('image')}

@@ -68,7 +68,7 @@ export function AppointmentAgenda({list,locale,busy,selectedId,onSelect,checkedI
           title={ar?'نسخ رابط الاجتماع':'Copy meeting link'}
           onClick={()=>void navigator.clipboard.writeText(row.meetingUrl!).then(()=>toast.success(ar?'تم نسخ الرابط':'Link copied')).catch(()=>toast.error(b.error))}
          >
-          <SolarIcon name="link-round-linear"/>
+          <SolarIcon name="copy-linear"/>
          </button>
         )}
         <button type="button" className="button button-secondary dash-icon-btn" disabled={busy} aria-label={ar?'فتح التفاصيل':'Open details'} title={ar?'فتح التفاصيل':'Open details'} onClick={()=>onSelect(row.id)}>

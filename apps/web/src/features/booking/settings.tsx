@@ -137,7 +137,7 @@ function Settings({locale,identity}:{locale:Locale;identity:StaffIdentity}){
      <div className="dash-sticky-save">
       <span className="staff-note">{locale==='ar'?'احفظ التغييرات لتطبيقها على صفحة الحجز.':'Save changes to update the public booking schedule.'}</span>
       <button className="button button-primary" disabled={busy} aria-busy={busy}>
-       {busy&&<SolarIcon name="refresh-linear" className="booking-spinner"/>}
+       <SolarIcon name={busy?'refresh-linear':'diskette-linear'} className={busy?'booking-spinner':''}/>
        {busy?b.loading:c.saveSettings}
       </button>
      </div>

@@ -15,11 +15,12 @@ const data=(item:Item)=>item.live!.data as unknown as BlogDraft;
 function card(item:Item):BlogCard {
   const draft=data(item);
   const {title,slug,summary,pillar,coverId,coverAlt}=draft;
+  const {minutes,inlineImage}=inspectArticle(draft);
   return {
     title,slug,summary,pillar,coverId,coverAlt,id:item.id,locale:item.locale as Locale,featured:item.featured,
     publishedAt:item.publishedAt!.toISOString(),updatedAt:item.live!.createdAt.toISOString(),
     author:draft.byline||(item.locale==='ar'?'فريق ALMORAD AMC':'ALMORAD AMC Team'),
-    minutes:inspectArticle(draft).minutes
+    minutes,inlineImage
   };
 }
 function published(locale:string,pillar?:string,search?:string):Prisma.BlogTranslationWhereInput {

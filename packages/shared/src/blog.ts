@@ -59,6 +59,7 @@ export interface BlogCard extends Pick<BlogDraft,'title'|'slug'|'summary'|'pilla
   locale:Locale;
   author:string;
   minutes:number;
+  inlineImage?:{id:string;alt:string};
   publishedAt:string;
   updatedAt:string;
   featured:boolean;

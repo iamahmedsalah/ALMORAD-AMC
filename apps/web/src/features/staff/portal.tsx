@@ -1,4 +1,5 @@
 'use client';
+import {IconButton} from '@/components/ui/animated-icon';
 import {authCopy} from './auth-copy';
 import {GoogleSignInButton} from './google-signin-button';
 import {useCallback,useEffect,useState} from 'react';
@@ -127,7 +128,7 @@ function AccountSettingsContent({locale,identity,setIdentity}:{locale:Locale;ide
       {identity.staff.googleEmail?(
        <>
         <p dir="ltr">{identity.staff.googleEmail}</p>
-        <button type="button" className="button button-secondary" disabled={busy||!identity.staff.hasPassword} onClick={()=>void googleAccount('unlink')}>{a.unlink}</button>
+        <button type="button" className="button button-secondary" disabled={busy||!identity.staff.hasPassword} onClick={()=>void googleAccount('unlink')}><SolarIcon name="link-round-linear"/>{a.unlink}</button>
         {!identity.staff.hasPassword&&<p>{a.noPassword}</p>}
        </>
       ):process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?(
@@ -147,7 +148,7 @@ function AccountSettingsContent({locale,identity,setIdentity}:{locale:Locale;ide
        <input className="sr-only" name="username" autoComplete="username" value={identity.staff.email} readOnly tabIndex={-1} aria-label={c.email}/>
        <label>{c.currentPassword}<input type="password" name="currentPassword" autoComplete="current-password" required maxLength={128} dir="ltr"/></label>
        <label>{c.newPassword}<input type="password" name="newPassword" autoComplete="new-password" required minLength={12} maxLength={128} dir="ltr"/></label>
-       <button className="button button-primary" disabled={busy} type="submit">{busy?c.pending:c.save}</button>
+       <button className="button button-primary" disabled={busy} type="submit"><SolarIcon name="diskette-linear"/>{busy?c.pending:c.save}</button>
       </form>
      </section>
 
@@ -172,7 +173,7 @@ function AccountSettingsContent({locale,identity,setIdentity}:{locale:Locale;ide
           <tr key={session.id}>
            <td>{date(session.createdAt)}{session.current&&<small> · {c.current}</small>}</td>
            <td>{date(session.expiresAt)}</td>
-           <td><button className="button button-secondary" disabled={busy} onClick={()=>void mutate('security/revoke',{id:session.id})}>{c.revoke}</button></td>
+           <td><button className="button button-secondary" disabled={busy} onClick={()=>void mutate('security/revoke',{id:session.id})}><SolarIcon name="logout-linear"/>{c.revoke}</button></td>
           </tr>
          ))}
         </tbody>
@@ -200,9 +201,9 @@ function AccountSettingsContent({locale,identity,setIdentity}:{locale:Locale;ide
         {!audit.items.length&&<p>{c.empty}</p>}
        </div>
        <div className="staff-pagination">
-        <button className="button button-secondary" disabled={busy||audit.page===0} onClick={()=>void changePage(audit.page-1)}>{c.previous}</button>
+        <IconButton label={c.previous} name="alt-arrow-left-linear" className="button button-secondary directional-control" disabled={busy||audit.page===0} onClick={()=>void changePage(audit.page-1)}/>
         <span>{audit.page+1}</span>
-        <button className="button button-secondary" disabled={busy||(audit.page+1)*25>=audit.total} onClick={()=>void changePage(audit.page+1)}>{c.next}</button>
+        <IconButton label={c.next} name="alt-arrow-right-linear" className="button button-secondary directional-control" disabled={busy||(audit.page+1)*25>=audit.total} onClick={()=>void changePage(audit.page+1)}/>
        </div>
       </section>
      )}

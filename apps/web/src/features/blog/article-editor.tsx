@@ -11,11 +11,11 @@ import type {StaffIdentity} from '@/features/booking/staff-shell';
 import {ArticleBody} from '@/features/insights/article-body';
 import {ArticleFields} from './article-fields';
 import {validateReason} from '@/features/staff/selection';
-import {articleActions,actionLabels,errorMessage,staffImage,statusLabels} from './labels';
+import {articleActions,needsConfirmation,actionIcons,statusIcons,actionLabels,errorMessage,staffImage,statusLabels} from './labels';
 
 interface Props {
   initial:BlogDetail;
-  intent?:BlogAction|'preview';
+  initialPreview:boolean;
   locale:Locale;
   identity:StaffIdentity;
   close:()=>void;
@@ -33,20 +33,21 @@ function readImage(file:File) {
   });
 }
 
-export function ArticleEditor({initial,intent,locale,identity,close,opening,openError,open}:Props) {
+export function ArticleEditor({initial,initialPreview,locale,identity,close,opening,openError,open}:Props) {
   const ar=locale==='ar';
   const {staff:{role},csrfToken}=identity;
   const [article,setArticle]=useState(initial);
   const [draft,setDraft]=useState(initial.draft);
-  const [busy,setBusy]=useState<''|'save'|'action'|'upload'>('');
+  const [busy,setBusy]=useState<''|'save'|BlogAction|'upload'>('');
   const [error,setError]=useState('');
   const [conflict,setConflict]=useState(false);
-  const [preview,setPreview]=useState(intent==='preview');
-  const [confirm,setConfirm]=useState<BlogAction|undefined>(intent&&intent!=='preview'&&articleActions(initial,role).includes(intent)?intent:undefined);
+  const [preview,setPreview]=useState(initialPreview);
+  const [confirm,setConfirm]=useState<BlogAction>();
   const pending=useRef(false);
   const archived=article.status==='ARCHIVED';
   const dirty=draft!==article.draft;
   const working=!!busy||opening;
+  const acting=!!busy&&busy!=='save'&&busy!=='upload';
   const review=can(role,'blog:review');
   const publish=can(role,'blog:publish');
   const actions=actionLabels(ar);
@@ -64,7 +65,7 @@ export function ArticleEditor({initial,intent,locale,identity,close,opening,open
   const persist=useCallback(async (action?:BlogAction,reason?:string)=>{
     if(pending.current||conflict||opening||(!action&&!dirty)||(action&&dirty))return;
     pending.current=true;
-    setBusy(action?'action':'save');
+    setBusy(action??'save');
     setError('');
     try {
       const {id,version}=article;
@@ -129,7 +130,8 @@ export function ArticleEditor({initial,intent,locale,identity,close,opening,open
   const status=opening?(ar?'جارٍ التحميل':'Loading…')
     :busy==='save'?(ar?'جارٍ الحفظ':'Saving…')
     :busy==='upload'?(ar?'جارٍ الرفع':'Uploading…')
-    :busy==='action'?(ar?'جارٍ التحديث':'Updating…')
+    :busy==='PUBLISH'?(ar?'جارٍ النشر':'Publishing…')
+    :acting?(ar?'جارٍ التحديث':'Updating…')
     :dirty?(ar?'تعديلات غير محفوظة':'Unsaved edits')
     :(ar?'تم الحفظ':'Saved');
 
@@ -144,11 +146,11 @@ export function ArticleEditor({initial,intent,locale,identity,close,opening,open
           {status}
         </span>
         {!archived&&<>
-          <button className="button button-secondary" disabled={busy==='action'||opening} onClick={()=>setPreview(!preview)}>
-            <SolarIcon name="eye-linear"/>{preview?(ar?'العودة للتحرير':'Edit article'):(ar?'معاينة':'Preview')}
+          <button className="button button-secondary" disabled={acting||opening} onClick={()=>setPreview(!preview)}>
+            <SolarIcon name={preview?'pen-linear':'eye-linear'}/>{preview?(ar?'العودة للتحرير':'Edit article'):(ar?'معاينة':'Preview')}
           </button>
           <button className="button button-secondary" aria-busy={busy==='save'} disabled={working||conflict||!dirty} onClick={()=>void persist()}>
-            {ar?'حفظ':'Save'}
+            <SolarIcon name="diskette-linear"/>{ar?'حفظ':'Save'}
           </button>
         </>}
       </div>
@@ -179,7 +181,7 @@ export function ArticleEditor({initial,intent,locale,identity,close,opening,open
           <p>{draft.summary}</p>
           <ArticleBody content={draft.content} preview/>
         </article>}
-        {!archived&&<div hidden={readOnly} inert={busy==='action'||opening}>
+        {!archived&&<div hidden={readOnly} inert={acting||opening}>
           <ArticleFields {...{locale,draft,language,change,upload,working}} canChooseAuthor={publish} />
         </div>}
         {review&&<details className="bw-log">
@@ -193,15 +195,16 @@ export function ArticleEditor({initial,intent,locale,identity,close,opening,open
 
       <div className="bw-actions">
         <span className="bw-state" role="status" data-status={article.status}>
+          <SolarIcon name={statusIcons[article.status]}/>
           {article.status==='DRAFT'?(ar?'مسودة':'Draft'):statuses[article.status]}
         </span>
-        {available.map(action=><button type="button" key={action}
+        {available.map(action=><button type="button" key={action} data-action={action} aria-busy={busy===action}
           className={'button '+(['SUBMIT','APPROVE','PUBLISH','RESTORE'].includes(action)?'button-primary':'button-secondary')}
           disabled={working||dirty||conflict} onClick={()=>{
-            if(['ARCHIVE','PUBLISH','UNPUBLISH','REQUEST_CHANGES'].includes(action))setConfirm(action);
+            if(needsConfirmation(action))setConfirm(action);
             else void persist(action);
           }}>
-          {action==='ARCHIVE'&&<SolarIcon name="trash-bin-trash-linear"/>}
+          <SolarIcon name={busy===action?'refresh-linear':actionIcons[action]} className={busy===action?'booking-spinner':''}/>
           {actions[action]}
         </button>)}
       </div>
@@ -220,7 +223,7 @@ export function ArticleEditor({initial,intent,locale,identity,close,opening,open
               <textarea name="reason" rows={3} maxLength={500} required={requiresReason} onChange={e=>validateReason(e.currentTarget,ar,requiresReason)}/>
             </label>}
             {article.live&&(confirm==='ARCHIVE'||confirm==='UNPUBLISH')&&<p>{ar?'سيتوقف ظهور هذه النسخة على الموقع.':'This version will no longer be visible on the website.'}</p>}
-            <button type="submit" className="button button-primary">{actions[confirm]}</button>
+            <button type="submit" className="button button-primary" data-action={confirm}><SolarIcon name={actionIcons[confirm]}/>{actions[confirm]}</button>
             <button type="button" className="button button-secondary" onClick={()=>setConfirm(undefined)}>{ar?'إلغاء':'Cancel'}</button>
           </form>
         </DialogContent>}
