@@ -1,3 +1,8 @@
+# Dependabot grouped-update audit fixes — 2 January 2027
+
+- Updated the Prisma-resolved `mysql2` to 3.25.0 and Mermaid-resolved `es-toolkit` to 1.53.2 in the pnpm overrides and lockfile, addressing GHSA-f763-mv98-7rv9 and GHSA-mc5p-3gj7-h877.
+- Local verification on the Dependabot update branch: frozen install, `pnpm audit --prod --audit-level=high` (no known vulnerabilities), lint, 430 tests across 60 files, Prisma client generation and schema validation, typecheck (5/5 tasks), and build (4/4 tasks; 82 static pages) passed. Local Node was v26.13.1 while repository workflows require Node 24, so these checks emitted engine warnings. No isolated PostgreSQL integration suite was run locally.
+
 # Account and booking settings, Mora header image — 21 December 2026
 
 - Split personal information, security and administrator team management into labelled tabs. Staff changes use a compact list with an inline editor. A project dialog handles similar email addresses. Booking rules, hours, services and location share one form and preserve drafts across tabs. Mora visibility and image changes save independently. Updated the project UI/UX skill to require shared controls, accessible feedback and localized previews.

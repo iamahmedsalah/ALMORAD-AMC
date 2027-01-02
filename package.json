@@ -54,15 +54,15 @@
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@iconify-json/solar": "1.2.18",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "eslint-config-next": "16.5.3",
-    "js-yaml": "5.6.0",
+    "js-yaml": "5.6.1",
     "tsx": "^4.23.16",
     "turbo": "2.11.17",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   },
   "type": "module"
