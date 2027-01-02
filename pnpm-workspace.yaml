@@ -20,7 +20,8 @@ overrides:
   '@prisma/config>deepmerge-ts': 8.0.0
   '@prisma/config>effect': 3.22.5
   'cross-spawn@^7.0.0': 7.1.2
-  'prisma>mysql2': 3.23.1
+  'mermaid>es-toolkit': 1.53.2
+  'prisma>mysql2': 3.25.0
 minimumReleaseAgeExclude:
   - '@vercel/cli-config@0.3.7'
   - '@vercel/functions@3.11.0'
