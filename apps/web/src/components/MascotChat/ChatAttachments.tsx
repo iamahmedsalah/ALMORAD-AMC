@@ -24,7 +24,7 @@ function Workflow({diagram, ar}: {diagram: ChatDiagram; ar: boolean}) {
     setPending(true);
     try {
       const {default: mermaid} = await import('mermaid');
-      mermaid.initialize({startOnLoad: false, securityLevel: 'strict', flowchart: {htmlLabels: false}, fontFamily: 'inherit'});
+      mermaid.initialize({startOnLoad: false, securityLevel: 'strict', fontFamily: 'inherit'});
       const nodes = diagram.steps.map((step, i) => `n${i}["${step.replace(/["<>&#`]/g, '')}"]`);
       const {svg} = await mermaid.render(id, `flowchart TD\n${nodes.join(' --> ')}`);
       setSvg(svg);
