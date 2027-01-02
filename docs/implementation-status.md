@@ -1,3 +1,8 @@
+# Mermaid 13 and transitive dependency audit fixes — 2 January 2027
+
+- Removed the obsolete Mermaid `flowchart.htmlLabels` setting rejected by Mermaid 13's typed configuration. Updated transitive overrides for `mysql2` 3.25.0, `es-toolkit` 1.53.2 and `ws` 8.23.4 to address the high-severity production advisories found on the Dependabot PR.
+- Local verification on the Dependabot Mermaid branch: frozen install, `pnpm audit --prod --audit-level=high` (no known vulnerabilities), lint, 430 tests across 60 files, focused mascot chat tests (32 passed), typecheck (5/5 tasks), and build (4/4 tasks; 82 static pages) passed. Local Node was v26.13.1 while repository workflows require Node 24, so these checks emitted engine warnings. No isolated PostgreSQL integration suite was run locally.
+
 # Account and booking settings, Mora header image — 21 December 2026
 
 - Split personal information, security and administrator team management into labelled tabs. Staff changes use a compact list with an inline editor. A project dialog handles similar email addresses. Booking rules, hours, services and location share one form and preserve drafts across tabs. Mora visibility and image changes save independently. Updated the project UI/UX skill to require shared controls, accessible feedback and localized previews.
